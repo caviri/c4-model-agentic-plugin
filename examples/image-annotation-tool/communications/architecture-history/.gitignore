@@ -1,0 +1,4 @@
+# Written by arch-history.mjs but not kept in the repository: history.trig holds the same dataset
+# (history.nq is about five times larger), and history.rete is built from it on demand.
+history.nq
+history.rete
