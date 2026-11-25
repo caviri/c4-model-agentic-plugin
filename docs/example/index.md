@@ -11,10 +11,13 @@ behind nginx, a FastAPI service, an RQ worker, PostgreSQL, Redis and MinIO, all 
 to be run.
 
 The plugin was run on it with `/c4-model-agentic-plugin:explain-project`, and the brief, the deck and the explorer
-below are its output. The explorer's model was later extended to show newer features, use cases on two scenarios and
-then three wireframes and a flow colour, so it has three committed versions; the published explorer embeds that real
-history. The wireframes are drawn from the page components' code and labelled illustrative: the project was never
-run, so there are no screenshots of it.
+below are its output. The explorer's model was later extended to show newer features: use cases on two scenarios,
+then three wireframes and a flow colour, then a data layer. So it has four committed versions; the published explorer
+embeds that real history. The wireframes are drawn from the page components' code and labelled illustrative: the
+project was never run, so there are no screenshots of it. For the data layer the project gained a `schemas/` folder
+(a JSON Schema of its COCO export file, a small OWL vocabulary of its domain and a JSON-LD context for its task JSON)
+next to its SQL migration. No service loads them; they give the Data view a JSON Schema, an ontology and a JSON-LD
+context to draw.
 
 <div class="grid cards" markdown>
 
@@ -25,8 +28,8 @@ run, so there are no screenshots of it.
     ![Explorer at container level](../img/explorer-map.png)
 
     Open boxes from the system context down to code, step through four scenarios, paint them on the map, draw one
-    inside a container, follow the task lifecycle, look at the wireframes, edit the model, compare its versions,
-    download it as RDF.
+    inside a container, follow the task lifecycle, browse the data model, look at the wireframes, edit the model,
+    compare its versions, download it as RDF.
 
 -   :material-presentation: **[Project deck](deck.md)**
 
@@ -48,8 +51,9 @@ run, so there are no screenshots of it.
 
     ---
 
-    The example code, and its `communications/` folder holding the generated files: `model.js` and `img/` for the
-    explorer, `src/` for the deck, `architecture-history/` for the model's versions.
+    The example code (with `db/migrations/` and `schemas/` for the data), and its `communications/` folder holding
+    the generated files: `model.js` and `img/` for the explorer, `src/` for the deck, `architecture-history/` for the
+    model's versions.
 
 </div>
 
@@ -63,8 +67,13 @@ run, so there are no screenshots of it.
   **Annotate + submit** and **Export approved tasks** also show their use case.
 - Press ++w++ on the map and tick two flows: their steps are painted on the arrows, each in its colour.
 - Press ++3++ and open the picture badge on **AnnotatePage** in the web app: an illustrative wireframe in the viewer.
-- Use the history bar along the bottom: **▴ History** (++h++) lists the three versions with their changes, and
-  **⇄ compare** (++c++) draws what changed between two of them.
+- Press ++a++ for the [Data view](../data.md): seven schemas, from the PostgreSQL tables to the COCO export file and
+  the domain ontology. Click the table **images** and scroll its panel to **Used in**; click the row
+  **storage_key** to follow the object key into MinIO; press ++w++ and tick a flow to see what its steps read and
+  write.
+- Use the history bar along the bottom: **▴ History** (++h++) lists the four versions with their changes, and
+  **⇄ compare** (++c++) draws what changed between two of them (in the Data view, the data layer arriving in the last
+  one).
 - Press **✎ edit**, drag a type from the sidebar's Add section onto the map, then undo it.
 - Use **export** to download the diagram on screen, or the architecture as JSON-LD, Turtle or a `.rete` graph, in
   the terms of the [ontology](../ontology/index.md).

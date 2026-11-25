@@ -30,8 +30,11 @@ works outside in and stops reading as soon as a question is answered:
 2. **Ask.** One round of questions, each with a recommended default: audience, scope, outputs, emphasis, and
    "what did I get wrong?" about its summary. See the [question bank](reference/explore-questions.md).
 3. **Map the structure, C4 style.** People and external systems (L1), separately deployed units and stores (L2),
-   and the modules inside the containers that matter (L3). Every relationship gets a verb and a protocol.
-4. **Trace the flows.** Two to five flows end to end through real code, plus any state machine.
+   and the modules inside the containers that matter (L3). Every relationship gets a verb and a protocol. The data
+   too: every schema and where it lives (tables, file formats and API payloads, queue messages, object keys,
+   ontologies), and the identifiers that cross stores.
+4. **Trace the flows.** Two to five flows end to end through real code, plus any state machine. At each step that
+   touches data, what it reads and writes, from the statement itself.
 5. **Write the brief** from the [template](reference/explore-brief-template.md), and ask for corrections before
    generating anything.
 
@@ -50,16 +53,18 @@ fact), then copies the slide patterns it needs from the template, draws figures 
 and builds one HTML file. See [Project deck](deck.md).
 
 **The explorer.** Claude writes the architecture as one data block, `window.MODEL`: nodes, relationships,
-scenarios with their use cases, state machines and, where they help, pictures. The build script puts it into the
-explorer template, validates it, and writes the same model as an RDF graph in the terms of the plugin's
-[ontology](ontology/index.md). See [Architecture explorer](explorer.md) and [RDF export](rdf.md).
+scenarios with their use cases, state machines and, where they help, pictures. When the data matters it adds the
+schemas, tables and fields, imported from the migrations and schema files with `import-schema.mjs` and tied by hand to
+the boxes they live in and the steps that read and write them. The build script puts it into the explorer template,
+validates it, and writes the same model as an RDF graph in the terms of the plugin's [ontology](ontology/index.md).
+See [Architecture explorer](explorer.md), [Schemas and data](data.md) and [RDF export](rdf.md).
 
 ## 3. Check
 
 Neither output is reported as done until Claude has looked at it:
 
 - the explorer build checks the model, every source path and line number, every image file, and the layout (arrows
-  that bend around boxes, cross, or pass behind them);
+  that bend around boxes, cross, or pass behind them; lines of the Data view that cross a card);
 - the deck build reports text that does not fit, arrows through boxes and labels that overrun;
 - both are opened in headless Chrome or Edge and screenshotted at the states that matter, and Claude reads the
   screenshots.

@@ -80,7 +80,8 @@ communications/
 ```
 
 Open either `index.html` directly from disk. The [example](example/index.md) shows what each one looks like for a
-small project.
+small project. When the data matters to the project, the explorer has a **Data** tab with its schemas, tables and
+fields ([Schemas and data](data.md)).
 
 ## Follow the architecture over time
 
@@ -113,6 +114,10 @@ Both pages are built from sources kept next to them, so you can edit and rebuild
     writes `architecture.jsonld` and `architecture.ttl`. See the [data model](reference/explorer-data-model.md).
     You can also edit the model in the page itself (`✎ edit`) and download the new `model.js`; see
     [Edit the model in the page](explorer.md#edit-the-model-in-the-page).
+
+    After a migration or a schema change, `import-schema.mjs <files> --check communications/architecture-explorer/model.js`
+    lists where the model's tables and fields no longer match the source; see
+    [Schemas and data](data.md#check-for-drift).
 
 === "Deck"
 

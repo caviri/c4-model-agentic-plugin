@@ -71,7 +71,8 @@ you describe in the chat instead of a repository.
 1. `get_method` once: the exploration method (adapted from the `explore-project` skill for a chat without a shell),
    the MODEL schema ([data model](reference/explorer-data-model.md)) and a summary of the [ontology](ontology/index.md).
 2. Explores with `github_tree`, `github_read_file` and `github_search`, asks you its questions once, and writes the
-   model from evidence, citing paths and lines.
+   model from evidence, citing paths and lines. When the data matters, it reads the schema files (migrations, JSON
+   Schema, OpenAPI, ontologies, JSON-LD contexts) and turns them into the model's data layer with `import_schema`.
 3. `validate_model` with the repository until there are no errors: the explorer's validator, SHACL on the RDF graph,
    the layout check (arrows behind boxes), and every `path` and `line` checked against GitHub.
 4. `show_explorer`: the explorer, in the chat.
@@ -89,13 +90,15 @@ you describe in the chat instead of a repository.
 | `validate_model` | Validator, SHACL, layout, and (with `repo`, `root`) paths and lines against GitHub. |
 | `export_rdf` | `ttl`, `jsonld`, `nt` as text; `rete` as an embedded binary resource. |
 | `model_from_rdf` | A graph (`nt`, `ttl`, `jsonld`, or `.rete` as base64) back to the MODEL. |
-| `show_explorer` | The interactive view; `view` picks the level, open boxes, selection, tab, scenario, style, theme and `flows` (scenario ids painted on the map); `history` adds the timeline. |
-| `build_explorer_page` | The standalone page as an embedded `text/html` resource (about 600 KB, more with embedded images). |
+| `show_explorer` | The interactive view; `view` picks the level, open boxes, selection, tab (`data` for the [Data view](data.md)), an `entity` or `entity.field` to select there, scenario, style, theme and `flows` (scenario ids painted on the map); `history` adds the timeline. |
+| `build_explorer_page` | The standalone page as an embedded `text/html` resource (about 800 KB, more with embedded images). |
+| `import_schema` | Schema files as text (SQL DDL, JSON Schema, OpenAPI 3 in JSON, OWL / RDFS / SHACL, JSON-LD contexts; up to 40 in one call) → the model's `schemas`, `entities` and `relations`. With `model`, the drift against its entities and the validator's verdict on the merged model. |
 | `list_elements`, `get_element`, `query_sparql` | The explorer's own [agent tools](#webmcp-agents-in-the-browser) that read a model, with the model as an argument. |
+| `list_schemas`, `get_entity` | The same for the data layer: the schemas and where each lives; one entity with its fields, lines in and out, and the steps and arrows that read or write it. |
 
 Resources: the method, `data-model.md`, `rdf-graph.md`, `features.md`, the explore-project skill files, `c4.ttl`,
-`c4-view.ttl`, `c4-shapes.ttl`, `EXTENDING.md`, a generated ontology summary and the example model, for clients that
-attach resources.
+`c4-data.ttl`, `c4-view.ttl`, `c4-shapes.ttl`, `EXTENDING.md`, a generated ontology summary and the example model, for
+clients that attach resources.
 
 ## The view
 
@@ -127,8 +130,8 @@ domains at all.
   inside the tool result). The bundled example (`c4-explorer://examples/image-annotation-tool/model.json`) carries its
   wireframes that way.
 - **Agents.** The view also offers the explorer's [agent tools](#webmcp-agents-in-the-browser) to the chat's
-  assistant as MCP Apps *app tools*, so it can open a level, select boxes, show a scenario or paint flows
-  (`show_flows`) in the view you have open.
+  assistant as MCP Apps *app tools*, so it can open a level, select boxes, show a scenario, paint flows
+  (`show_flows`) or open the Data view on a table or a field (`show_data`) in the view you have open.
   Claude offers app tools to a limited set of organizations so far.
 - **History.** With `history` (a `history.json` from the [history skill](history.md)) the view shows the history
   bar along its bottom edge, the version list and compare mode; without it the bar stays hidden.
@@ -156,7 +159,8 @@ Where a chat has no MCP Apps support, `show_explorer` still answers with a text 
 
 | What | Limit |
 |---|---|
-| Model (any tool) | 1.5 M characters of JSON; 1,500 boxes, 4,000 arrows, 60 scenarios |
+| Model (any tool) | 1.5 M characters of JSON; 1,500 boxes, 4,000 arrows, 60 scenarios; 60 schemas, 2,000 entities of up to 500 fields, 4,000 relations |
+| `import_schema` | 3 M characters in all, 40 files |
 | Model inside the `show_explorer` result | 100 K characters (larger models reach the view through the tool arguments) |
 | RDF input to `model_from_rdf` | 4 M characters |
 | `github_read_file` | 1 MB per file, 1,000 lines or 100 K characters per call |
@@ -166,7 +170,7 @@ Where a chat has no MCP Apps support, `show_explorer` still answers with a text 
 
 Claude passes a tool result inline up to about 150,000 characters; above that (with code execution on) it stores the
 result as a file, and a view would not receive it. `show_explorer` stays well under that for models of a few hundred
-boxes. `build_explorer_page` returns about 600 KB, so in Claude it usually lands as a file to download.
+boxes. `build_explorer_page` returns about 800 KB, so in Claude it usually lands as a file to download.
 
 ## Host it
 
@@ -189,8 +193,8 @@ browser, through `document.modelContext`, with no server. The pages this plugin 
 it:
 
 - **The explorer** registers the explorer's agent tools: `get_model`, `get_rdf`, `list_elements`, `get_element`,
-  `get_view`, `open_level`, `focus_element`, `select_elements`, `show_scenario`, `show_flows`, `set_theme`; with a history,
-  `list_versions`, `compare_versions`, `show_version`; in edit mode only, `add_element`, `connect_elements`,
+  `get_view`, `open_level`, `focus_element`, `select_elements`, `show_scenario`, `show_flows`, `set_theme`; with a data
+  layer, `list_schemas`, `get_entity`, `show_data`; with a history, `list_versions`, `compare_versions`, `show_version`; in edit mode only, `add_element`, `connect_elements`,
   `rename_element`. An edit never applies on its own: a bar on the page shows what the agent asks for, and nothing
   changes until you click **Apply** (and it can be undone). `query_sparql` is offered by the MCP server only, because
   in the page its engine would have to be downloaded.

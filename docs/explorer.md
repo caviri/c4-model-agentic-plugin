@@ -6,8 +6,8 @@ description: What readers can do with the architecture explorer, and how the pag
 
 One HTML file that lets a reader drill from the system context down to the code, C4 style. Everything
 project-specific is one data block, `window.MODEL`, holding nodes, relationships, scenarios, state machines and,
-optionally, pictures. The rendering engine around it never changes, so a page can be rebuilt with a newer template at
-any time.
+optionally, pictures and the data schemas. The rendering engine around it never changes, so a page can be rebuilt with
+a newer template at any time.
 
 [:octicons-arrow-right-24: Open the live example](example/explorer.md){ .md-button .md-button--primary }
 
@@ -100,6 +100,20 @@ click a message for the code behind it, or select a part and show its own sequen
 
 ![A scenario drawn inside the API container on the map](img/explorer-sequence-in-box.png){ .shot }
 
+### Data
+
+When the model describes the data, a fourth tab, **Data** (++a++), draws it like a database diagram: one frame per
+schema (a relational database, a JSON Schema, an ontology, a JSON-LD context, an object store, a queue, an API's
+payloads), titled with the box it lives in, and one card per table, class, object, bucket or message, with a row per
+field. Lines join specific fields, the column that holds an identifier to the field it identifies, dashed when no
+store enforces the link (an object key in a column, an id in a job or a file). Select a table to see where it lives,
+the code that defines it, and every flow step that reads or writes it; paint flows on the tables with ++w++. On the
+map, a box that holds a schema carries a data badge, and a Dynamic step lists the fields it reads and writes.
+[Schemas and data](data.md) covers it all, with the importer that reads SQL, JSON Schema, OpenAPI, OWL / SHACL and
+JSON-LD files.
+
+![The Data view of the example: seven schemas as frames, each table, class, object, bucket and message as a card with a row per field, and lines between the fields](img/explorer-data.png){ .shot }
+
 ### Pinned board, variants, themes
 
 - **Pinned board** (++b++): pin any boxes from any level (++p++) and see only them and the relationships between
@@ -116,8 +130,8 @@ click a message for the code behind it, or select a part and show its own sequen
 ### Export a diagram
 
 `export ▾` → **This view** saves the diagram on screen as an **SVG**, a **PNG** or an **HTML** page of its own: the
-whole map (not only the part in the window), the Pinned board, or the scenario's collaboration or sequence diagram,
-in the colours on screen. `export ▾` → **The model** downloads the architecture as an RDF graph: JSON-LD, Turtle or
+whole map (not only the part in the window), the Pinned board, the scenario's collaboration or sequence diagram, or
+the whole Data view, in the colours on screen. `export ▾` → **The model** downloads the architecture as an RDF graph: JSON-LD, Turtle or
 `.rete` (see [RDF export](rdf.md)).
 
 ![The export menu open: SVG, PNG or HTML page for the view on screen, JSON-LD, Turtle or a rete graph for the model](img/explorer-export.png){ .shot }
@@ -157,14 +171,16 @@ Built with the history of its model (`--history`, from the `architecture-history
 bar along the bottom of the views: step through the versions or play them, and compare two, with added boxes and
 arrows in green, removed ones as red ghosts and changed ones in amber, each change listed with who made it and when.
 Changes roll up: a closed box with changes anywhere inside carries a badge with their counts (`+2 −1 ~3`), so they are
-visible from the system context down. **▴ History** (or ++h++) opens a drawer with every version, its message,
+visible from the system context down. The Data view compares the same way: added tables and columns in green, removed
+ones as ghosts, changed ones in amber. **▴ History** (or ++h++) opens a drawer with every version, its message,
 authors, pull request and changes; click a change to go to it. See [History and diffs](history.md).
 
 ### Agent tools
 
 The page offers its own tools to an AI agent in the browser through
 [WebMCP](mcp.md#webmcp-agents-in-the-browser), where the browser has it: read the model, open levels, select boxes,
-show a scenario or paint flows, and, in edit mode, propose edits that wait for you to click **Apply**. Elsewhere
+show a scenario or paint flows, list the schemas and open the Data view on a table or a field, and, in edit mode,
+propose edits that wait for you to click **Apply**. Elsewhere
 nothing changes. The [MCP server](mcp.md) offers the same tools in its chat view, and the ones that only read a model
 as server tools.
 
@@ -174,14 +190,16 @@ as server tools.
 |---|---|
 | ++1++ to ++4++ | Open the map to that level |
 | ++"/"++ | Search |
-| ++f++, ++"+"++, ++"-"++ | Fit, zoom in, zoom out |
-| ++m++, ++b++, ++d++ | Map, Pinned board, Dynamic |
+| ++f++, ++"+"++, ++"-"++ | Fit, zoom in, zoom out (the map, or the Data view when it is shown) |
+| ++m++, ++b++, ++d++, ++a++ | Map, Pinned board, Dynamic, Data (only when the model has entities) |
+| ++k++ | Data view: keys only (identifiers, references, unique and referenced fields) |
+| ++j++ | Data view: every line, or back to the default (`maps` lines on demand) |
 | ++p++ | Pin or unpin the selected box (every selected box) |
 | ++ctrl++ / ++cmd++ / ++shift++ + click, or + ++enter++ on a focused box | Add the box to the selection, or take it out (Map and Pinned board) |
 | ++tab++, ++enter++, ++space++ on a box | Focus, select, open or close it |
 | ++s++ | Map: the sequence inside the selected box, or its boxes again · Dynamic: the list of all scenarios |
 | ++l++, ++e++, ++t++ | Arrow labels, arrow style (squared or straight), next colour theme (the `theme ▾` menu lists them all) |
-| ++w++ | Map: the flows menu, to paint scenarios on the map |
+| ++w++ | Map and Data view: the flows menu, to paint scenarios on the map or on the data |
 | ++i++ | Hide or show the details panel (the editor sidebar in edit mode; the bottom sheet on a phone) |
 | ++o++ | Minimize or restore the minimap |
 | ++left++ ++right++ ++space++ | Dynamic: previous step, next step, play |
@@ -212,13 +230,15 @@ reloaded or screenshotted. Parameters are joined with `&`, for example `index.ht
 | `labels=0` | Arrow labels off |
 | `edges=straight`, `edges=orthogonal` | Arrow style, when it differs from the model's default |
 | `theme=paper` | Colour theme for this visit (`auto` or a theme name); not saved |
-| `view=pins`, `view=dynamic` | The Pinned board or the Dynamic view (`#pins` and `#dynamic` work too) |
+| `view=pins`, `view=dynamic`, `view=data` | The Pinned board, the Dynamic view or the Data view (`#pins`, `#dynamic`, `#data` work too) |
+| `entity=tasks`, `field=tasks.status`, `schema=pg`, `line=f:images.uploaded_by` | Data view: the entities selected, one field, one schema or one line |
+| `keys=1`, `lines=all`, `dzoom=pg` | Data view: keys only; the kinds of line drawn always (`refs`, `struct`, `maps`, `all`, `none`); open zoomed to a schema or entity |
 | `scenario=checkout&at=3&style=seq&step=4` | Dynamic view: scenario id, level (`1`–`4`, `map`, `pins`), style (`collab`, `seq`, `list`), step from 1 |
 | `seq=api:checkout,worker` | Boxes showing the sequence inside, each with a scenario id (default: the first one through that box) |
 | `seqstep=api:3` | The message picked in that box's sequence, from 1 |
 | `zoom=api` | Fit the camera to that box instead of the whole map (read only) |
 | `pins=a,b,c` | Use these pins for this visit (read only) |
-| `flows=upload,review` | Scenarios painted on the map |
+| `flows=upload,review` | Scenarios painted on the map, or on the data in the Data view |
 | `legend=min`, `legend=full` | The flows legend folded to one line, or unfolded (overrides the stored choice) |
 | `panel=closed`, `panel=open` | The details panel folded away, or open (overrides the reader's stored choice) |
 | `mm=min`, `mm=full` | The minimap minimized to its chip, or full (overrides the stored choice) |
@@ -229,7 +249,7 @@ reloaded or screenshotted. Parameters are joined with `&`, for example `index.ht
 
 ```
 communications/architecture-explorer/
-  model.js              window.MODEL = { project, nodes, edges, scenarios, ... };
+  model.js              window.MODEL = { project, nodes, edges, scenarios, schemas, entities, ... };
   index.html            the template with model.js pasted between /* BEGIN MODEL */ and /* END MODEL */
   architecture.jsonld   the same model as an RDF graph
   architecture.ttl      the same graph in Turtle
@@ -261,7 +281,7 @@ window.MODEL = {
 };
 ```
 
-The full schema (use cases, flow colours, images and extension terms included) is in the
+The full schema (use cases, flow colours, images, the data layer and extension terms included) is in the
 [data model reference](reference/explorer-data-model.md), and the [features reference](reference/explorer-features.md)
 covers layout, colour themes, switching features off, and how to make a good diagram (what the levels mean, how many
 boxes, naming, edges, scenarios).
@@ -279,10 +299,16 @@ The build copies the template, inserts the model, writes `architecture.jsonld` a
 
 - schema errors (unknown ids, duplicates, overlapping positions) and warnings (text that will not fit, missing
   descriptions, crowded groups);
-- with `--root`, every `path` exists and every `line` is inside its file;
+- with `--root`, every `path` exists and every `line` is inside its file (boxes, and schemas, entities and fields);
 - every relative image exists next to the model; it is copied next to the page, or put inside it with
   `--embed-images`;
-- a layout report per group of boxes: arrows that bend around a box, cross, or still pass behind one.
+- a layout report per group of boxes: arrows that bend around a box, cross, or still pass behind one;
+- with a data layer, a `DATA` line: schemas, entities, fields, lines by kind, crossings, and any line that crosses a
+  card.
+
+`import-schema.mjs` turns SQL migrations, JSON Schema, OpenAPI, OWL / RDFS / SHACL and JSON-LD contexts into the data
+layer of a model, and `--check` reports where a model has drifted from them (see
+[Schemas and data](data.md#import-schema-files)).
 
 `--history history.json` embeds the model's versions (see [History and diffs](history.md)). A graph (`.ttl`,
 `.jsonld`, `.nt`, `.rete`) can stand in for `model.js`: the page is then recreated from it (see [RDF export](rdf.md)).

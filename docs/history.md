@@ -6,7 +6,8 @@ description: The architecture over time - versions with provenance from git, dif
 
 An explorer model committed with the code has a history. The `architecture-history` skill reads it with git and
 turns it into **versions with provenance**: which architecture each commit, merge, release or pull request held, who
-changed what and when, and what changed between any two versions, from boxes and arrows down to single RDF triples.
+changed what and when, and what changed between any two versions, from boxes, arrows and database columns down to
+single RDF triples.
 The explorer page gets a **history bar** along the bottom to step through the versions, a **version list** with the
 details of each one, and a **compare mode** that draws the differences at every level.
 
@@ -83,6 +84,9 @@ node skills/architecture-explorer/scripts/build-explorer.mjs \
 - **Links**: `#ver=<key>` opens a version, `#ver=<key>&cmp=<key>` a comparison, `#hist=open&hx=<key>` the version
   list with that card unfolded, together with the usual state (`open=`, `level=`, `sel=` …). The colours come from
   each theme's tones.
+- **Schemas too**: in the [Data view](data.md) (++a++), compare mode marks tables, classes, objects and their rows
+  the same way: added in green, changed in amber, removed as red dashed ghosts, struck through. The panel lists schema,
+  entity, field and relation changes with the others; a click on one opens the Data view on that table or field.
 - You edit the page's own model only: **✎ edit** is hidden while an older version or a comparison is shown.
 
 ![The same comparison one level down, with the API service open and selected: the new Notifications component in green, the closed Task state machine with a −2 badge, and the panel's Changes inside list grouped by child](img/history-compare.png){ .shot }
@@ -90,6 +94,36 @@ node skills/architecture-explorer/scripts/build-explorer.mjs \
 *The same comparison with the API service open and selected (demonstration data): the new component is green, the
 closed Task state machine carries `−2` for the function and the arrow removed inside it, and the panel lists the
 changes inside the API service by child, each a button that goes to it.*
+
+## Schema changes
+
+A model with a [data layer](data.md) has its schemas versioned too. The reports (`timeline.md`, diffs, pull
+requests) list them in sections of their own, **Schemas**, **Entities**, **Fields** and **Relations**, and the Data
+view's compare mode draws them.
+
+![Compare mode in the Data view on demonstration data: the table export_jobs as a red dashed ghost, the table exports in green, the lines that now point at exports in amber, and the panel's change list with "exports (was export-jobs)", above the history bar with its DEMO DATA badge](img/history-data-rename.png){ .shot }
+
+*Compare mode in the Data view, on demonstration data (fictional authors and invented dates): between pull request #2
+and v1.0 the table `export_jobs` is renamed `exports`. The old table is a red ghost, the new one green, and the lines
+that follow it amber.*
+
+In the demonstration's `timeline.md` the same version reads:
+
+```markdown
+### Entities
+
+- **added** `exports` (table) · probably a rename of `export-jobs`
+- **modified** `bucket-exports` exports (bucket) · code: ["export-approved"] → ["minio-init","export-approved"] · fields: ~export_id
+- **removed** `export-jobs` export_jobs (table) · probably renamed to `exports`
+
+### Fields
+
+- **modified** `bucket-exports.export_id` (INTEGER) · ref: export-jobs.id → exports.id
+```
+
+(trimmed; each entry also names its author, date and commit). When a model has to be regenerated for a commit,
+`prepare` lists the schemas and entities whose `path` the commit changed (a migration, a JSON Schema), so the columns,
+references and the steps' `reads` and `writes` are updated with the code.
 
 ## What to build the history from
 
@@ -118,8 +152,8 @@ version is then marked `c4h:Regenerated` and credited to whoever regenerated it,
 
 ## The dataset
 
-Every version is a **named graph** holding the whole architecture in the [ontology's](ontology/index.md) core and
-view terms, exactly what the explorer exports for that model. The default graph describes the versions with
+Every version is a **named graph** holding the whole architecture in the [ontology's](ontology/index.md) core, data
+and view terms, exactly what the explorer exports for that model. The default graph describes the versions with
 [PROV-O](https://www.w3.org/TR/prov-o/) and the [history terms](ontology/c4-history.md): the previous version, when, the
 commit, merge, release or pull request that produced it, the people it is attributed to, and the git details. Between
 consecutive versions, a **changeset** graph describes each added or removed triple with an **RDF 1.2 reifier**:
@@ -133,8 +167,9 @@ consecutive versions, a **changeset** graph describes each added or removed trip
     prov:generatedAtTime "2026-09-15T10:05:00Z"^^xsd:dateTime .
 ```
 
-Next to them, one element change per box, state, arrow, transition or scenario summarises the same change for people
-(added, removed, or modified with the fields that changed). `blame` links every triple of one version to the version
+Next to them, one element change per box, state, arrow, transition, scenario, schema, entity, field or relation
+summarises the same change for people (added, removed, or modified with the fields that changed; an entity that seems
+renamed says so). `blame` links every triple of one version to the version
 and author that introduced it. The files: `history.trig` (TriG 1.2), `history.nq`, `history.rete` (one queryable file
 with its named graphs, via [rete](https://github.com/caviri/rete)), `history.json` for the page, and Markdown reports
 (`timeline.md`, `diff-…md`, `pr-…md`, `blame-…md`). Shapes in `ontology/c4-history-shapes.ttl` check every dataset.
@@ -166,10 +201,11 @@ messages the dataset and the page carry. Credentials in a remote URL are never e
 
 ## Real history and demonstration data
 
-The example in this repository is real: its model has three committed versions (the first model; use-case fields on
-two scenarios; then three illustrative wireframes and a flow colour), and the published explorer has that history
-embedded. To show merges, pull requests, releases, a stale model and a branch comparison,
+The example in this repository is real: its model has four committed versions (the first model; use-case fields on
+two scenarios; three illustrative wireframes and a flow colour; then the data layer, with 7 schemas, 30 entities and 41
+relations), and the published explorer has that history embedded. To show merges, pull requests, releases, a stale model and a branch comparison,
 `skills/architecture-history/scripts/make-demo-history.mjs` replays a made-up evolution of the same project into a
-new repository, with fictional authors and invented dates. A history built from it with `--demo` says so in the
-dataset (`c4h:demo`, `c4h:fictional`), the reports and the page. The screenshots on this page come from that
-demonstration repository.
+new repository, with fictional authors and invented dates. Its schema migrates with the code: three columns of
+`images` arrive with the thumbnail worker, and the table `export_jobs` is renamed `exports` before v1.0. A history
+built from it with `--demo` says so in the dataset (`c4h:demo`, `c4h:fictional`), the reports and the page. The
+screenshots on this page come from that demonstration repository.

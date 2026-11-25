@@ -1,8 +1,8 @@
 site_name: c4-model-agentic-plugin
 site_description: >-
   A Claude Code plugin that explores any codebase and generates a reveal.js explainer deck and an
-  interactive C4 architecture explorer, with an RDF export in a published C4 ontology, the architecture's
-  history from git, and an MCP server for ChatGPT and Claude.
+  interactive C4 architecture explorer, with a view of the data and its schemas, an RDF export in a published C4
+  ontology, the architecture's history from git, and an MCP server for ChatGPT and Claude.
 site_url: https://caviri.github.io/c4-model-agentic-plugin/
 repo_url: https://github.com/caviri/c4-model-agentic-plugin
 repo_name: caviri/c4-model-agentic-plugin
@@ -96,6 +96,7 @@ nav:
   - How it works: how-it-works.md
   - Guides:
       - Architecture explorer: explorer.md
+      - Schemas and data: data.md
       - Project deck: deck.md
       - RDF export: rdf.md
       - History and diffs: history.md
@@ -103,6 +104,7 @@ nav:
   - Ontology:
       - ontology/index.md
       - Core terms (c4:): ontology/c4.md
+      - Data terms (c4d:): ontology/c4-data.md
       - View terms (c4v:): ontology/c4-view.md
       - History terms (c4h:): ontology/c4-history.md
       - Extending the ontology: ontology/EXTENDING.md

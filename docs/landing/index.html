@@ -124,8 +124,8 @@
         <p class="kicker">Live example</p>
         <h2>Don’t read about it. Open it.</h2>
         <p class="sub">This is the output the plugin generated for a small example project: an image annotation tool with a
-          web app, an API, a worker and three stores. Its model has since gained use cases and three wireframes, labelled
-          illustrative because the project was never run; the page carries those versions as its history.</p>
+          web app, an API, a worker and three stores. Its model has since gained use cases, three wireframes (labelled
+          illustrative, because the project was never run) and a data layer; the page carries those versions as its history.</p>
       </div>
       <a class="btn btn-ghost" href="example/">About the example</a>
     </div>
@@ -150,6 +150,7 @@
       <span><kbd>double-click</kbd> a box to open it</span>
       <span><kbd>⇅</kbd> in an open box draws a scenario inside it</span>
       <span><kbd>D</kbd> scenarios</span>
+      <span><kbd>A</kbd> data</span>
       <span><kbd>/</kbd> search</span>
     </p>
   </div>
@@ -206,6 +207,27 @@
         <h3>Your colours, your sizes</h3>
         <p>Six colour themes (or follow the system), and a size menu for the interface, the spacing between boxes and the labels and arrows.</p>
       </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== data ============================== -->
+<section class="band band-data" id="data">
+  <div class="wrap data-grid">
+    <figure class="data-shot">
+      <a href="data/"><img src="img/explorer-data-flows.png" alt="The Data view of the example: the PostgreSQL tables as cards with a row per column, lines between the columns that hold each other's identifiers, and two flows painted on them in blue and teal, with chips giving the step numbers that read and write each column" loading="lazy"></a>
+      <figcaption>The example’s PostgreSQL tables, with the upload and export flows painted on the columns they read and write.</figcaption>
+    </figure>
+    <div>
+      <p class="kicker">And its data</p>
+      <h2>Tables, files and ontologies, joined field to field</h2>
+      <ul class="ticks">
+        <li>SQL tables, JSON Schemas and API payloads, ontologies, JSON-LD contexts, object-store keys and queue messages in one database diagram: a card per entity, a row per field</li>
+        <li>Lines between specific fields, across stores too: an object key kept in a column, an id passed to a job or copied into an export file, dashed where no store enforces it</li>
+        <li>Every schema sits in a box of the map, every table names the code that defines it, and every flow step lists the columns it reads and writes</li>
+        <li>An importer for SQL migrations, JSON Schema, OpenAPI, OWL / SHACL and JSON-LD contexts, with a drift check against the model</li>
+      </ul>
+      <a class="btn" href="data/">Schemas and data <span aria-hidden="true">→</span></a>
     </div>
   </div>
 </section>
@@ -281,8 +303,8 @@
   <div class="wrap numbers">
     <div class="numbers-intro">
       <p class="kicker">Measured, not claimed</p>
-      <h2>What one command produced for the example</h2>
-      <p class="sub">Every figure here is counted from the example on this page: a 36-file project with a web app, an API,
+      <h2>What the plugin produced for the example</h2>
+      <p class="sub">Every figure here is counted from the example on this page: a 39-file project with a web app, an API,
         a background worker, PostgreSQL, Redis and MinIO, where people annotate images and every annotation is reviewed.</p>
       <p class="numbers-links"><a href="example/brief/">Read the brief it wrote →</a><a href="example/explorer/">Open the map →</a></p>
     </div>
@@ -292,7 +314,10 @@
       <li><b>69</b><span class="stat-k">relationships, all labelled</span><span>every arrow says what it carries, from <code>PUT originals</code> to <code>FOR UPDATE SKIP LOCKED</code></span></li>
       <li><b>93</b><span class="stat-k">scenario steps</span><span>four runtime flows, from batch upload to the COCO export, each step pointing at code</span></li>
       <li><b>20</b><span class="stat-k">slides, 11 diagrams</span><span>the deck that explains it, written from the same brief as the map</span></li>
-      <li><b>2,287</b><span class="stat-k">RDF triples</span><span>the same model as Turtle or JSON-LD, ready for SPARQL or a <code>.rete</code> file</span></li>
+      <li><b>30</b><span class="stat-k">entities, 140 fields</span><span>tables, buckets, job messages, JSON objects and ontology classes in 7 schemas, each placed where it lives</span></li>
+      <li><b>18</b><span class="stat-k">ids across stores</span><span>references no store enforces, such as an object key in <code>images.storage_key</code> or an id in the COCO file</span></li>
+      <li><b>45</b><span class="stat-k">steps that touch data</span><span>each lists the tables and columns it reads and writes, from <code>INSERT images</code> to the export file</span></li>
+      <li><b>4,929</b><span class="stat-k">RDF triples</span><span>the same model as Turtle or JSON-LD, data layer included, ready for SPARQL or a <code>.rete</code> file</span></li>
     </ul>
   </div>
 </section>
@@ -355,6 +380,7 @@
       <a href="getting-started/">Getting started</a>
       <a href="how-it-works/">How it works</a>
       <a href="explorer/">Explorer guide</a>
+      <a href="data/">Schemas and data</a>
       <a href="deck/">Deck guide</a>
       <a href="history/">History</a>
       <a href="mcp/">ChatGPT and Claude</a>

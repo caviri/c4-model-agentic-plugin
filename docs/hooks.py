@@ -7,8 +7,8 @@
 - docs/landing/ is the hand-made landing page. It replaces the index.html MkDocs writes for docs/index.md.
 - The plugin icon (.claude-plugin/) becomes the site's logo and favicon under assets/.
 - The ontology's Turtle files (ontology/**/*.ttl) are published as they are under ontology/, so the namespace
-  .../ontology/c4# has its file at .../ontology/c4.ttl. The term reference pages (docs/ontology/c4.md,
-  c4-view.md) are generated from those files at build time: a page holding <!-- terms: ontology/c4.ttl -->
+  .../ontology/c4# has its file at .../ontology/c4.ttl. The term reference pages (docs/ontology/c4.md, c4-data.md,
+  c4-view.md, c4-history.md) are generated from those files at build time: a page holding <!-- terms: ontology/c4.ttl -->
   gets a section per term there, anchored by its local name, so .../ontology/c4#Container lands on it.
 """
 import re

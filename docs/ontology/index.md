@@ -1,8 +1,16 @@
 ---
-description: The C4 architecture ontology behind the explorer's RDF graph - core and view modules, use cases, states, SHACL shapes, downloads and extension.
+description: The C4 architecture ontology behind the explorer's RDF graph - core, data and view modules, use cases, states, schemas and fields, SHACL shapes, downloads and extension.
 ---
 
 --8<-- "ontology/README.md"
+
+## Data module (c4d:)
+
+The data section above is [`c4-data.ttl`](c4-data.ttl) (prefix `c4d:`, namespace
+`https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#`). Every class and property is listed in the
+[data term reference](c4-data.md); its shapes are the data module section of [`c4-shapes.ttl`](c4-shapes.ttl), and its
+mappings to CSVW, SHACL, OWL / RDFS and DCAT are in [`alignments.ttl`](alignments.ttl). [Schemas and data](../data.md)
+shows the explorer's Data view that the module describes, and how a model's data layer is written or imported.
 
 ## History module (c4h:)
 
@@ -17,4 +25,4 @@ skill builds such datasets from git.
 ---
 
 !!! info "Source"
-    This page is [`ontology/README.md`](https://github.com/caviri/c4-model-agentic-plugin/blob/main/ontology/README.md) in the repository. Every term is documented in the [core term reference](c4.md), the [view term reference](c4-view.md) and the [history term reference](c4-history.md), generated from the Turtle files.
+    This page is [`ontology/README.md`](https://github.com/caviri/c4-model-agentic-plugin/blob/main/ontology/README.md) in the repository. Every term is documented in the [core term reference](c4.md), the [data term reference](c4-data.md), the [view term reference](c4-view.md) and the [history term reference](c4-history.md), generated from the Turtle files. [Schemas and data](../data.md) shows the data module at work in the explorer.

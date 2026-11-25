@@ -3,6 +3,7 @@
   example bar, then the page the plugin generated, in a frame that fills the rest of the window.
   Front matter: demo (site path of the generated page), demo_id (tab to mark), source + source_label (file on
   GitHub), hint (one line on how to use it), theme_sync (pass the docs light/dark choice to the explorer).
+  A hash on the page's URL goes to the frame: example/explorer/#view=data opens the explorer on its Data view.
 -#}
 {% extends "main.html" %}
 
@@ -43,6 +44,18 @@
   <script>
     (function () {
       var f = document.querySelector('.ex-frame');
+      // a hash on this page is the generated page's own URL state (example/explorer/#view=data opens the Data view):
+      // pass it on to the frame and to the full-screen link
+      var full = document.querySelector('.ex-links a');
+      function pass(again) {
+        if (location.hash.length < 2) return;
+        var src = f.getAttribute('src').split('#')[0];
+        f.setAttribute('src', src + location.hash);
+        if (full) full.setAttribute('href', full.getAttribute('href').split('#')[0] + location.hash);
+        // the page reads its hash once, when it loads: a new hash needs a new load
+        if (again) { try { f.contentWindow.location.reload(); } catch (e) {} }
+      }
+      pass(false); window.addEventListener('hashchange', function () { pass(true); });
       // fill the window below the bar, so the page itself never scrolls
       function fit() { f.style.height = Math.max(420, window.innerHeight - (f.getBoundingClientRect().top + window.scrollY)) + 'px'; }
       fit(); window.addEventListener('resize', fit); window.addEventListener('load', fit);

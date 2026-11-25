@@ -14,7 +14,7 @@ skills/
   project-deck/           deck template, build and diagram scripts, guides
   architecture-explorer/  explorer template, build and check scripts, references
   architecture-history/   arch-history.mjs (versions, diffs, blame), history-core.js, the demonstration history
-ontology/                 the C4 ontology (c4.ttl, c4-view.ttl, c4-history.ttl), SHACL shapes, alignments, guides, example extension
+ontology/                 the C4 ontology (c4.ttl, c4-data.ttl, c4-view.ttl, c4-history.ttl), SHACL shapes, alignments, guides, example extension
 mcp/                      the remote MCP server and its MCP Apps view, Dockerfile, Hugging Face Space, tests
 examples/
   image-annotation-tool/  test fixture and its generated output
@@ -61,11 +61,22 @@ request recorded on its merge), and validates each dataset when a SHACL engine i
 check fails; `--keep` keeps the directory.
 
 `check-model.mjs` can also check the template on its own (`node skills/architecture-explorer/scripts/check-model.mjs
-skills/architecture-explorer/templates/explorer.html`): it should report only the placeholder-model warning.
+skills/architecture-explorer/templates/explorer.html`): it should report only the placeholder-model warning. On the
+example it also prints a `DATA` line for the Data view (7 schemas, 30 entities, 140 fields, 75 lines, 0 across a card).
+
+The schema importer is `scripts/schema-import-core.mjs`, shared by `import-schema.mjs` and the MCP server's
+`import_schema`. After a change to it, run its tests (`cd mcp && npm test`, or only
+`node --test test/schema-import.test.mjs`: the example's migration, vocabulary, JSON-LD context and COCO schema, and the
+fixtures in `mcp/test/fixtures/schema-import/`), and check that the example still matches its migration:
+
+```sh
+cd examples/image-annotation-tool
+node ../../skills/architecture-explorer/scripts/import-schema.mjs db/migrations   --check communications/architecture-explorer/model.js      # OK … 6 entities compared (schema db ↔ pg)
+```
 
 After a change to the RDF mapping (`<script id="rdf">`) or to the ontology, check that the graph still recreates the
 pages, for the example and the placeholder model (Turtle and JSON-LD need the `rete-graph` npm package; screenshots
-need Chrome or Edge):
+need Chrome or Edge; with a data layer they include the Data view):
 
 ```sh
 node skills/architecture-explorer/scripts/check-roundtrip.mjs \
@@ -95,6 +106,13 @@ method=Image.Quantize.FASTOCTREE)`; the default median cut shifts small areas su
   (the five versions of the merge line and the open pull request), for example `"level=1&ver=<#3>&cmp=<v1.0>&theme=light"` and
   `"level=2&ver=<#3>&hist=open&hx=<#3>&theme=light"`, where `<#3>` and `<v1.0>` stand for the short SHAs of the pull
   request and the release (they change whenever the example's model does);
+- the Data view ones (`explorer-data*.png`) the same way but at twice the resolution (Chrome's
+  `--force-device-scale-factor=2`, 3000 × 1800), because the cards' text is small: `"view=data&theme=light"`,
+  `"view=data&entity=tasks&theme=light"`, `"view=data&flows=upload,export&dzoom=pg&theme=light"`, and
+  `"view=data&entity=images&theme=light"` with the panel scrolled to its **Used in** heading by a page copy;
+- `history-data-*.png` from the demonstration repository, also at twice the resolution:
+  `"view=data&ver=<#1>&cmp=<v0.1>&dzoom=pg&theme=light"` (three columns added) and
+  `"view=data&ver=<v1.0>&cmp=<#2>&dzoom=pg&theme=light"` (a table renamed);
 - `mcp-widget.png` is `mcp/test/output/widget-01-inline-map-level2.png` from the MCP tests;
 - the deck ones from the example deck.
 
@@ -109,8 +127,10 @@ theme. Three things keep it from duplicating the repository:
   pages under [Example](example/index.md) show them in a frame, under an example bar
   (`docs/overrides/example.html`).
 - **The ontology is published from `ontology/`**: the hook adds every `ontology/**/*.ttl` to the site as is
-  (`/ontology/c4.ttl`), and generates the term pages ([core](ontology/c4.md), [view](ontology/c4-view.md)) from the
-  Turtle files with rdflib, so the namespace IRIs land on a section per term.
+  (`/ontology/c4.ttl`), and generates the term pages ([core](ontology/c4.md), [data](ontology/c4-data.md),
+  [view](ontology/c4-view.md), [history](ontology/c4-history.md)) from the Turtle files with rdflib, so the namespace
+  IRIs land on a section per term. Each of those pages names its Turtle file in an HTML comment (`terms:` and the
+path), which the hook replaces with the terms.
 
 Preview locally, from the repository root:
 

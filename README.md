@@ -5,7 +5,7 @@ self-contained, interactive HTML pages:
 
 - **Project deck**: a reveal.js slide deck that explains what the project is about.
 - **Architecture explorer**: a C4 model page for drilling from system context down to code, with runtime flows,
-  state machines, pictures of what users see, and an editor of its own model.
+  state machines, pictures of what users see, a view of the data and its schemas, and an editor of its own model.
 
 Around them:
 
@@ -81,7 +81,7 @@ this repository".
 2. **Ask.** It asks a few scoping questions (audience, scope, which flows matter) and shows you
    its one-paragraph summary and container list to correct.
 3. **Brief.** It writes `communications/project-brief.md`: actors, external systems, containers,
-   components, relationships, state machines and flows, each with a file reference.
+   components, relationships, the data model, state machines and flows, each with a file reference.
 4. **Generate.** It builds the deck and the explorer from the brief, then opens them in a
    headless browser to check them.
 
@@ -136,7 +136,8 @@ python -B build.py deck.src.html --figs figs.json
 ## The explorer
 
 The whole page is driven by one data block, `window.MODEL`, holding nodes, relationships,
-scenarios, state machines and pictures. Layout is automatic; positions can be pinned where needed.
+scenarios, state machines, pictures and the data schemas. Layout is automatic; positions can be
+pinned where needed.
 
 - **Map**: open boxes in place from context (L1) to containers, components and code (L4), with
   pan, zoom, a minimap and search.
@@ -154,12 +155,19 @@ scenarios, state machines and pictures. Layout is automatic; positions can be pi
   carry a use case (actor, goal, trigger, preconditions, outcome). A picker lists every scenario.
 - **Flows on the map**: `flows ▾` (`W`) paints one or several scenarios on the map's arrows, each in
   its colour, with numbered chips.
+- **Data view** (`A`): relational schemas, JSON Schemas and API payloads, ontologies, JSON-LD contexts,
+  object-store keys and queue messages in one diagram, DB-diagram style: a card per table, class, object,
+  bucket or message, a row per field, and lines between specific fields (a foreign key, an object key kept
+  in a column, an id copied into a job or an export file; dashed when no store enforces it). Each schema
+  sits in a box of the map, each table names the code that defines it, and each step lists what it reads
+  and writes, so a table's panel shows every flow step that uses it and flows can be painted on the data.
 - **Images**: screenshots, diagrams, photos or mock-ups labelled *illustrative* on a box, an arrow,
   a scenario or a step, in a gallery and a full-size viewer.
 - **Pinned board**: collect the nodes you care about into one view.
 - **Six colour themes** (or follow the system), a size menu for the interface, spacing and labels,
   keyboard shortcuts, and every view addressable through the URL.
-- **Export** the view on screen as SVG, PNG or an HTML page, or the model as an RDF graph.
+- **Export** the view on screen (the map, a diagram or the Data view) as SVG, PNG or an HTML page,
+  or the model as an RDF graph.
 - **Edit mode** (`✎ edit`): an editor sidebar with an Add section to drag new boxes onto the map,
   an outline of the whole model to reorder and re-parent by drag, and the properties of what is
   selected. Every change is validated and undoable; download the new `model.js`, the page or the graph.
@@ -185,6 +193,20 @@ node <plugin>/skills/architecture-explorer/scripts/build-explorer.mjs \
 The build validates the model, checks every source path and image, reports arrows that bend or
 cross, and writes `architecture.jsonld` and `architecture.ttl`. `scripts/screenshot.mjs` captures
 any view with headless Chrome or Edge.
+
+`scripts/import-schema.mjs` turns schema files into the model's data layer: SQL DDL and migrations
+(PostgreSQL, MySQL, SQLite), JSON Schema and OpenAPI, OWL / RDFS / SHACL / SKOS in Turtle, and JSON-LD
+contexts, with the links between them. `--check model.js` lists where the model has drifted from the
+migrations (exit code 1), for CI:
+
+```sh
+node <plugin>/skills/architecture-explorer/scripts/import-schema.mjs db/migrations --in postgres > data-layer.js
+node <plugin>/skills/architecture-explorer/scripts/import-schema.mjs db/migrations   --check communications/architecture-explorer/model.js
+```
+
+![The Data view of the example: seven schemas as frames, a card per table, class, object, bucket and message, lines between the fields](docs/img/explorer-data.png)
+
+Details: [Schemas and data](https://caviri.github.io/c4-model-agentic-plugin/data/) in the documentation.
 
 ### RDF export
 
@@ -214,6 +236,8 @@ published at [caviri.github.io/c4-model-agentic-plugin/ontology](https://caviri.
 
 - [`c4.ttl`](ontology/c4.ttl), namespace `c4:`: the architecture (people, software systems, containers, data
   stores, components, code, relationships, scenarios and steps, states, use cases, images);
+- [`c4-data.ttl`](ontology/c4-data.ttl), namespace `c4d:`: its data (schemas and where they live, entities,
+  fields, the references between them across stores, relations, and what steps read and write);
 - [`c4-view.ttl`](ontology/c4-view.ttl), namespace `c4v:`: how the explorer draws it, so a page can be recreated
   from its graph alone;
 - [`c4-shapes.ttl`](ontology/c4-shapes.ttl): SHACL shapes every exported graph meets;
@@ -239,8 +263,8 @@ versions with provenance and shows how the architecture changed:
   or play the versions, a drawer listing each version's message, authors, pull request and changes, and a compare mode
   that draws added boxes and arrows in green, removed ones as red ghosts and changed ones in amber, with every change
   listed with its author and commit; a click on a change goes to it. Changes roll up: a closed box shows the counts of
-  everything changed inside it, so a change deep in the code is visible at the system context. `#ver=`, `#cmp=` and
-  `#hist=open` in the URL.
+  everything changed inside it, so a change deep in the code is visible at the system context. The Data view compares
+  schemas the same way (a column added, a table renamed). `#ver=`, `#cmp=` and `#hist=open` in the URL.
 - **Reports**: Markdown diffs for two refs or a pull request, a timeline, and blame for every element.
 - **Dataset**: `history.trig` (RDF 1.2), `history.nq`, `history.rete`. Each version is a named graph; PROV-O says who
   made it, when, and in which commit, merge, release or pull request; every added or removed triple has a reifier
@@ -263,7 +287,8 @@ Not using Claude Code? [`mcp/`](mcp/) is a remote **MCP server** that brings the
 and desktop) or any MCP client. The assistant explores a public GitHub repository, writes the model, checks it with
 the explorer's own validator, the ontology's SHACL shapes and the real file paths, and **draws the explorer inline in
 the chat** as an interactive view (MCP Apps). It also exports Turtle, JSON-LD, N-Triples and `.rete`, and the
-standalone page.
+standalone page; `import_schema` turns schema files into the model's data layer, and `list_schemas` and `get_entity`
+read it.
 
 - Add it as a custom connector in Claude (Customize → Connectors) or as a custom MCP server in ChatGPT, with the
   server's URL ending in `/mcp`. Locally (Node 20+): `node mcp/server.mjs --stdio`.
@@ -271,8 +296,9 @@ standalone page.
 - Host it with [`mcp/Dockerfile`](mcp/Dockerfile) or as a Hugging Face Space ([`mcp/deploy/huggingface/`](mcp/deploy/huggingface/)).
 
 The explorer and the deck are also **WebMCP** pages: in a browser with `document.modelContext` (Chrome behind a flag
-or origin trial) an in-browser agent can read the model, open levels, select boxes, show scenarios or turn slides,
-and, in the explorer's edit mode, propose edits you confirm on the page. Elsewhere nothing changes.
+or origin trial) an in-browser agent can read the model, open levels, select boxes, show scenarios, open the Data
+view on a table, or turn slides, and, in the explorer's edit mode, propose edits you confirm on the page. Elsewhere
+nothing changes.
 
 Details: [`mcp/README.md`](mcp/README.md) and
 [ChatGPT and Claude (MCP)](https://caviri.github.io/c4-model-agentic-plugin/mcp/) in the documentation.
@@ -283,7 +309,11 @@ Details: [`mcp/README.md`](mcp/README.md) and
 project (people annotate images, every annotation is reviewed; web app, API, worker, Postgres,
 Redis and MinIO in Docker Compose). It is not meant to be run. It is the test fixture for the
 plugin, and its [`communications/`](examples/image-annotation-tool/communications/) folder holds
-the output the plugin produced for it, with the model's real history (three committed versions).
+the output the plugin produced for it, with the model's real history (four committed versions).
+Its data layer has 7 schemas, taken from its code and its `db/migrations/` and `schemas/` files:
+the PostgreSQL tables, the MinIO buckets, the RQ job messages, the COCO export file (JSON Schema),
+the API's JSON, a small OWL vocabulary of the domain and a JSON-LD context; 30 entities, 140
+fields, 41 relations, and reads and writes on 45 scenario steps.
 The explorer and deck screenshots above come from there; the history screenshot comes from the
 demonstration repository. Its pictures are wireframes labelled illustrative, drawn from the code,
 because the project was never run.
@@ -306,7 +336,7 @@ skills/
   project-deck/           deck template, build and diagram scripts, guides
   architecture-explorer/  explorer template, build and check scripts, references
   architecture-history/   versions, diffs and blame from git; the demonstration history
-ontology/                 the C4 ontology: core, view and history modules, SHACL shapes
+ontology/                 the C4 ontology: core, data, view and history modules, SHACL shapes
 mcp/                      remote MCP server with an MCP Apps view (ChatGPT, Claude), Dockerfile, tests
 examples/
   image-annotation-tool/  test fixture and its generated output

@@ -13,7 +13,9 @@ architecture map you can open from the system context down to the code, and a re
 project. Every box points to a file.
 
 The map draws runtime flows in colour, state machines and pictures of what users see, and edits its own model in the
-browser ([Architecture explorer](explorer.md)). The architecture is also an RDF graph in a published
+browser ([Architecture explorer](explorer.md)). Its Data view draws the schemas (SQL tables, JSON Schemas, ontologies,
+JSON-LD contexts, object stores, queues) joined field to field and linked to the flow steps that use them
+([Schemas and data](data.md)). The architecture is also an RDF graph in a published
 [C4 ontology](ontology/index.md) ([RDF export](rdf.md)); its git history becomes versions you can compare
 ([History and diffs](history.md)); and an MCP server brings the explorer to ChatGPT and Claude
 ([ChatGPT and Claude](mcp.md)).
