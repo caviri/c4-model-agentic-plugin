@@ -24,8 +24,12 @@ const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const example = resolve(flag('--example') || join(here, '..', '..', '..', 'examples', 'image-annotation-tool'));
+const USAGE = 'Usage: node make-demo-history.mjs <new directory outside any repository> [--example <project dir>]';
+if (args.some((a) => a === '--help' || a === '-h')) { console.log(USAGE); process.exit(0); }
+const unknown = args.find((a) => a.startsWith('-'));
+if (unknown) { console.error('Unknown option ' + unknown + '. ' + USAGE); process.exit(2); }
 const dest = args[0] ? resolve(args[0]) : null;
-if (!dest) { console.error('Usage: node make-demo-history.mjs <new directory> [--example <project dir>]'); process.exit(2); }
+if (!dest) { console.error(USAGE); process.exit(2); }
 if (existsSync(dest) && readdirSync(dest).length) { console.error('Not empty: ' + dest); process.exit(2); }
 const inRepo = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd: existsSync(dest) ? dest : dirname(dest), encoding: 'utf8' });
 if (inRepo.status === 0) { console.error('Refusing to create the demo inside an existing git repository: ' + inRepo.stdout.trim()); process.exit(2); }
