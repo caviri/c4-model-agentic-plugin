@@ -1,0 +1,201 @@
+# Annotation vocabulary of the image annotation tool: the domain terms behind the PostgreSQL
+# tables (db/migrations/001_init.sql) and the API's task JSON (task_to_dict() in
+# api/app/routes/tasks.py). A documentation artefact: no service loads it.
+# schemas/task.context.jsonld maps the keys of the task JSON to these terms.
+# Aligned with the W3C Web Annotation vocabulary (oa:), schema.org, Dublin Core and SKOS.
+
+@prefix iat:     <https://example.org/iat#> .
+@prefix oa:      <http://www.w3.org/ns/oa#> .
+@prefix schema:  <https://schema.org/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/iat> a owl:Ontology ;
+    rdfs:label "Image annotation vocabulary"@en ;
+    rdfs:comment "Users and their roles, images, annotation tasks and their statuses, labelled boxes and review decisions."@en ;
+    owl:versionInfo "1" .
+
+# ───────────── users and roles (users) ─────────────
+
+iat:User a owl:Class ;
+    rdfs:subClassOf schema:Person ;
+    rdfs:label "User"@en ;
+    rdfs:comment "Someone who can sign in (a row of users). Each user has exactly one role, one of the three disjoint subclasses (users.role)."@en .
+
+iat:Admin a owl:Class ;
+    rdfs:subClassOf iat:User ;
+    rdfs:label "Admin"@en ;
+    rdfs:comment "users.role = 'admin': uploads batches of images and requests exports."@en .
+
+iat:Annotator a owl:Class ;
+    rdfs:subClassOf iat:User ;
+    rdfs:label "Annotator"@en ;
+    rdfs:comment "users.role = 'annotator': claims tasks, draws and labels boxes, submits them."@en .
+
+iat:Reviewer a owl:Class ;
+    rdfs:subClassOf iat:User ;
+    rdfs:label "Reviewer"@en ;
+    rdfs:comment "users.role = 'reviewer': approves or rejects submitted tasks."@en .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( iat:Admin iat:Annotator iat:Reviewer ) .
+
+iat:email a owl:DatatypeProperty ;
+    rdfs:subPropertyOf schema:email ;
+    rdfs:domain iat:User ;
+    rdfs:range xsd:string ;
+    rdfs:comment "users.email, unique: the login name."@en .
+
+# ───────────── images (images) ─────────────
+
+iat:Image a owl:Class ;
+    rdfs:subClassOf schema:ImageObject ;
+    rdfs:label "Image"@en ;
+    rdfs:comment "An uploaded JPEG or PNG file (a row of images). Its bytes are an object in the MinIO bucket images."@en .
+
+iat:batch a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain iat:Image ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Name of the upload batch (images.batch_name)."@en .
+
+iat:fileName a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain iat:Image ;
+    rdfs:range xsd:string ;
+    rdfs:comment "File name as uploaded (images.filename)."@en .
+
+iat:uploadedBy a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain iat:Image ;
+    rdfs:range iat:Admin ;
+    rdfs:comment "images.uploaded_by: only an admin can upload."@en .
+
+iat:width a owl:DatatypeProperty ;
+    rdfs:comment "Width in pixels: of an original image (images.width, an integer) or of a box (annotations.width)."@en .
+
+iat:height a owl:DatatypeProperty ;
+    rdfs:comment "Height in pixels: of an original image (images.height, an integer) or of a box (annotations.height)."@en .
+
+iat:created a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf dcterms:created ;
+    rdfs:range xsd:dateTime ;
+    rdfs:comment "When the row was created (created_at)."@en .
+
+# ───────────── tasks and their lifecycle (tasks) ─────────────
+
+iat:Task a owl:Class ;
+    rdfs:label "Task"@en ;
+    rdfs:comment "The annotation work on one image (a row of tasks): exactly one task per image."@en .
+
+iat:image a owl:ObjectProperty , owl:FunctionalProperty , owl:InverseFunctionalProperty ;
+    rdfs:domain iat:Task ;
+    rdfs:range iat:Image ;
+    rdfs:comment "tasks.image_id, unique: one task per image."@en .
+
+iat:assignee a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain iat:Task ;
+    rdfs:range iat:Annotator ;
+    rdfs:comment "tasks.assignee_id: the annotator who claimed the task; absent while it is pending."@en .
+
+iat:status a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain iat:Task ;
+    rdfs:range iat:TaskStatus ;
+    rdfs:comment "tasks.status. The allowed moves are TRANSITIONS in api/app/state_machine.py."@en .
+
+iat:TaskStatus a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    owl:oneOf ( iat:pending iat:inProgress iat:submitted iat:approved iat:rejected ) ;
+    rdfs:label "Task status"@en ;
+    rdfs:comment "The five statuses of a task. skos:notation is the value stored in tasks.status."@en .
+
+iat:TaskStatuses a skos:ConceptScheme ;
+    skos:prefLabel "Task statuses"@en .
+
+iat:pending a iat:TaskStatus ;
+    skos:inScheme iat:TaskStatuses ;
+    skos:notation "pending" ;
+    skos:prefLabel "pending"@en ;
+    skos:definition "Initial status, set when the image is uploaded."@en .
+
+iat:inProgress a iat:TaskStatus ;
+    skos:inScheme iat:TaskStatuses ;
+    skos:notation "in_progress" ;
+    skos:prefLabel "in progress"@en ;
+    skos:definition "Claimed by an annotator; the only status in which boxes can change."@en .
+
+iat:submitted a iat:TaskStatus ;
+    skos:inScheme iat:TaskStatuses ;
+    skos:notation "submitted" ;
+    skos:prefLabel "submitted"@en ;
+    skos:definition "Waiting for a reviewer."@en .
+
+iat:approved a iat:TaskStatus ;
+    skos:inScheme iat:TaskStatuses ;
+    skos:notation "approved" ;
+    skos:prefLabel "approved"@en ;
+    skos:definition "Final. Only approved tasks are exported."@en .
+
+iat:rejected a iat:TaskStatus ;
+    skos:inScheme iat:TaskStatuses ;
+    skos:notation "rejected" ;
+    skos:prefLabel "rejected"@en ;
+    skos:definition "Rejected with a comment; the assignee can reopen it."@en .
+
+# ───────────── annotations: labelled boxes (annotations) ─────────────
+
+iat:Annotation a owl:Class ;
+    rdfs:subClassOf oa:Annotation ,
+        [ a owl:Restriction ; owl:onProperty oa:motivatedBy ; owl:hasValue oa:classifying ] ;
+    rdfs:label "Annotation"@en ;
+    rdfs:comment "A labelled bounding box on the image of a task (a row of annotations), in pixels of the original image. As a Web Annotation: motivated by classifying, the body is the label and the target is the region xywh=pixel:x,y,width,height of the image."@en .
+
+iat:task a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain iat:Annotation ;
+    rdfs:range iat:Task ;
+    rdfs:comment "annotations.task_id: the task the box belongs to; deleted with it."@en .
+
+iat:label a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain iat:Annotation ;
+    rdfs:range xsd:string ;
+    rdfs:comment "annotations.label: the class name typed by the annotator. Free text, not a fixed list; a COCO export turns the distinct labels into its categories."@en .
+
+iat:x a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain iat:Annotation ;
+    rdfs:range xsd:double ;
+    rdfs:comment "Left edge of the box, in pixels from the left of the original image (annotations.x)."@en .
+
+iat:y a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain iat:Annotation ;
+    rdfs:range xsd:double ;
+    rdfs:comment "Top edge of the box, in pixels from the top of the original image (annotations.y)."@en .
+
+# ───────────── reviews (reviews) ─────────────
+
+iat:Review a owl:Class ;
+    rdfs:subClassOf oa:Annotation ,
+        [ a owl:Restriction ; owl:onProperty oa:motivatedBy ; owl:hasValue oa:assessing ] ;
+    rdfs:label "Review"@en ;
+    rdfs:comment "One review decision on a task (a row of reviews); a task rejected and resubmitted has several. As a Web Annotation: motivated by assessing, the target is the task."@en .
+
+iat:reviewOf a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf oa:hasTarget ;
+    rdfs:domain iat:Review ;
+    rdfs:range iat:Task ;
+    rdfs:comment "reviews.task_id."@en .
+
+iat:reviewer a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf dcterms:creator ;
+    rdfs:domain iat:Review ;
+    rdfs:range iat:Reviewer ;
+    rdfs:comment "reviews.reviewer_id."@en .
+
+iat:decision a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain iat:Review ;
+    rdfs:range [ a rdfs:Datatype ; owl:oneOf ( "approved" "rejected" ) ] ;
+    rdfs:comment "reviews.decision. A rejection needs a comment: the API enforces it, the database does not."@en .
+
+iat:comment a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain iat:Review ;
+    rdfs:range xsd:string ;
+    rdfs:comment "reviews.comment; empty for most approvals."@en .

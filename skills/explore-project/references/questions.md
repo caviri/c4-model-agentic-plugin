@@ -29,6 +29,12 @@ user can answer "defaults are fine". Skip any question the repository already an
 - **Animation.** Step-through diagrams and fragments, or a static deck that also prints to PDF cleanly?
 - **Code on slides.** Should the deck show real code excerpts, or stay conceptual?
 - **Explorer depth.** Which containers deserve a component-level view? Default: the one or two with the most domain logic.
+- **Data layer.** Ask when the project has a data model worth drawing (several stores, a published format, an ontology). Lead with what you found: "I found the PostgreSQL schema (6 tables), three buckets, two job messages and the export format." Ask the first two; state the rest as defaults unless the output will be shared outside the team.
+  - Which schemas matter? Default: every store the key flows touch, plus any format the project publishes (files, API payloads, ontologies).
+  - Include internal tables (migration bookkeeping, sessions, caches, audit logs)? Default: no.
+  - Sensitive fields (password hashes, tokens, personal data): show them by name and type, or leave them out? Default: show name and type, never values.
+  - Should the reader see which flow step reads or writes each table and field? Default: yes, for the scenarios in the explorer.
+  - Does the project have, or want, a vocabulary or JSON-LD context for its data? Default: model the ones that exist; do not invent one.
 - **Branding.** Project colours or logo to use? Default: the template's neutral theme.
 - **Output location.** Default `communications/` at the repository root.
 

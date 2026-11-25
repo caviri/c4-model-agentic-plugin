@@ -114,6 +114,23 @@ Six tables, defined in `db/migrations/001_init.sql` and mirrored by `api/app/mod
 
 Deleting an image cascades to its task, and deleting a task to its annotations and reviews.
 
+### Schemas
+| id | Name | Kind | Lives in | Defined in | Evidence |
+|---|---|---|---|---|---|
+| pg | PostgreSQL schema | relational | postgres | `db/migrations/001_init.sql` | mapped by `api/app/models.py` |
+| buckets | MinIO buckets | object-store | minio | key layouts in `api/app/routes/images.py:41`, `worker/jobs/thumbnail.py:28`, `worker/jobs/export_coco.py:57` | created by `docker-compose.yml:70` |
+| rq | RQ job messages | queue | redis | `api/app/queue.py:17-24` | consumed by `worker/main.py` |
+| coco | COCO export file | json-schema | minio (bucket `exports`) | `build_coco()`, `worker/jobs/export_coco.py:24`; documented by `schemas/coco-export.schema.json` | |
+| api-json | API JSON payloads | api | api | `task_to_dict()` `api/app/routes/tasks.py:15`, `image_to_dict()`, `export_to_dict()` | typed again in `web/src/api/client.ts` |
+| vocab | Annotation vocabulary | ontology | (documentation only) | `schemas/annotation-vocabulary.ttl` | |
+| task-ld | Task JSON-LD context | jsonld-context | (documentation only) | `schemas/task.context.jsonld` | |
+
+### Identifiers across stores
+- `images.storage_key` is the key `<batch_name>/<uuid hex>-<filename>` of an object in the bucket `images`; `images.thumbnail_key` is `<image_id>.jpg` in `thumbnails`; `exports.storage_key` is `export-<export_id>.coco.json` in `exports`.
+- The only argument of `generate_thumbnail` is `images.id`; of `export_approved`, `exports.id`.
+- In the COCO file, `images[].id` is `images.id`, `annotations[].id` is `annotations.id`, `categories[].name` is a distinct `annotations.label`; category ids are renumbered per export.
+- The API never sends object keys: `image.url`, `image.thumbnail_url` and `download_url` are presigned URLs for those objects.
+
 ## State machines
 Task status, enforced by `api/app/state_machine.py:38-44` (the only place transitions are defined) and by a CHECK constraint on the column:
 

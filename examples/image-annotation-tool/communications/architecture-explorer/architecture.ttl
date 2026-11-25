@@ -1,4 +1,4 @@
-# Image Annotation Tool architecture · terms: https://caviri.github.io/c4-model-agentic-plugin/ontology/c4 , https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view
+# Image Annotation Tool architecture · terms: https://caviri.github.io/c4-model-agentic-plugin/ontology/c4 , https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view , https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data
 @prefix c4: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#> .
 @prefix c4v: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -6,15 +6,17 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix schema: <https://schema.org/> .
+@prefix c4d: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#> .
 @prefix : <urn:architecture:image-annotation-tool:> .
 
 :model:image-annotation-tool a c4:Model ;
     dcterms:title "Image Annotation Tool architecture" ;
     rdfs:label "Image Annotation Tool" ;
-    dcterms:description "Humans draw labelled bounding boxes on images; every task is reviewed before it can be exported as COCO JSON. Start at the API service, then open \"Task lifecycle\" to see the statuses a task moves through. The Dynamic tab walks through upload, annotate, review and export." ;
+    dcterms:description "Humans draw labelled bounding boxes on images; every task is reviewed before it can be exported as COCO JSON. Start at the API service, then open \"Task lifecycle\" to see the statuses a task moves through. The Dynamic tab walks through upload, annotate, review and export; the Data tab shows the tables, buckets, job messages, the COCO file and the domain vocabulary, how their identifiers connect, and which step reads or writes what." ;
     dcterms:identifier "image-annotation-tool" ;
     dcterms:conformsTo <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4>,
-        <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> ;
+        <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view>,
+        <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data> ;
     c4v:subtitle "examples/image-annotation-tool" ;
     c4v:toolbarTitle "Architecture map" ;
     c4v:startLevel 2 ;
@@ -1124,7 +1126,8 @@
     c4:target :minio ;
     rdfs:label "GET presigned URLs" ;
     c4v:order 22 ;
-    c4v:dashed true .
+    c4v:dashed true ;
+    c4d:reads :entity:bucket-images .
 
 :rel:23 a c4:Relationship ;
     c4:source :require-role ;
@@ -1136,19 +1139,24 @@
     c4:source :get-current-user ;
     c4:target :models ;
     rdfs:label "loads User by token sub" ;
-    c4v:order 24 .
+    c4v:order 24 ;
+    c4d:reads :entity:users .
 
 :rel:25 a c4:Relationship ;
     c4:source :login ;
     c4:target :models ;
     rdfs:label "SELECT user by email" ;
-    c4v:order 25 .
+    c4v:order 25 ;
+    c4d:reads :field:users.email, :field:users.password_hash, :field:users.role ;
+    c4v:readList ( :field:users.email :field:users.password_hash :field:users.role ) .
 
 :rel:26 a c4:Relationship ;
     c4:source :seed ;
     c4:target :models ;
     rdfs:label "inserts demo users" ;
-    c4v:order 26 .
+    c4v:order 26 ;
+    c4d:reads :entity:users ;
+    c4d:writes :entity:users .
 
 :rel:27 a c4:Relationship ;
     c4:source :claim-next ;
@@ -1244,7 +1252,9 @@
     c4:source :list-tasks ;
     c4:target :models ;
     rdfs:label "SELECT tasks" ;
-    c4v:order 42 .
+    c4v:order 42 ;
+    c4d:reads :field:tasks.status, :field:tasks.assignee_id, :field:tasks.created_at ;
+    c4v:readList ( :field:tasks.status :field:tasks.assignee_id :field:tasks.created_at ) .
 
 :rel:43 a c4:Relationship ;
     c4:source :submit-task ;
@@ -1341,14 +1351,16 @@
     c4:target :redis ;
     rdfs:label "enqueue \"thumbnails\"" ;
     c4v:order 58 ;
-    c4v:dashed true .
+    c4v:dashed true ;
+    c4d:writes :entity:job-thumbnail .
 
 :rel:59 a c4:Relationship ;
     c4:source :enqueue-export ;
     c4:target :redis ;
     rdfs:label "enqueue \"exports\"" ;
     c4v:order 59 ;
-    c4v:dashed true .
+    c4v:dashed true ;
+    c4d:writes :entity:job-export .
 
 :rel:60 a c4:Relationship ;
     c4:source :wmain ;
@@ -1449,7 +1461,9 @@
     schema:position 4 ;
     c4:source :upload-batch ;
     c4:target :require-role ;
-    rdfs:label "require_role(\"admin\")" .
+    rdfs:label "require_role(\"admin\")" ;
+    c4d:reads :field:users.id, :field:users.role ;
+    c4v:readList ( :field:users.id :field:users.role ) .
 
 :step:upload:5 a c4:Step ;
     c4:inScenario :scenario:upload ;
@@ -1463,21 +1477,27 @@
     schema:position 6 ;
     c4:source :upload-image ;
     c4:target :minio ;
-    rdfs:label "PUT images/<batch>/<uuid>-<name>" .
+    rdfs:label "PUT images/<batch>/<uuid>-<name>" ;
+    c4d:writes :entity:bucket-images .
 
 :step:upload:7 a c4:Step ;
     c4:inScenario :scenario:upload ;
     schema:position 7 ;
     c4:source :upload-batch ;
     c4:target :models ;
-    rdfs:label "add Image, flush, add Task(pending)" .
+    rdfs:label "add Image, flush, add Task(pending)" ;
+    c4d:writes :field:images.batch_name, :field:images.filename, :field:images.storage_key,
+        :field:images.uploaded_by, :field:tasks.image_id, :field:tasks.status ;
+    c4v:writeList ( :field:images.batch_name :field:images.filename :field:images.storage_key :field:images.uploaded_by :field:tasks.image_id :field:tasks.status ) .
 
 :step:upload:8 a c4:Step ;
     c4:inScenario :scenario:upload ;
     schema:position 8 ;
     c4:source :models ;
     c4:target :postgres ;
-    rdfs:label "INSERT images, tasks · COMMIT" .
+    rdfs:label "INSERT images, tasks · COMMIT" ;
+    c4d:writes :entity:images, :entity:tasks ;
+    c4v:writeList ( :entity:images :entity:tasks ) .
 
 :step:upload:9 a c4:Step ;
     c4:inScenario :scenario:upload ;
@@ -1491,7 +1511,8 @@
     schema:position 10 ;
     c4:source :enqueue-thumbnail ;
     c4:target :redis ;
-    rdfs:label "enqueue generate_thumbnail" .
+    rdfs:label "enqueue generate_thumbnail" ;
+    c4d:writes :entity:job-thumbnail .
 
 :step:upload:11 a c4:Step ;
     c4:inScenario :scenario:upload ;
@@ -1499,49 +1520,58 @@
     c4:source :upload-batch ;
     c4:target :client ;
     rdfs:label "201 · image_ids" ;
-    c4:isReply true .
+    c4:isReply true ;
+    c4d:reads :field:images.id .
 
 :step:upload:12 a c4:Step ;
     c4:inScenario :scenario:upload ;
     schema:position 12 ;
     c4:source :redis ;
     c4:target :wmain ;
-    rdfs:label "job from queue \"thumbnails\"" .
+    rdfs:label "job from queue \"thumbnails\"" ;
+    c4d:reads :entity:job-thumbnail .
 
 :step:upload:13 a c4:Step ;
     c4:inScenario :scenario:upload ;
     schema:position 13 ;
     c4:source :wmain ;
     c4:target :thumb ;
-    rdfs:label "generate_thumbnail(image_id)" .
+    rdfs:label "generate_thumbnail(image_id)" ;
+    c4d:reads :field:job-thumbnail.image_id .
 
 :step:upload:14 a c4:Step ;
     c4:inScenario :scenario:upload ;
     schema:position 14 ;
     c4:source :thumb ;
     c4:target :postgres ;
-    rdfs:label "SELECT storage_key" .
+    rdfs:label "SELECT storage_key" ;
+    c4d:reads :field:images.id, :field:images.storage_key ;
+    c4v:readList ( :field:images.id :field:images.storage_key ) .
 
 :step:upload:15 a c4:Step ;
     c4:inScenario :scenario:upload ;
     schema:position 15 ;
     c4:source :thumb ;
     c4:target :minio ;
-    rdfs:label "GET original from images" .
+    rdfs:label "GET original from images" ;
+    c4d:reads :entity:bucket-images .
 
 :step:upload:16 a c4:Step ;
     c4:inScenario :scenario:upload ;
     schema:position 16 ;
     c4:source :thumb ;
     c4:target :minio ;
-    rdfs:label "PUT thumbnails/<id>.jpg (≤ 320 px)" .
+    rdfs:label "PUT thumbnails/<id>.jpg (≤ 320 px)" ;
+    c4d:writes :entity:bucket-thumbnails .
 
 :step:upload:17 a c4:Step ;
     c4:inScenario :scenario:upload ;
     schema:position 17 ;
     c4:source :thumb ;
     c4:target :postgres ;
-    rdfs:label "UPDATE images: thumbnail_key, w, h" .
+    rdfs:label "UPDATE images: thumbnail_key, w, h" ;
+    c4d:writes :field:images.thumbnail_key, :field:images.width, :field:images.height ;
+    c4v:writeList ( :field:images.thumbnail_key :field:images.width :field:images.height ) .
 
 :scenario:annotate a c4:Scenario ;
     rdfs:label "Annotate + submit" ;
@@ -1588,7 +1618,9 @@
     schema:position 4 ;
     c4:source :claim-next ;
     c4:target :models ;
-    rdfs:label "no open task → oldest pending, SKIP LOCKED" .
+    rdfs:label "no open task → oldest pending, SKIP LOCKED" ;
+    c4d:reads :field:tasks.assignee_id, :field:tasks.status, :field:tasks.created_at ;
+    c4v:readList ( :field:tasks.assignee_id :field:tasks.status :field:tasks.created_at ) .
 
 :step:annotate:5 a c4:Step ;
     c4:inScenario :scenario:annotate ;
@@ -1609,28 +1641,40 @@
     schema:position 7 ;
     c4:source :claim-next ;
     c4:target :models ;
-    rdfs:label "set assignee_id · commit" .
+    rdfs:label "set assignee_id · commit" ;
+    c4d:writes :field:tasks.status, :field:tasks.assignee_id, :field:tasks.updated_at ;
+    c4v:writeList ( :field:tasks.status :field:tasks.assignee_id :field:tasks.updated_at ) .
 
 :step:annotate:8 a c4:Step ;
     c4:inScenario :scenario:annotate ;
     schema:position 8 ;
     c4:source :claim-next ;
     c4:target :task-to-dict ;
-    rdfs:label "task_to_dict(task)" .
+    rdfs:label "task_to_dict(task)" ;
+    c4d:reads :field:tasks.id, :field:tasks.status, :field:tasks.assignee_id, :entity:annotations,
+        :field:reviews.decision, :field:reviews.comment ;
+    c4v:readList ( :field:tasks.id :field:tasks.status :field:tasks.assignee_id :entity:annotations :field:reviews.decision :field:reviews.comment ) ;
+    c4d:writes :entity:task-json .
 
 :step:annotate:9 a c4:Step ;
     c4:inScenario :scenario:annotate ;
     schema:position 9 ;
     c4:source :task-to-dict ;
     c4:target :image-to-dict ;
-    rdfs:label "image_to_dict(task.image)" .
+    rdfs:label "image_to_dict(task.image)" ;
+    c4d:reads :entity:images ;
+    c4d:writes :entity:image-json .
 
 :step:annotate:10 a c4:Step ;
     c4:inScenario :scenario:annotate ;
     schema:position 10 ;
     c4:source :image-to-dict ;
     c4:target :presigned-url ;
-    rdfs:label "sign image + thumbnail URLs" .
+    rdfs:label "sign image + thumbnail URLs" ;
+    c4d:reads :field:images.storage_key, :field:images.thumbnail_key ;
+    c4v:readList ( :field:images.storage_key :field:images.thumbnail_key ) ;
+    c4d:writes :field:image-json.url, :field:image-json.thumbnail_url ;
+    c4v:writeList ( :field:image-json.url :field:image-json.thumbnail_url ) .
 
 :step:annotate:11 a c4:Step ;
     c4:inScenario :scenario:annotate ;
@@ -1638,7 +1682,8 @@
     c4:source :claim-next ;
     c4:target :client ;
     rdfs:label "200 · task with image.url" ;
-    c4:isReply true .
+    c4:isReply true ;
+    c4d:reads :entity:task-json .
 
 :step:annotate:12 a c4:Step ;
     c4:inScenario :scenario:annotate ;
@@ -1652,7 +1697,8 @@
     schema:position 13 ;
     c4:source :canvas ;
     c4:target :minio ;
-    rdfs:label "GET image (presigned URL)" .
+    rdfs:label "GET image (presigned URL)" ;
+    c4d:reads :entity:bucket-images .
 
 :step:annotate:14 a c4:Step ;
     c4:inScenario :scenario:annotate ;
@@ -1689,14 +1735,18 @@
     schema:position 17 ;
     c4:source :client ;
     c4:target :annotations ;
-    rdfs:label "PUT /api/tasks/{id}/annotations" .
+    rdfs:label "PUT /api/tasks/{id}/annotations" ;
+    c4d:writes :entity:box-json .
 
 :step:annotate:18 a c4:Step ;
     c4:inScenario :scenario:annotate ;
     schema:position 18 ;
     c4:source :annotations ;
     c4:target :models ;
-    rdfs:label "in_progress? replace Annotation rows" .
+    rdfs:label "in_progress? replace Annotation rows" ;
+    c4d:reads :field:tasks.assignee_id, :field:tasks.status ;
+    c4v:readList ( :field:tasks.assignee_id :field:tasks.status ) ;
+    c4d:writes :entity:annotations .
 
 :step:annotate:19 a c4:Step ;
     c4:inScenario :scenario:annotate ;
@@ -1731,14 +1781,20 @@
     schema:position 23 ;
     c4:source :submit-task ;
     c4:target :models ;
-    rdfs:label "commit" .
+    rdfs:label "commit" ;
+    c4d:reads :field:tasks.assignee_id, :field:annotations.task_id ;
+    c4v:readList ( :field:tasks.assignee_id :field:annotations.task_id ) ;
+    c4d:writes :field:tasks.status, :field:tasks.updated_at ;
+    c4v:writeList ( :field:tasks.status :field:tasks.updated_at ) .
 
 :step:annotate:24 a c4:Step ;
     c4:inScenario :scenario:annotate ;
     schema:position 24 ;
     c4:source :models ;
     c4:target :postgres ;
-    rdfs:label "UPDATE tasks SET status = 'submitted'" .
+    rdfs:label "UPDATE tasks SET status = 'submitted'" ;
+    c4d:writes :field:tasks.status, :field:tasks.updated_at ;
+    c4v:writeList ( :field:tasks.status :field:tasks.updated_at ) .
 
 :scenario:review a c4:Scenario ;
     rdfs:label "Review: reject, rework, approve" ;
@@ -1779,14 +1835,18 @@
     schema:position 4 ;
     c4:source :review-queue ;
     c4:target :models ;
-    rdfs:label "SELECT submitted ORDER BY updated_at" .
+    rdfs:label "SELECT submitted ORDER BY updated_at" ;
+    c4d:reads :field:tasks.status, :field:tasks.updated_at, :entity:images, :entity:annotations,
+        :field:reviews.decision, :field:reviews.comment ;
+    c4v:readList ( :field:tasks.status :field:tasks.updated_at :entity:images :entity:annotations :field:reviews.decision :field:reviews.comment ) .
 
 :step:review:5 a c4:Step ;
     c4:inScenario :scenario:review ;
     schema:position 5 ;
     c4:source :review-page ;
     c4:target :minio ;
-    rdfs:label "GET thumbnails (presigned URLs)" .
+    rdfs:label "GET thumbnails (presigned URLs)" ;
+    c4d:reads :entity:bucket-thumbnails .
 
 :step:review:6 a c4:Step ;
     c4:inScenario :scenario:review ;
@@ -1844,7 +1904,9 @@
     schema:position 12 ;
     c4:source :review-task ;
     c4:target :models ;
-    rdfs:label "add Review(rejected, comment) · commit" .
+    rdfs:label "add Review(rejected, comment) · commit" ;
+    c4d:writes :entity:reviews, :field:tasks.status, :field:tasks.updated_at ;
+    c4v:writeList ( :entity:reviews :field:tasks.status :field:tasks.updated_at ) .
 
 :step:review:13 a c4:Step ;
     c4:inScenario :scenario:review ;
@@ -1866,7 +1928,9 @@
     c4:source :list-tasks ;
     c4:target :client ;
     rdfs:label "tasks with last_review.comment" ;
-    c4:isReply true .
+    c4:isReply true ;
+    c4d:reads :entity:task-json, :field:review-json.comment ;
+    c4v:readList ( :entity:task-json :field:review-json.comment ) .
 
 :step:review:16 a c4:Step ;
     c4:inScenario :scenario:review ;
@@ -1894,7 +1958,9 @@
     schema:position 19 ;
     c4:source :reopen-task ;
     c4:target :apply-action ;
-    rdfs:label "apply_action(task, REOPEN, annotator)" .
+    rdfs:label "apply_action(task, REOPEN, annotator)" ;
+    c4d:writes :field:tasks.status, :field:tasks.updated_at ;
+    c4v:writeList ( :field:tasks.status :field:tasks.updated_at ) .
 
 :step:review:20 a c4:Step ;
     c4:inScenario :scenario:review ;
@@ -1915,7 +1981,9 @@
     schema:position 22 ;
     c4:source :annotate-page ;
     c4:target :client ;
-    rdfs:label "saveAnnotations() then submitTask()" .
+    rdfs:label "saveAnnotations() then submitTask()" ;
+    c4d:writes :entity:box-json, :entity:annotations ;
+    c4v:writeList ( :entity:box-json :entity:annotations ) .
 
 :step:review:23 a c4:Step ;
     c4:inScenario :scenario:review ;
@@ -1929,7 +1997,9 @@
     schema:position 24 ;
     c4:source :submit-task ;
     c4:target :apply-action ;
-    rdfs:label "in_progress + submit → submitted" .
+    rdfs:label "in_progress + submit → submitted" ;
+    c4d:writes :field:tasks.status, :field:tasks.updated_at ;
+    c4v:writeList ( :field:tasks.status :field:tasks.updated_at ) .
 
 :step:review:25 a c4:Step ;
     c4:inScenario :scenario:review ;
@@ -1971,7 +2041,9 @@
     schema:position 30 ;
     c4:source :review-task ;
     c4:target :models ;
-    rdfs:label "add Review(approved) · commit" .
+    rdfs:label "add Review(approved) · commit" ;
+    c4d:writes :entity:reviews, :field:tasks.status, :field:tasks.updated_at ;
+    c4v:writeList ( :entity:reviews :field:tasks.status :field:tasks.updated_at ) .
 
 :scenario:export a c4:Scenario ;
     rdfs:label "Export approved tasks (COCO)" ;
@@ -2017,7 +2089,8 @@
     schema:position 4 ;
     c4:source :request-export ;
     c4:target :models ;
-    rdfs:label "add Export(status=queued) · commit" .
+    rdfs:label "add Export(status=queued) · commit" ;
+    c4d:writes :entity:exports .
 
 :step:export:5 a c4:Step ;
     c4:inScenario :scenario:export ;
@@ -2031,7 +2104,8 @@
     schema:position 6 ;
     c4:source :enqueue-export ;
     c4:target :redis ;
-    rdfs:label "enqueue export_approved (600 s)" .
+    rdfs:label "enqueue export_approved (600 s)" ;
+    c4d:writes :entity:job-export .
 
 :step:export:7 a c4:Step ;
     c4:inScenario :scenario:export ;
@@ -2039,28 +2113,32 @@
     c4:source :request-export ;
     c4:target :client ;
     rdfs:label "202 · status queued" ;
-    c4:isReply true .
+    c4:isReply true ;
+    c4d:reads :entity:export-json .
 
 :step:export:8 a c4:Step ;
     c4:inScenario :scenario:export ;
     schema:position 8 ;
     c4:source :redis ;
     c4:target :wmain ;
-    rdfs:label "job from queue \"exports\"" .
+    rdfs:label "job from queue \"exports\"" ;
+    c4d:reads :entity:job-export .
 
 :step:export:9 a c4:Step ;
     c4:inScenario :scenario:export ;
     schema:position 9 ;
     c4:source :wmain ;
     c4:target :export-approved ;
-    rdfs:label "export_approved(export_id)" .
+    rdfs:label "export_approved(export_id)" ;
+    c4d:reads :field:job-export.export_id .
 
 :step:export:10 a c4:Step ;
     c4:inScenario :scenario:export ;
     schema:position 10 ;
     c4:source :export-approved ;
     c4:target :postgres ;
-    rdfs:label "UPDATE exports SET status = 'running'" .
+    rdfs:label "UPDATE exports SET status = 'running'" ;
+    c4d:writes :field:exports.status .
 
 :step:export:11 a c4:Step ;
     c4:inScenario :scenario:export ;
@@ -2074,28 +2152,39 @@
     schema:position 12 ;
     c4:source :export-approved ;
     c4:target :postgres ;
-    rdfs:label "SELECT boxes WHERE status = 'approved'" .
+    rdfs:label "SELECT boxes WHERE status = 'approved'" ;
+    c4d:reads :field:tasks.id, :field:tasks.image_id, :field:tasks.status, :field:images.id,
+        :field:images.filename, :field:images.width, :field:images.height, :field:annotations.id,
+        :field:annotations.task_id, :field:annotations.label, :field:annotations.x,
+        :field:annotations.y, :field:annotations.width, :field:annotations.height ;
+    c4v:readList ( :field:tasks.id :field:tasks.image_id :field:tasks.status :field:images.id :field:images.filename :field:images.width :field:images.height :field:annotations.id :field:annotations.task_id :field:annotations.label :field:annotations.x :field:annotations.y :field:annotations.width :field:annotations.height ) .
 
 :step:export:13 a c4:Step ;
     c4:inScenario :scenario:export ;
     schema:position 13 ;
     c4:source :export-approved ;
     c4:target :build-coco ;
-    rdfs:label "build_coco(rows)" .
+    rdfs:label "build_coco(rows)" ;
+    c4d:writes :entity:coco-file, :entity:coco-image, :entity:coco-annotation, :entity:coco-category ;
+    c4v:writeList ( :entity:coco-file :entity:coco-image :entity:coco-annotation :entity:coco-category ) .
 
 :step:export:14 a c4:Step ;
     c4:inScenario :scenario:export ;
     schema:position 14 ;
     c4:source :export-approved ;
     c4:target :minio ;
-    rdfs:label "PUT exports/export-<id>.coco.json" .
+    rdfs:label "PUT exports/export-<id>.coco.json" ;
+    c4d:writes :entity:bucket-exports .
 
 :step:export:15 a c4:Step ;
     c4:inScenario :scenario:export ;
     schema:position 15 ;
     c4:source :export-approved ;
     c4:target :postgres ;
-    rdfs:label "UPDATE exports: done, key, task_count" .
+    rdfs:label "UPDATE exports: done, key, task_count" ;
+    c4d:writes :field:exports.status, :field:exports.storage_key, :field:exports.task_count,
+        :field:exports.finished_at ;
+    c4v:writeList ( :field:exports.status :field:exports.storage_key :field:exports.task_count :field:exports.finished_at ) .
 
 :step:export:16 a c4:Step ;
     c4:inScenario :scenario:export ;
@@ -2116,14 +2205,18 @@
     schema:position 18 ;
     c4:source :get-export ;
     c4:target :export-to-dict ;
-    rdfs:label "export_to_dict(export)" .
+    rdfs:label "export_to_dict(export)" ;
+    c4d:reads :entity:exports ;
+    c4d:writes :entity:export-json .
 
 :step:export:19 a c4:Step ;
     c4:inScenario :scenario:export ;
     schema:position 19 ;
     c4:source :export-to-dict ;
     c4:target :presigned-url ;
-    rdfs:label "sign exports/<storage_key>" .
+    rdfs:label "sign exports/<storage_key>" ;
+    c4d:reads :field:exports.storage_key ;
+    c4d:writes :field:export-json.download_url .
 
 :step:export:20 a c4:Step ;
     c4:inScenario :scenario:export ;
@@ -2131,7 +2224,8 @@
     c4:source :get-export ;
     c4:target :client ;
     rdfs:label "200 · done + download_url" ;
-    c4:isReply true .
+    c4:isReply true ;
+    c4d:reads :entity:export-json .
 
 :step:export:21 a c4:Step ;
     c4:inScenario :scenario:export ;
@@ -2145,4 +2239,2051 @@
     schema:position 22 ;
     c4:source :admin-page ;
     c4:target :minio ;
-    rdfs:label "GET export file (presigned URL)" .
+    rdfs:label "GET export file (presigned URL)" ;
+    c4d:reads :entity:bucket-exports, :entity:coco-file ;
+    c4v:readList ( :entity:bucket-exports :entity:coco-file ) .
+
+:dataschema:pg a c4d:Schema ;
+    rdfs:label "PostgreSQL schema" ;
+    dcterms:identifier "pg" ;
+    c4d:schemaKind "relational" ;
+    dcterms:description "The system of record: six tables created once by db/migrations/001_init.sql. The API maps them with SQLAlchemy models; the worker uses plain SQL." ;
+    c4d:livesIn :postgres ;
+    c4d:format "sql" ;
+    c4:path "db/migrations/001_init.sql" ;
+    c4:technology "PostgreSQL 16", "SQLAlchemy 2" ;
+    c4v:technologyList ( "PostgreSQL 16" "SQLAlchemy 2" ) ;
+    dcterms:isPartOf :model:image-annotation-tool ;
+    c4v:order 1 ;
+    c4d:hasEntity :entity:users, :entity:images, :entity:tasks, :entity:annotations, :entity:reviews,
+        :entity:exports .
+
+:dataschema:buckets a c4d:Schema ;
+    rdfs:label "MinIO buckets" ;
+    dcterms:identifier "buckets" ;
+    c4d:schemaKind "object-store" ;
+    dcterms:description "The three buckets minio-init creates (mc mb). An object is found by its key; PostgreSQL keeps the keys, never the bytes." ;
+    c4d:livesIn :minio ;
+    c4:path "docker-compose.yml" ;
+    c4:line 70 ;
+    c4:technology "MinIO", "S3 API" ;
+    c4v:technologyList ( "MinIO" "S3 API" ) ;
+    dcterms:isPartOf :model:image-annotation-tool ;
+    c4v:order 2 ;
+    c4d:hasEntity :entity:bucket-images, :entity:bucket-thumbnails, :entity:bucket-exports .
+
+:dataschema:rq a c4d:Schema ;
+    rdfs:label "RQ job messages" ;
+    dcterms:identifier "rq" ;
+    c4d:schemaKind "queue" ;
+    dcterms:description "The two job types the API enqueues and the worker runs. A job names its function by dotted path and carries one id; the worker reads everything else from PostgreSQL." ;
+    c4d:livesIn :redis ;
+    c4:path "api/app/queue.py" ;
+    c4:line 13 ;
+    c4:technology "RQ", "Redis 7" ;
+    c4v:technologyList ( "RQ" "Redis 7" ) ;
+    dcterms:isPartOf :model:image-annotation-tool ;
+    c4v:order 3 ;
+    c4d:hasEntity :entity:job-thumbnail, :entity:job-export .
+
+:dataschema:coco a c4d:Schema ;
+    rdfs:label "COCO export file" ;
+    dcterms:identifier "coco" ;
+    c4d:schemaKind "json-schema" ;
+    dcterms:description "The JSON file an export produces, stored as an object of the exports bucket (so it lives in MinIO). The worker builds it (build_coco, see \"Defined in\"); the admin downloads it through a presigned URL." ;
+    c4d:livesIn :minio ;
+    c4d:format "json-schema" ;
+    c4:path "schemas/coco-export.schema.json" ;
+    c4:technology "JSON", "JSON Schema 2020-12" ;
+    c4v:technologyList ( "JSON" "JSON Schema 2020-12" ) ;
+    dcterms:isPartOf :model:image-annotation-tool ;
+    c4v:order 4 ;
+    c4d:hasEntity :entity:coco-file, :entity:coco-image, :entity:coco-annotation, :entity:coco-category .
+
+:dataschema:api-json a c4d:Schema ;
+    rdfs:label "API JSON payloads" ;
+    dcterms:identifier "api-json" ;
+    c4d:schemaKind "api" ;
+    dcterms:description "Plain dicts built by the routers (there are no response models), typed again in web/src/api/client.ts. Only the task and export payloads are drawn: they carry the presigned URLs and nest the other objects." ;
+    c4d:livesIn :api ;
+    c4:path "api/app/routes/" ;
+    c4:technology "FastAPI", "TypeScript" ;
+    c4v:technologyList ( "FastAPI" "TypeScript" ) ;
+    dcterms:isPartOf :model:image-annotation-tool ;
+    c4v:order 5 ;
+    c4d:hasEntity :entity:task-json, :entity:image-json, :entity:box-json, :entity:review-json,
+        :entity:export-json .
+
+:dataschema:vocab a c4d:Schema ;
+    rdfs:label "Annotation vocabulary" ;
+    dcterms:identifier "vocab" ;
+    c4d:schemaKind "ontology" ;
+    dcterms:description "A small OWL ontology of the domain, aligned with the W3C Web Annotation vocabulary (oa:), schema.org and Dublin Core. A documentation artefact that no service loads, so it sits on the system as a whole." ;
+    c4d:livesIn :iat ;
+    c4d:format "owl" ;
+    c4:path "schemas/annotation-vocabulary.ttl" ;
+    c4:line 16 ;
+    c4:technology "OWL 2", "SKOS" ;
+    c4v:technologyList ( "OWL 2" "SKOS" ) ;
+    c4d:namespace "https://example.org/iat#"^^xsd:anyURI ;
+    dcterms:isPartOf :model:image-annotation-tool ;
+    c4v:order 6 ;
+    c4d:hasEntity :entity:iat-user, :entity:iat-admin, :entity:iat-annotator, :entity:iat-reviewer,
+        :entity:iat-image, :entity:iat-task, :entity:iat-task-status, :entity:iat-annotation,
+        :entity:iat-review .
+
+:dataschema:task-ld a c4d:Schema ;
+    rdfs:label "Task JSON-LD context" ;
+    dcterms:identifier "task-ld" ;
+    c4d:schemaKind "other" ;
+    dcterms:description "Turns the task JSON of the API into linked data in the terms of the annotation vocabulary. The API does not serve it yet: a client applies it to a task answer." ;
+    c4d:livesIn :api ;
+    c4d:format "jsonld-context" ;
+    c4:path "schemas/task.context.jsonld" ;
+    c4:line 2 ;
+    c4:technology "JSON-LD" ;
+    c4d:namespace "https://example.org/iat#"^^xsd:anyURI ;
+    dcterms:isPartOf :model:image-annotation-tool ;
+    c4v:order 7 ;
+    c4d:hasEntity :entity:task-context .
+
+:entity:users a c4d:DataItem, c4d:Entity, c4d:Table ;
+    rdfs:label "users" ;
+    dcterms:identifier "users" ;
+    dcterms:description "Accounts. One demo user per role is created on the first API start (seed_demo_users)." ;
+    c4d:inSchema :dataschema:pg ;
+    c4d:hasField :field:users.id, :field:users.email, :field:users.password_hash, :field:users.role ;
+    c4d:definedBy :models ;
+    c4:path "db/migrations/001_init.sql" ;
+    c4:line 3 ;
+    c4v:order 1 .
+
+:field:users.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:users ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "SERIAL" ;
+    c4d:isPrimaryKey true ;
+    c4:line 4 .
+
+:field:users.email a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:users ;
+    schema:position 2 ;
+    rdfs:label "email" ;
+    c4d:declaredType "TEXT" ;
+    c4d:isRequired true ;
+    c4d:isUnique true ;
+    dcterms:description "The login name." ;
+    c4:line 5 .
+
+:field:users.password_hash a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:users ;
+    schema:position 3 ;
+    rdfs:label "password_hash" ;
+    c4d:declaredType "TEXT" ;
+    c4d:isRequired true ;
+    dcterms:description "bcrypt hash (passlib). Never returned by the API." ;
+    c4:line 6 .
+
+:field:users.role a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:users ;
+    schema:position 4 ;
+    rdfs:label "role" ;
+    c4d:declaredType "TEXT" ;
+    c4d:isRequired true ;
+    c4d:allowedValue "admin", "annotator", "reviewer" ;
+    c4v:valueList ( "admin" "annotator" "reviewer" ) ;
+    c4:line 7 .
+
+:entity:images a c4d:DataItem, c4d:Entity, c4d:Table ;
+    rdfs:label "images" ;
+    dcterms:identifier "images" ;
+    dcterms:description "One row per uploaded file. The bytes are in MinIO: storage_key and thumbnail_key are object keys." ;
+    c4d:inSchema :dataschema:pg ;
+    c4d:hasField :field:images.id, :field:images.batch_name, :field:images.filename, :field:images.storage_key,
+        :field:images.thumbnail_key, :field:images.width, :field:images.height,
+        :field:images.uploaded_by, :field:images.created_at ;
+    c4d:definedBy :models ;
+    c4:path "db/migrations/001_init.sql" ;
+    c4:line 10 ;
+    c4v:order 2 .
+
+:field:images.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:images ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "SERIAL" ;
+    c4d:isPrimaryKey true ;
+    c4:line 11 .
+
+:field:images.batch_name a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:images ;
+    schema:position 2 ;
+    rdfs:label "batch_name" ;
+    c4d:declaredType "TEXT" ;
+    c4d:isRequired true ;
+    c4:line 12 .
+
+:field:images.filename a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:images ;
+    schema:position 3 ;
+    rdfs:label "filename" ;
+    c4d:declaredType "TEXT" ;
+    c4d:isRequired true ;
+    dcterms:description "The name of the uploaded file." ;
+    c4:line 13 .
+
+:field:images.storage_key a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:images ;
+    schema:position 4 ;
+    rdfs:label "storage_key" ;
+    c4d:declaredType "TEXT" ;
+    c4d:isRequired true ;
+    c4d:references :field:bucket-images.key ;
+    c4d:referenceLabel "object key" ;
+    c4d:isSoft true ;
+    c4:line 14 .
+
+:field:images.thumbnail_key a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:images ;
+    schema:position 5 ;
+    rdfs:label "thumbnail_key" ;
+    c4d:declaredType "TEXT" ;
+    c4d:references :field:bucket-thumbnails.key ;
+    c4d:referenceLabel "object key" ;
+    c4d:isSoft true ;
+    dcterms:description "Set by the thumbnail job; NULL until it has run." ;
+    c4:line 15 .
+
+:field:images.width a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:images ;
+    schema:position 6 ;
+    rdfs:label "width" ;
+    c4d:declaredType "INTEGER" ;
+    dcterms:description "Pixels, set by the thumbnail job." ;
+    c4:line 16 .
+
+:field:images.height a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:images ;
+    schema:position 7 ;
+    rdfs:label "height" ;
+    c4d:declaredType "INTEGER" ;
+    dcterms:description "Pixels, set by the thumbnail job." ;
+    c4:line 17 .
+
+:field:images.uploaded_by a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:images ;
+    schema:position 8 ;
+    rdfs:label "uploaded_by" ;
+    c4d:declaredType "INTEGER" ;
+    c4d:isRequired true ;
+    c4d:references :field:users.id ;
+    c4d:referenceLabel "uploaded by" ;
+    c4:line 18 .
+
+:field:images.created_at a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:images ;
+    schema:position 9 ;
+    rdfs:label "created_at" ;
+    c4d:declaredType "TIMESTAMPTZ" ;
+    c4d:isRequired true ;
+    c4d:defaultValue "now()" ;
+    c4:line 19 .
+
+:entity:tasks a c4d:DataItem, c4d:Entity, c4d:Table ;
+    rdfs:label "tasks" ;
+    dcterms:identifier "tasks" ;
+    dcterms:description "One task per image (image_id is UNIQUE). Its status is the annotation lifecycle; apply_action() is the only code that changes it." ;
+    c4d:inSchema :dataschema:pg ;
+    c4d:hasField :field:tasks.id, :field:tasks.image_id, :field:tasks.assignee_id, :field:tasks.status,
+        :field:tasks.created_at, :field:tasks.updated_at ;
+    c4d:hasIndex :index:tasks:1 ;
+    c4d:definedBy :models ;
+    c4:path "db/migrations/001_init.sql" ;
+    c4:line 23 ;
+    c4v:order 3 ;
+    c4:note "tasks_status_idx serves claim_next_task() (pending, oldest first). The review queue orders by updated_at, which no index covers." .
+
+:field:tasks.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:tasks ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "SERIAL" ;
+    c4d:isPrimaryKey true ;
+    c4:line 24 .
+
+:field:tasks.image_id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:tasks ;
+    schema:position 2 ;
+    rdfs:label "image_id" ;
+    c4d:declaredType "INTEGER" ;
+    c4d:isRequired true ;
+    c4d:isUnique true ;
+    c4d:references :field:images.id ;
+    c4d:onDelete "cascade" ;
+    c4:line 25 .
+
+:field:tasks.assignee_id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:tasks ;
+    schema:position 3 ;
+    rdfs:label "assignee_id" ;
+    c4d:declaredType "INTEGER" ;
+    c4d:references :field:users.id ;
+    c4d:referenceLabel "assignee" ;
+    dcterms:description "The annotator who claimed the task; NULL while it is pending." ;
+    c4:line 26 .
+
+:field:tasks.status a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:tasks ;
+    schema:position 4 ;
+    rdfs:label "status" ;
+    c4d:declaredType "TEXT" ;
+    c4d:isRequired true ;
+    c4d:defaultValue "'pending'" ;
+    c4d:allowedValue "pending", "in_progress", "submitted", "approved", "rejected" ;
+    c4v:valueList ( "pending" "in_progress" "submitted" "approved" "rejected" ) ;
+    c4d:holdsStateOf :lifecycle ;
+    c4:line 27 .
+
+:field:tasks.created_at a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:tasks ;
+    schema:position 5 ;
+    rdfs:label "created_at" ;
+    c4d:declaredType "TIMESTAMPTZ" ;
+    c4d:isRequired true ;
+    c4d:defaultValue "now()" ;
+    c4:line 29 .
+
+:field:tasks.updated_at a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:tasks ;
+    schema:position 6 ;
+    rdfs:label "updated_at" ;
+    c4d:declaredType "TIMESTAMPTZ" ;
+    c4d:isRequired true ;
+    c4d:defaultValue "now()" ;
+    dcterms:description "Refreshed by the ORM on every UPDATE (onupdate=func.now(), api/app/models.py line 41); the database has no trigger." ;
+    c4:line 30 .
+
+:index:tasks:1 a c4d:Index ;
+    rdfs:label "tasks_status_idx" ;
+    c4d:indexFields ( :field:tasks.status :field:tasks.created_at ) ;
+    c4v:order 1 .
+
+:entity:annotations a c4d:DataItem, c4d:Entity, c4d:Table ;
+    rdfs:label "annotations" ;
+    dcterms:identifier "annotations" ;
+    dcterms:description "Labelled bounding boxes, in pixels of the original image. Saving a task replaces all its rows (delete-orphan cascade on Task.annotations)." ;
+    c4d:inSchema :dataschema:pg ;
+    c4d:hasField :field:annotations.id, :field:annotations.task_id, :field:annotations.label,
+        :field:annotations.x, :field:annotations.y, :field:annotations.width,
+        :field:annotations.height, :field:annotations.created_at ;
+    c4d:hasIndex :index:annotations:1 ;
+    c4d:definedBy :models ;
+    c4:path "db/migrations/001_init.sql" ;
+    c4:line 35 ;
+    c4v:order 4 .
+
+:field:annotations.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:annotations ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "SERIAL" ;
+    c4d:isPrimaryKey true ;
+    c4:line 36 .
+
+:field:annotations.task_id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:annotations ;
+    schema:position 2 ;
+    rdfs:label "task_id" ;
+    c4d:declaredType "INTEGER" ;
+    c4d:isRequired true ;
+    c4d:references :field:tasks.id ;
+    c4d:onDelete "cascade" ;
+    c4:line 37 .
+
+:field:annotations.label a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:annotations ;
+    schema:position 3 ;
+    rdfs:label "label" ;
+    c4d:declaredType "TEXT" ;
+    c4d:isRequired true ;
+    dcterms:description "Free text. Non-empty is checked by the API (BoxIn), not by the database." ;
+    c4:line 38 .
+
+:field:annotations.x a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:annotations ;
+    schema:position 4 ;
+    rdfs:label "x" ;
+    c4d:declaredType "REAL" ;
+    c4d:isRequired true ;
+    c4:line 39 .
+
+:field:annotations.y a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:annotations ;
+    schema:position 5 ;
+    rdfs:label "y" ;
+    c4d:declaredType "REAL" ;
+    c4d:isRequired true ;
+    c4:line 40 .
+
+:field:annotations.width a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:annotations ;
+    schema:position 6 ;
+    rdfs:label "width" ;
+    c4d:declaredType "REAL" ;
+    c4d:isRequired true ;
+    c4:line 41 .
+
+:field:annotations.height a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:annotations ;
+    schema:position 7 ;
+    rdfs:label "height" ;
+    c4d:declaredType "REAL" ;
+    c4d:isRequired true ;
+    c4:line 42 .
+
+:field:annotations.created_at a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:annotations ;
+    schema:position 8 ;
+    rdfs:label "created_at" ;
+    c4d:declaredType "TIMESTAMPTZ" ;
+    c4d:isRequired true ;
+    c4d:defaultValue "now()" ;
+    c4:line 43 .
+
+:index:annotations:1 a c4d:Index ;
+    rdfs:label "annotations_task_idx" ;
+    c4d:indexFields ( :field:annotations.task_id ) ;
+    c4v:order 1 .
+
+:entity:reviews a c4d:DataItem, c4d:Entity, c4d:Table ;
+    rdfs:label "reviews" ;
+    dcterms:identifier "reviews" ;
+    dcterms:description "Review history: a task that is rejected and resubmitted has several rows. The task JSON shows only the latest (last_review)." ;
+    c4d:inSchema :dataschema:pg ;
+    c4d:hasField :field:reviews.id, :field:reviews.task_id, :field:reviews.reviewer_id, :field:reviews.decision,
+        :field:reviews.comment, :field:reviews.created_at ;
+    c4d:hasIndex :index:reviews:1 ;
+    c4d:definedBy :models ;
+    c4:path "db/migrations/001_init.sql" ;
+    c4:line 48 ;
+    c4v:order 5 .
+
+:field:reviews.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:reviews ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "SERIAL" ;
+    c4d:isPrimaryKey true ;
+    c4:line 49 .
+
+:field:reviews.task_id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:reviews ;
+    schema:position 2 ;
+    rdfs:label "task_id" ;
+    c4d:declaredType "INTEGER" ;
+    c4d:isRequired true ;
+    c4d:references :field:tasks.id ;
+    c4d:onDelete "cascade" ;
+    c4:line 50 .
+
+:field:reviews.reviewer_id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:reviews ;
+    schema:position 3 ;
+    rdfs:label "reviewer_id" ;
+    c4d:declaredType "INTEGER" ;
+    c4d:isRequired true ;
+    c4d:references :field:users.id ;
+    c4d:referenceLabel "reviewer" ;
+    c4:line 51 .
+
+:field:reviews.decision a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:reviews ;
+    schema:position 4 ;
+    rdfs:label "decision" ;
+    c4d:declaredType "TEXT" ;
+    c4d:isRequired true ;
+    c4d:allowedValue "approved", "rejected" ;
+    c4v:valueList ( "approved" "rejected" ) ;
+    c4:line 52 .
+
+:field:reviews.comment a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:reviews ;
+    schema:position 5 ;
+    rdfs:label "comment" ;
+    c4d:declaredType "TEXT" ;
+    c4d:isRequired true ;
+    c4d:defaultValue "''" ;
+    dcterms:description "Required when rejecting: checked by the API (422), not by the database." ;
+    c4:line 53 .
+
+:field:reviews.created_at a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:reviews ;
+    schema:position 6 ;
+    rdfs:label "created_at" ;
+    c4d:declaredType "TIMESTAMPTZ" ;
+    c4d:isRequired true ;
+    c4d:defaultValue "now()" ;
+    c4:line 54 .
+
+:index:reviews:1 a c4d:Index ;
+    rdfs:label "reviews_task_idx" ;
+    c4d:indexFields ( :field:reviews.task_id :field:reviews.created_at ) ;
+    c4v:order 1 .
+
+:entity:exports a c4d:DataItem, c4d:Entity, c4d:Table ;
+    rdfs:label "exports" ;
+    dcterms:identifier "exports" ;
+    dcterms:description "One row per COCO export run. The API inserts it as queued; the worker moves it to running, then done or failed, with plain SQL." ;
+    c4d:inSchema :dataschema:pg ;
+    c4d:hasField :field:exports.id, :field:exports.requested_by, :field:exports.status,
+        :field:exports.storage_key, :field:exports.task_count, :field:exports.created_at,
+        :field:exports.finished_at ;
+    c4d:definedBy :models ;
+    c4:path "db/migrations/001_init.sql" ;
+    c4:line 59 ;
+    c4v:order 6 .
+
+:field:exports.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:exports ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "SERIAL" ;
+    c4d:isPrimaryKey true ;
+    c4:line 60 .
+
+:field:exports.requested_by a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:exports ;
+    schema:position 2 ;
+    rdfs:label "requested_by" ;
+    c4d:declaredType "INTEGER" ;
+    c4d:isRequired true ;
+    c4d:references :field:users.id ;
+    c4d:referenceLabel "requested by" ;
+    c4:line 61 .
+
+:field:exports.status a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:exports ;
+    schema:position 3 ;
+    rdfs:label "status" ;
+    c4d:declaredType "TEXT" ;
+    c4d:isRequired true ;
+    c4d:defaultValue "'queued'" ;
+    c4d:allowedValue "queued", "running", "done", "failed" ;
+    c4v:valueList ( "queued" "running" "done" "failed" ) ;
+    c4:line 62 .
+
+:field:exports.storage_key a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:exports ;
+    schema:position 4 ;
+    rdfs:label "storage_key" ;
+    c4d:declaredType "TEXT" ;
+    c4d:references :field:bucket-exports.key ;
+    c4d:referenceLabel "object key" ;
+    c4d:isSoft true ;
+    dcterms:description "Set when the file is stored; NULL before, and after a failure." ;
+    c4:line 64 .
+
+:field:exports.task_count a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:exports ;
+    schema:position 5 ;
+    rdfs:label "task_count" ;
+    c4d:declaredType "INTEGER" ;
+    dcterms:description "The number of images in the file (len(coco[\"images\"])): one per approved task, since a task cannot be submitted without a box." ;
+    c4:line 65 .
+
+:field:exports.created_at a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:exports ;
+    schema:position 6 ;
+    rdfs:label "created_at" ;
+    c4d:declaredType "TIMESTAMPTZ" ;
+    c4d:isRequired true ;
+    c4d:defaultValue "now()" ;
+    c4:line 66 .
+
+:field:exports.finished_at a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:exports ;
+    schema:position 7 ;
+    rdfs:label "finished_at" ;
+    c4d:declaredType "TIMESTAMPTZ" ;
+    dcterms:description "Set together with status done; stays NULL when the export fails." ;
+    c4:line 67 .
+
+:entity:bucket-images a c4d:DataItem, c4d:Entity ;
+    rdfs:label "images" ;
+    dcterms:identifier "bucket-images" ;
+    dcterms:description "Original uploads, stored by the API before the rows are committed. Read by the thumbnail job and, through presigned URLs, by the browser." ;
+    c4d:inSchema :dataschema:buckets ;
+    c4d:hasField :field:bucket-images.key, :field:bucket-images.Content-Type, :field:bucket-images.body ;
+    c4d:definedBy :minio-init, :upload-batch, :upload-image ;
+    c4v:definedByList ( :minio-init :upload-batch :upload-image ) ;
+    c4:path "api/app/routes/images.py" ;
+    c4:line 41 ;
+    c4v:order 7 .
+
+:field:bucket-images.key a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:bucket-images ;
+    schema:position 1 ;
+    rdfs:label "key" ;
+    c4d:declaredType "<batch_name>/<uuid hex>-<filename>" ;
+    c4d:isPrimaryKey true ;
+    dcterms:description "Built in upload_batch(); kept in images.storage_key." ;
+    c4:line 41 .
+
+:field:bucket-images.Content-Type a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:bucket-images ;
+    schema:position 2 ;
+    rdfs:label "Content-Type" ;
+    c4d:declaredType "string" ;
+    c4d:allowedValue "image/jpeg", "image/png" ;
+    c4v:valueList ( "image/jpeg" "image/png" ) ;
+    dcterms:description "ALLOWED_TYPES; anything else is refused with 415." ;
+    c4:line 14 .
+
+:field:bucket-images.body a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:bucket-images ;
+    schema:position 3 ;
+    rdfs:label "body" ;
+    c4d:declaredType "bytes" ;
+    dcterms:description "The uploaded file as sent." .
+
+:entity:bucket-thumbnails a c4d:DataItem, c4d:Entity ;
+    rdfs:label "thumbnails" ;
+    dcterms:identifier "bucket-thumbnails" ;
+    dcterms:description "JPEG thumbnails written by the thumbnail job; the review queue loads them through presigned URLs." ;
+    c4d:inSchema :dataschema:buckets ;
+    c4d:hasField :field:bucket-thumbnails.key, :field:bucket-thumbnails.image_id,
+        :field:bucket-thumbnails.Content-Type, :field:bucket-thumbnails.body ;
+    c4d:definedBy :minio-init, :thumb ;
+    c4v:definedByList ( :minio-init :thumb ) ;
+    c4:path "worker/jobs/thumbnail.py" ;
+    c4:line 28 ;
+    c4v:order 8 .
+
+:field:bucket-thumbnails.key a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:bucket-thumbnails ;
+    schema:position 1 ;
+    rdfs:label "key" ;
+    c4d:declaredType "<image_id>.jpg" ;
+    c4d:isPrimaryKey true ;
+    dcterms:description "Kept in images.thumbnail_key." ;
+    c4:line 28 .
+
+:field:bucket-thumbnails.image_id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:bucket-thumbnails ;
+    schema:position 2 ;
+    rdfs:label "image_id" ;
+    c4d:declaredType "INTEGER" ;
+    c4d:isRequired true ;
+    c4d:references :field:images.id ;
+    c4d:referenceLabel "in the key" ;
+    c4d:isSoft true ;
+    dcterms:description "Key segment: the image it was made from." ;
+    c4:line 28 .
+
+:field:bucket-thumbnails.Content-Type a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:bucket-thumbnails ;
+    schema:position 3 ;
+    rdfs:label "Content-Type" ;
+    c4d:declaredType "string" ;
+    c4d:allowedValue "image/jpeg" ;
+    c4:line 30 .
+
+:field:bucket-thumbnails.body a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:bucket-thumbnails ;
+    schema:position 4 ;
+    rdfs:label "body" ;
+    c4d:declaredType "JPEG" ;
+    dcterms:description "At most 320 × 320 px, RGB, quality 85." ;
+    c4:line 26 .
+
+:entity:bucket-exports a c4d:DataItem, c4d:Entity ;
+    rdfs:label "exports" ;
+    dcterms:identifier "bucket-exports" ;
+    dcterms:description "COCO files written by the export job; the admin downloads them through a presigned URL." ;
+    c4d:inSchema :dataschema:buckets ;
+    c4d:hasField :field:bucket-exports.key, :field:bucket-exports.export_id, :field:bucket-exports.Content-Type,
+        :field:bucket-exports.body ;
+    c4d:definedBy :minio-init, :export-approved ;
+    c4v:definedByList ( :minio-init :export-approved ) ;
+    c4:path "worker/jobs/export_coco.py" ;
+    c4:line 57 ;
+    c4v:order 9 .
+
+:field:bucket-exports.key a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:bucket-exports ;
+    schema:position 1 ;
+    rdfs:label "key" ;
+    c4d:declaredType "export-<export_id>.coco.json" ;
+    c4d:isPrimaryKey true ;
+    dcterms:description "Kept in exports.storage_key." ;
+    c4:line 57 .
+
+:field:bucket-exports.export_id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:bucket-exports ;
+    schema:position 2 ;
+    rdfs:label "export_id" ;
+    c4d:declaredType "INTEGER" ;
+    c4d:isRequired true ;
+    c4d:references :field:exports.id ;
+    c4d:referenceLabel "in the key" ;
+    c4d:isSoft true ;
+    dcterms:description "Key segment: the export run that wrote it." ;
+    c4:line 57 .
+
+:field:bucket-exports.Content-Type a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:bucket-exports ;
+    schema:position 3 ;
+    rdfs:label "Content-Type" ;
+    c4d:declaredType "string" ;
+    c4d:allowedValue "application/json" ;
+    c4:line 62 .
+
+:field:bucket-exports.body a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:bucket-exports ;
+    schema:position 4 ;
+    rdfs:label "body" ;
+    c4d:declaredType "CocoExport" ;
+    dcterms:description "json.dumps(coco), UTF-8: the COCO export file." ;
+    c4:line 61 .
+
+:entity:job-thumbnail a c4d:DataItem, c4d:Entity ;
+    rdfs:label "generate_thumbnail(image_id)" ;
+    dcterms:identifier "job-thumbnail" ;
+    dcterms:description "Enqueued once per uploaded image, after the commit, on the queue \"thumbnails\". No job timeout is set (RQ default)." ;
+    c4d:inSchema :dataschema:rq ;
+    c4d:hasField :field:job-thumbnail.id, :field:job-thumbnail.origin, :field:job-thumbnail.func_name,
+        :field:job-thumbnail.image_id ;
+    c4d:definedBy :enqueue-thumbnail, :thumb ;
+    c4v:definedByList ( :enqueue-thumbnail :thumb ) ;
+    c4:path "api/app/queue.py" ;
+    c4:line 18 ;
+    c4v:order 10 .
+
+:field:job-thumbnail.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:job-thumbnail ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "string" ;
+    c4d:isPrimaryKey true ;
+    dcterms:description "RQ job id, returned by enqueue_thumbnail() and not stored anywhere." .
+
+:field:job-thumbnail.origin a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:job-thumbnail ;
+    schema:position 2 ;
+    rdfs:label "origin" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    c4d:allowedValue "thumbnails" ;
+    dcterms:description "The queue." ;
+    c4:line 13 .
+
+:field:job-thumbnail.func_name a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:job-thumbnail ;
+    schema:position 3 ;
+    rdfs:label "func_name" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    c4d:allowedValue "jobs.thumbnail.generate_thumbnail" ;
+    c4:line 18 .
+
+:field:job-thumbnail.image_id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:job-thumbnail ;
+    schema:position 4 ;
+    rdfs:label "image_id" ;
+    c4d:declaredType "int" ;
+    c4d:isRequired true ;
+    c4d:references :field:images.id ;
+    c4d:referenceLabel "job argument" ;
+    c4d:isSoft true ;
+    dcterms:description "args[0], the only argument." ;
+    c4:line 18 .
+
+:entity:job-export a c4d:DataItem, c4d:Entity ;
+    rdfs:label "export_approved(export_id)" ;
+    dcterms:identifier "job-export" ;
+    dcterms:description "Enqueued by request_export() on the queue \"exports\"." ;
+    c4d:inSchema :dataschema:rq ;
+    c4d:hasField :field:job-export.id, :field:job-export.origin, :field:job-export.func_name,
+        :field:job-export.export_id, :field:job-export.timeout ;
+    c4d:definedBy :enqueue-export, :export-approved ;
+    c4v:definedByList ( :enqueue-export :export-approved ) ;
+    c4:path "api/app/queue.py" ;
+    c4:line 23 ;
+    c4v:order 11 .
+
+:field:job-export.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:job-export ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "string" ;
+    c4d:isPrimaryKey true ;
+    dcterms:description "RQ job id, returned by enqueue_export() and not stored anywhere." .
+
+:field:job-export.origin a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:job-export ;
+    schema:position 2 ;
+    rdfs:label "origin" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    c4d:allowedValue "exports" ;
+    dcterms:description "The queue." ;
+    c4:line 14 .
+
+:field:job-export.func_name a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:job-export ;
+    schema:position 3 ;
+    rdfs:label "func_name" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    c4d:allowedValue "jobs.export_coco.export_approved" ;
+    c4:line 23 .
+
+:field:job-export.export_id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:job-export ;
+    schema:position 4 ;
+    rdfs:label "export_id" ;
+    c4d:declaredType "int" ;
+    c4d:isRequired true ;
+    c4d:references :field:exports.id ;
+    c4d:referenceLabel "job argument" ;
+    c4d:isSoft true ;
+    dcterms:description "args[0], the only argument." ;
+    c4:line 23 .
+
+:field:job-export.timeout a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:job-export ;
+    schema:position 5 ;
+    rdfs:label "timeout" ;
+    c4d:declaredType "int" ;
+    dcterms:description "job_timeout=600: seconds before RQ stops the job." ;
+    c4:line 23 .
+
+:entity:coco-file a c4d:DataItem, c4d:Entity ;
+    rdfs:label "CocoExport" ;
+    dcterms:identifier "coco-file" ;
+    dcterms:description "The whole file: three arrays. A subset of the COCO object detection format (no info, licenses or segmentation)." ;
+    c4d:inSchema :dataschema:coco ;
+    c4d:hasField :field:coco-file.images, :field:coco-file.annotations, :field:coco-file.categories ;
+    c4d:definedBy :build-coco, :export-approved ;
+    c4v:definedByList ( :build-coco :export-approved ) ;
+    c4d:represents <https://example.org/iat/schemas/coco-export.schema.json> ;
+    c4:path "schemas/coco-export.schema.json" ;
+    c4:line 4 ;
+    c4v:order 12 .
+
+:field:coco-file.images a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-file ;
+    schema:position 1 ;
+    rdfs:label "images" ;
+    c4d:declaredType "CocoImage[]" ;
+    c4d:isRequired true ;
+    c4d:isMultiValued true ;
+    c4:line 10 .
+
+:field:coco-file.annotations a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-file ;
+    schema:position 2 ;
+    rdfs:label "annotations" ;
+    c4d:declaredType "CocoAnnotation[]" ;
+    c4d:isRequired true ;
+    c4d:isMultiValued true ;
+    c4:line 15 .
+
+:field:coco-file.categories a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-file ;
+    schema:position 3 ;
+    rdfs:label "categories" ;
+    c4d:declaredType "CocoCategory[]" ;
+    c4d:isRequired true ;
+    c4d:isMultiValued true ;
+    c4:line 20 .
+
+:entity:coco-image a c4d:DataItem, c4d:Entity ;
+    rdfs:label "CocoImage" ;
+    dcterms:identifier "coco-image" ;
+    dcterms:description "One per approved image, ordered by images.id." ;
+    c4d:inSchema :dataschema:coco ;
+    c4d:hasField :field:coco-image.id, :field:coco-image.file_name, :field:coco-image.width,
+        :field:coco-image.height ;
+    c4d:definedBy :build-coco ;
+    c4d:represents <https://example.org/iat/schemas/coco-export.schema.json#/$defs/CocoImage> ;
+    c4:path "schemas/coco-export.schema.json" ;
+    c4:line 27 ;
+    c4v:order 13 .
+
+:field:coco-image.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-image ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "integer" ;
+    c4d:isPrimaryKey true ;
+    c4d:references :field:images.id ;
+    c4d:referenceLabel "same id" ;
+    c4d:isSoft true ;
+    c4:line 32 .
+
+:field:coco-image.file_name a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-image ;
+    schema:position 2 ;
+    rdfs:label "file_name" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    dcterms:description "images.filename, not the object key." ;
+    c4:line 33 .
+
+:field:coco-image.width a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-image ;
+    schema:position 3 ;
+    rdfs:label "width" ;
+    c4d:declaredType "integer | null" ;
+    c4d:isRequired true ;
+    dcterms:description "images.width; null while the thumbnail job has not run." ;
+    c4:line 34 .
+
+:field:coco-image.height a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-image ;
+    schema:position 4 ;
+    rdfs:label "height" ;
+    c4d:declaredType "integer | null" ;
+    c4d:isRequired true ;
+    dcterms:description "images.height; null while the thumbnail job has not run." ;
+    c4:line 35 .
+
+:entity:coco-annotation a c4d:DataItem, c4d:Entity ;
+    rdfs:label "CocoAnnotation" ;
+    dcterms:identifier "coco-annotation" ;
+    dcterms:description "One per box of an approved task, ordered by image, then by annotation id." ;
+    c4d:inSchema :dataschema:coco ;
+    c4d:hasField :field:coco-annotation.id, :field:coco-annotation.image_id, :field:coco-annotation.category_id,
+        :field:coco-annotation.bbox, :field:coco-annotation.area, :field:coco-annotation.iscrowd ;
+    c4d:definedBy :build-coco ;
+    c4d:represents <https://example.org/iat/schemas/coco-export.schema.json#/$defs/CocoAnnotation> ;
+    c4:path "schemas/coco-export.schema.json" ;
+    c4:line 38 ;
+    c4v:order 14 .
+
+:field:coco-annotation.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-annotation ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "integer" ;
+    c4d:isPrimaryKey true ;
+    c4d:references :field:annotations.id ;
+    c4d:referenceLabel "same id" ;
+    c4d:isSoft true ;
+    c4:line 43 .
+
+:field:coco-annotation.image_id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-annotation ;
+    schema:position 2 ;
+    rdfs:label "image_id" ;
+    c4d:declaredType "integer" ;
+    c4d:isRequired true ;
+    c4d:references :field:coco-image.id ;
+    c4d:isSoft true ;
+    c4:line 44 .
+
+:field:coco-annotation.category_id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-annotation ;
+    schema:position 3 ;
+    rdfs:label "category_id" ;
+    c4d:declaredType "integer" ;
+    c4d:isRequired true ;
+    c4d:references :field:coco-category.id ;
+    c4d:isSoft true ;
+    c4:line 45 .
+
+:field:coco-annotation.bbox a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-annotation ;
+    schema:position 4 ;
+    rdfs:label "bbox" ;
+    c4d:declaredType "number[4]" ;
+    c4d:isRequired true ;
+    c4d:isMultiValued true ;
+    dcterms:description "[x, y, width, height]: annotations.x, y, width, height." ;
+    c4:line 46 .
+
+:field:coco-annotation.area a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-annotation ;
+    schema:position 5 ;
+    rdfs:label "area" ;
+    c4d:declaredType "number" ;
+    c4d:isRequired true ;
+    dcterms:description "width * height, in square pixels." ;
+    c4:line 58 .
+
+:field:coco-annotation.iscrowd a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-annotation ;
+    schema:position 6 ;
+    rdfs:label "iscrowd" ;
+    c4d:declaredType "integer" ;
+    c4d:isRequired true ;
+    dcterms:description "Always 0 (\"const\": 0)." ;
+    c4:line 59 .
+
+:entity:coco-category a c4d:DataItem, c4d:Entity ;
+    rdfs:label "CocoCategory" ;
+    dcterms:identifier "coco-category" ;
+    dcterms:description "One per distinct label. Ids are given 1, 2, 3 … in order of first appearance in this export, so they are not stable across exports." ;
+    c4d:inSchema :dataschema:coco ;
+    c4d:hasField :field:coco-category.id, :field:coco-category.name ;
+    c4d:definedBy :build-coco ;
+    c4d:represents <https://example.org/iat/schemas/coco-export.schema.json#/$defs/CocoCategory> ;
+    c4:path "schemas/coco-export.schema.json" ;
+    c4:line 62 ;
+    c4v:order 15 .
+
+:field:coco-category.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-category ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "integer" ;
+    c4d:isPrimaryKey true ;
+    c4:line 67 .
+
+:field:coco-category.name a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:coco-category ;
+    schema:position 2 ;
+    rdfs:label "name" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    c4d:isUnique true ;
+    c4d:references :field:annotations.label ;
+    c4d:referenceLabel "distinct label" ;
+    c4d:isSoft true ;
+    c4:line 68 .
+
+:entity:task-json a c4d:DataItem, c4d:Entity ;
+    rdfs:label "task" ;
+    dcterms:identifier "task-json" ;
+    dcterms:description "What every task route returns (task_to_dict). The web app types it as Task." ;
+    c4d:inSchema :dataschema:api-json ;
+    c4d:hasField :field:task-json.id, :field:task-json.status, :field:task-json.assignee_id,
+        :field:task-json.image, :field:task-json.annotations, :field:task-json.last_review ;
+    c4d:definedBy :task-to-dict, :client ;
+    c4v:definedByList ( :task-to-dict :client ) ;
+    c4:path "api/app/routes/tasks.py" ;
+    c4:line 15 ;
+    c4v:order 16 .
+
+:field:task-json.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-json ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "int" ;
+    c4d:isPrimaryKey true ;
+    c4d:references :field:tasks.id ;
+    c4d:isSoft true ;
+    c4:line 18 .
+
+:field:task-json.status a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-json ;
+    schema:position 2 ;
+    rdfs:label "status" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    c4d:allowedValue "pending", "in_progress", "submitted", "approved", "rejected" ;
+    c4v:valueList ( "pending" "in_progress" "submitted" "approved" "rejected" ) ;
+    c4d:holdsStateOf :lifecycle ;
+    c4:line 19 .
+
+:field:task-json.assignee_id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-json ;
+    schema:position 3 ;
+    rdfs:label "assignee_id" ;
+    c4d:declaredType "int | null" ;
+    c4d:isRequired true ;
+    c4d:references :field:users.id ;
+    c4d:isSoft true ;
+    c4:line 20 .
+
+:field:task-json.image a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-json ;
+    schema:position 4 ;
+    rdfs:label "image" ;
+    c4d:declaredType "image" ;
+    c4d:isRequired true ;
+    c4:line 21 .
+
+:field:task-json.annotations a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-json ;
+    schema:position 5 ;
+    rdfs:label "annotations" ;
+    c4d:declaredType "box[]" ;
+    c4d:isRequired true ;
+    c4d:isMultiValued true ;
+    c4:line 22 .
+
+:field:task-json.last_review a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-json ;
+    schema:position 6 ;
+    rdfs:label "last_review" ;
+    c4d:declaredType "last_review | null" ;
+    c4d:isRequired true ;
+    dcterms:description "The most recent review only (task.reviews[-1])." ;
+    c4:line 26 .
+
+:entity:image-json a c4d:DataItem, c4d:Entity ;
+    rdfs:label "image" ;
+    dcterms:identifier "image-json" ;
+    dcterms:description "image_to_dict(), also the answer of GET /api/images/{id}. The object keys never leave the API: the browser gets presigned URLs instead." ;
+    c4d:inSchema :dataschema:api-json ;
+    c4d:hasField :field:image-json.id, :field:image-json.batch_name, :field:image-json.filename,
+        :field:image-json.width, :field:image-json.height, :field:image-json.url,
+        :field:image-json.thumbnail_url ;
+    c4d:definedBy :image-to-dict, :client ;
+    c4v:definedByList ( :image-to-dict :client ) ;
+    c4:path "api/app/routes/images.py" ;
+    c4:line 17 ;
+    c4v:order 17 .
+
+:field:image-json.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:image-json ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "int" ;
+    c4d:isPrimaryKey true ;
+    c4d:references :field:images.id ;
+    c4d:isSoft true ;
+    c4:line 19 .
+
+:field:image-json.batch_name a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:image-json ;
+    schema:position 2 ;
+    rdfs:label "batch_name" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    dcterms:description "Sent, but missing from the Task type in web/src/api/client.ts." ;
+    c4:line 20 .
+
+:field:image-json.filename a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:image-json ;
+    schema:position 3 ;
+    rdfs:label "filename" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    c4:line 21 .
+
+:field:image-json.width a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:image-json ;
+    schema:position 4 ;
+    rdfs:label "width" ;
+    c4d:declaredType "int | null" ;
+    c4d:isRequired true ;
+    c4:line 22 .
+
+:field:image-json.height a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:image-json ;
+    schema:position 5 ;
+    rdfs:label "height" ;
+    c4d:declaredType "int | null" ;
+    c4d:isRequired true ;
+    c4:line 23 .
+
+:field:image-json.url a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:image-json ;
+    schema:position 6 ;
+    rdfs:label "url" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    c4d:references :entity:bucket-images ;
+    c4d:referenceLabel "presigned GET" ;
+    c4d:isSoft true ;
+    dcterms:description "Signed for 1 h against the public MinIO endpoint." ;
+    c4:line 24 .
+
+:field:image-json.thumbnail_url a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:image-json ;
+    schema:position 7 ;
+    rdfs:label "thumbnail_url" ;
+    c4d:declaredType "string | null" ;
+    c4d:isRequired true ;
+    c4d:references :entity:bucket-thumbnails ;
+    c4d:referenceLabel "presigned GET" ;
+    c4d:isSoft true ;
+    dcterms:description "null until the thumbnail job has run." ;
+    c4:line 25 .
+
+:entity:box-json a c4d:DataItem, c4d:Entity ;
+    rdfs:label "box" ;
+    dcterms:identifier "box-json" ;
+    dcterms:description "One annotation in the task JSON. PUT …/annotations takes a list of the same objects without id (BoxIn, api/app/routes/annotations.py line 15)." ;
+    c4d:inSchema :dataschema:api-json ;
+    c4d:hasField :field:box-json.id, :field:box-json.label, :field:box-json.x, :field:box-json.y,
+        :field:box-json.width, :field:box-json.height ;
+    c4d:definedBy :task-to-dict, :annotations, :client ;
+    c4v:definedByList ( :task-to-dict :annotations :client ) ;
+    c4:path "api/app/routes/tasks.py" ;
+    c4:line 23 ;
+    c4v:order 18 .
+
+:field:box-json.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:box-json ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "int" ;
+    c4d:isPrimaryKey true ;
+    c4d:references :field:annotations.id ;
+    c4d:isSoft true ;
+    dcterms:description "Absent in the PUT body." ;
+    c4:line 23 .
+
+:field:box-json.label a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:box-json ;
+    schema:position 2 ;
+    rdfs:label "label" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    dcterms:description "BoxIn: at least one character." ;
+    c4:line 23 .
+
+:field:box-json.x a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:box-json ;
+    schema:position 3 ;
+    rdfs:label "x" ;
+    c4d:declaredType "float" ;
+    c4d:isRequired true ;
+    dcterms:description "BoxIn: ≥ 0." ;
+    c4:line 23 .
+
+:field:box-json.y a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:box-json ;
+    schema:position 4 ;
+    rdfs:label "y" ;
+    c4d:declaredType "float" ;
+    c4d:isRequired true ;
+    dcterms:description "BoxIn: ≥ 0." ;
+    c4:line 23 .
+
+:field:box-json.width a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:box-json ;
+    schema:position 5 ;
+    rdfs:label "width" ;
+    c4d:declaredType "float" ;
+    c4d:isRequired true ;
+    dcterms:description "BoxIn: > 0." ;
+    c4:line 23 .
+
+:field:box-json.height a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:box-json ;
+    schema:position 6 ;
+    rdfs:label "height" ;
+    c4d:declaredType "float" ;
+    c4d:isRequired true ;
+    dcterms:description "BoxIn: > 0." ;
+    c4:line 23 .
+
+:entity:review-json a c4d:DataItem, c4d:Entity ;
+    rdfs:label "last_review" ;
+    dcterms:identifier "review-json" ;
+    dcterms:description "The latest row of reviews for the task, without its id; null when the task was never reviewed." ;
+    c4d:inSchema :dataschema:api-json ;
+    c4d:hasField :field:review-json.decision, :field:review-json.comment ;
+    c4d:definedBy :task-to-dict, :client ;
+    c4v:definedByList ( :task-to-dict :client ) ;
+    c4:path "api/app/routes/tasks.py" ;
+    c4:line 26 ;
+    c4v:order 19 .
+
+:field:review-json.decision a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:review-json ;
+    schema:position 1 ;
+    rdfs:label "decision" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    c4d:allowedValue "approved", "rejected" ;
+    c4v:valueList ( "approved" "rejected" ) ;
+    c4:line 27 .
+
+:field:review-json.comment a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:review-json ;
+    schema:position 2 ;
+    rdfs:label "comment" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    c4:line 27 .
+
+:entity:export-json a c4d:DataItem, c4d:Entity ;
+    rdfs:label "export" ;
+    dcterms:identifier "export-json" ;
+    dcterms:description "export_to_dict(), the answer of POST /api/exports and GET /api/exports/{id}. The web app types it as ExportJob, without the two timestamps." ;
+    c4d:inSchema :dataschema:api-json ;
+    c4d:hasField :field:export-json.id, :field:export-json.status, :field:export-json.task_count,
+        :field:export-json.created_at, :field:export-json.finished_at, :field:export-json.download_url ;
+    c4d:definedBy :export-to-dict, :client ;
+    c4v:definedByList ( :export-to-dict :client ) ;
+    c4:path "api/app/routes/export.py" ;
+    c4:line 13 ;
+    c4v:order 20 .
+
+:field:export-json.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:export-json ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "int" ;
+    c4d:isPrimaryKey true ;
+    c4d:references :field:exports.id ;
+    c4d:isSoft true ;
+    c4:line 15 .
+
+:field:export-json.status a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:export-json ;
+    schema:position 2 ;
+    rdfs:label "status" ;
+    c4d:declaredType "string" ;
+    c4d:isRequired true ;
+    c4d:allowedValue "queued", "running", "done", "failed" ;
+    c4v:valueList ( "queued" "running" "done" "failed" ) ;
+    c4:line 16 .
+
+:field:export-json.task_count a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:export-json ;
+    schema:position 3 ;
+    rdfs:label "task_count" ;
+    c4d:declaredType "int | null" ;
+    c4d:isRequired true ;
+    c4:line 17 .
+
+:field:export-json.created_at a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:export-json ;
+    schema:position 4 ;
+    rdfs:label "created_at" ;
+    c4d:declaredType "datetime" ;
+    c4d:isRequired true ;
+    c4:line 18 .
+
+:field:export-json.finished_at a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:export-json ;
+    schema:position 5 ;
+    rdfs:label "finished_at" ;
+    c4d:declaredType "datetime | null" ;
+    c4d:isRequired true ;
+    c4:line 19 .
+
+:field:export-json.download_url a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:export-json ;
+    schema:position 6 ;
+    rdfs:label "download_url" ;
+    c4d:declaredType "string | null" ;
+    c4d:isRequired true ;
+    c4d:references :entity:bucket-exports ;
+    c4d:referenceLabel "presigned GET" ;
+    c4d:isSoft true ;
+    dcterms:description "null until the worker has stored the file." ;
+    c4:line 20 .
+
+:entity:iat-user a c4d:DataItem, c4d:Entity ;
+    rdfs:label "iat:User" ;
+    dcterms:identifier "iat-user" ;
+    dcterms:description "Someone who can sign in; a schema:Person. The role is one of three disjoint subclasses." ;
+    c4d:inSchema :dataschema:vocab ;
+    c4d:hasField :field:iat-user.iat%3Aemail ;
+    c4d:represents <https://example.org/iat#User> ;
+    c4:path "schemas/annotation-vocabulary.ttl" ;
+    c4:line 23 ;
+    c4v:order 21 .
+
+:field:iat-user.iat%3Aemail a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-user ;
+    schema:position 1 ;
+    rdfs:label "iat:email" ;
+    c4d:declaredType "xsd:string" ;
+    c4d:represents <https://example.org/iat#email> ;
+    dcterms:description "Sub-property of schema:email." ;
+    c4:line 46 .
+
+:entity:iat-admin a c4d:DataItem, c4d:Entity ;
+    rdfs:label "iat:Admin" ;
+    dcterms:identifier "iat-admin" ;
+    dcterms:description "users.role = 'admin'." ;
+    c4d:inSchema :dataschema:vocab ;
+    c4d:represents <https://example.org/iat#Admin> ;
+    c4:path "schemas/annotation-vocabulary.ttl" ;
+    c4:line 28 ;
+    c4v:order 22 .
+
+:entity:iat-annotator a c4d:DataItem, c4d:Entity ;
+    rdfs:label "iat:Annotator" ;
+    dcterms:identifier "iat-annotator" ;
+    dcterms:description "users.role = 'annotator'." ;
+    c4d:inSchema :dataschema:vocab ;
+    c4d:represents <https://example.org/iat#Annotator> ;
+    c4:path "schemas/annotation-vocabulary.ttl" ;
+    c4:line 33 ;
+    c4v:order 23 .
+
+:entity:iat-reviewer a c4d:DataItem, c4d:Entity ;
+    rdfs:label "iat:Reviewer" ;
+    dcterms:identifier "iat-reviewer" ;
+    dcterms:description "users.role = 'reviewer'." ;
+    c4d:inSchema :dataschema:vocab ;
+    c4d:represents <https://example.org/iat#Reviewer> ;
+    c4:path "schemas/annotation-vocabulary.ttl" ;
+    c4:line 38 ;
+    c4v:order 24 .
+
+:entity:iat-image a c4d:DataItem, c4d:Entity ;
+    rdfs:label "iat:Image" ;
+    dcterms:identifier "iat-image" ;
+    dcterms:description "An uploaded image; a schema:ImageObject." ;
+    c4d:inSchema :dataschema:vocab ;
+    c4d:hasField :field:iat-image.iat%3Abatch, :field:iat-image.iat%3AfileName, :field:iat-image.iat%3Awidth,
+        :field:iat-image.iat%3Aheight, :field:iat-image.iat%3AuploadedBy,
+        :field:iat-image.iat%3Acreated ;
+    c4d:represents <https://example.org/iat#Image> ;
+    c4:path "schemas/annotation-vocabulary.ttl" ;
+    c4:line 54 ;
+    c4v:order 25 .
+
+:field:iat-image.iat%3Abatch a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-image ;
+    schema:position 1 ;
+    rdfs:label "iat:batch" ;
+    c4d:declaredType "xsd:string" ;
+    c4d:represents <https://example.org/iat#batch> ;
+    c4:line 59 .
+
+:field:iat-image.iat%3AfileName a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-image ;
+    schema:position 2 ;
+    rdfs:label "iat:fileName" ;
+    c4d:declaredType "xsd:string" ;
+    c4d:represents <https://example.org/iat#fileName> ;
+    c4:line 64 .
+
+:field:iat-image.iat%3Awidth a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-image ;
+    schema:position 3 ;
+    rdfs:label "iat:width" ;
+    c4d:represents <https://example.org/iat#width> ;
+    dcterms:description "Pixels. No domain or range: boxes use it too." ;
+    c4:line 74 .
+
+:field:iat-image.iat%3Aheight a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-image ;
+    schema:position 4 ;
+    rdfs:label "iat:height" ;
+    c4d:represents <https://example.org/iat#height> ;
+    dcterms:description "Pixels. No domain or range: boxes use it too." ;
+    c4:line 77 .
+
+:field:iat-image.iat%3AuploadedBy a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-image ;
+    schema:position 5 ;
+    rdfs:label "iat:uploadedBy" ;
+    c4d:declaredType "iat:Admin" ;
+    c4d:references :entity:iat-admin ;
+    c4d:represents <https://example.org/iat#uploadedBy> ;
+    c4:line 69 .
+
+:field:iat-image.iat%3Acreated a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-image ;
+    schema:position 6 ;
+    rdfs:label "iat:created" ;
+    c4d:declaredType "xsd:dateTime" ;
+    c4d:represents <https://example.org/iat#created> ;
+    dcterms:description "Sub-property of dcterms:created." ;
+    c4:line 80 .
+
+:entity:iat-task a c4d:DataItem, c4d:Entity ;
+    rdfs:label "iat:Task" ;
+    dcterms:identifier "iat-task" ;
+    dcterms:description "The annotation work on one image." ;
+    c4d:inSchema :dataschema:vocab ;
+    c4d:hasField :field:iat-task.iat%3Aimage, :field:iat-task.iat%3Aassignee, :field:iat-task.iat%3Astatus ;
+    c4d:represents <https://example.org/iat#Task> ;
+    c4:path "schemas/annotation-vocabulary.ttl" ;
+    c4:line 87 ;
+    c4v:order 26 .
+
+:field:iat-task.iat%3Aimage a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-task ;
+    schema:position 1 ;
+    rdfs:label "iat:image" ;
+    c4d:declaredType "iat:Image" ;
+    c4d:isUnique true ;
+    c4d:references :entity:iat-image ;
+    c4d:represents <https://example.org/iat#image> ;
+    dcterms:description "Functional and inverse functional: one task per image." ;
+    c4:line 91 .
+
+:field:iat-task.iat%3Aassignee a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-task ;
+    schema:position 2 ;
+    rdfs:label "iat:assignee" ;
+    c4d:declaredType "iat:Annotator" ;
+    c4d:references :entity:iat-annotator ;
+    c4d:represents <https://example.org/iat#assignee> ;
+    c4:line 96 .
+
+:field:iat-task.iat%3Astatus a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-task ;
+    schema:position 3 ;
+    rdfs:label "iat:status" ;
+    c4d:declaredType "iat:TaskStatus" ;
+    c4d:references :entity:iat-task-status ;
+    c4d:represents <https://example.org/iat#status> ;
+    c4:line 101 .
+
+:entity:iat-task-status a c4d:DataItem, c4d:Entity, c4d:Enumeration ;
+    rdfs:label "iat:TaskStatus" ;
+    dcterms:identifier "iat-task-status" ;
+    c4d:entityKind "enum" ;
+    dcterms:description "An enumerated class of five SKOS concepts. skos:notation holds the value stored in tasks.status (iat:inProgress is \"in_progress\")." ;
+    c4d:inSchema :dataschema:vocab ;
+    c4d:allowedValue "iat:pending", "iat:inProgress", "iat:submitted", "iat:approved", "iat:rejected" ;
+    c4v:valueList ( "iat:pending" "iat:inProgress" "iat:submitted" "iat:approved" "iat:rejected" ) ;
+    c4d:represents <https://example.org/iat#TaskStatus> ;
+    c4:path "schemas/annotation-vocabulary.ttl" ;
+    c4:line 106 ;
+    c4v:order 27 .
+
+:entity:iat-annotation a c4d:DataItem, c4d:Entity ;
+    rdfs:label "iat:Annotation" ;
+    dcterms:identifier "iat-annotation" ;
+    dcterms:description "A labelled box: an oa:Annotation motivated by oa:classifying, whose body is the label and whose target is the xywh region of the image." ;
+    c4d:inSchema :dataschema:vocab ;
+    c4d:hasField :field:iat-annotation.iat%3Atask, :field:iat-annotation.iat%3Alabel,
+        :field:iat-annotation.iat%3Ax, :field:iat-annotation.iat%3Ay,
+        :field:iat-annotation.iat%3Awidth, :field:iat-annotation.iat%3Aheight,
+        :field:iat-annotation.iat%3Acreated ;
+    c4d:represents <https://example.org/iat#Annotation> ;
+    c4:path "schemas/annotation-vocabulary.ttl" ;
+    c4:line 147 ;
+    c4v:order 28 .
+
+:field:iat-annotation.iat%3Atask a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-annotation ;
+    schema:position 1 ;
+    rdfs:label "iat:task" ;
+    c4d:declaredType "iat:Task" ;
+    c4d:references :entity:iat-task ;
+    c4d:represents <https://example.org/iat#task> ;
+    c4:line 153 .
+
+:field:iat-annotation.iat%3Alabel a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-annotation ;
+    schema:position 2 ;
+    rdfs:label "iat:label" ;
+    c4d:declaredType "xsd:string" ;
+    c4d:represents <https://example.org/iat#label> ;
+    c4:line 158 .
+
+:field:iat-annotation.iat%3Ax a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-annotation ;
+    schema:position 3 ;
+    rdfs:label "iat:x" ;
+    c4d:declaredType "xsd:double" ;
+    c4d:represents <https://example.org/iat#x> ;
+    c4:line 163 .
+
+:field:iat-annotation.iat%3Ay a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-annotation ;
+    schema:position 4 ;
+    rdfs:label "iat:y" ;
+    c4d:declaredType "xsd:double" ;
+    c4d:represents <https://example.org/iat#y> ;
+    c4:line 168 .
+
+:field:iat-annotation.iat%3Awidth a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-annotation ;
+    schema:position 5 ;
+    rdfs:label "iat:width" ;
+    c4d:represents <https://example.org/iat#width> ;
+    c4:line 74 .
+
+:field:iat-annotation.iat%3Aheight a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-annotation ;
+    schema:position 6 ;
+    rdfs:label "iat:height" ;
+    c4d:represents <https://example.org/iat#height> ;
+    c4:line 77 .
+
+:field:iat-annotation.iat%3Acreated a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-annotation ;
+    schema:position 7 ;
+    rdfs:label "iat:created" ;
+    c4d:declaredType "xsd:dateTime" ;
+    c4d:represents <https://example.org/iat#created> ;
+    c4:line 80 .
+
+:entity:iat-review a c4d:DataItem, c4d:Entity ;
+    rdfs:label "iat:Review" ;
+    dcterms:identifier "iat-review" ;
+    dcterms:description "A review decision: an oa:Annotation motivated by oa:assessing, whose target is the task." ;
+    c4d:inSchema :dataschema:vocab ;
+    c4d:hasField :field:iat-review.iat%3AreviewOf, :field:iat-review.iat%3Areviewer,
+        :field:iat-review.iat%3Adecision, :field:iat-review.iat%3Acomment,
+        :field:iat-review.iat%3Acreated ;
+    c4d:represents <https://example.org/iat#Review> ;
+    c4:path "schemas/annotation-vocabulary.ttl" ;
+    c4:line 175 ;
+    c4v:order 29 .
+
+:field:iat-review.iat%3AreviewOf a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-review ;
+    schema:position 1 ;
+    rdfs:label "iat:reviewOf" ;
+    c4d:declaredType "iat:Task" ;
+    c4d:references :entity:iat-task ;
+    c4d:represents <https://example.org/iat#reviewOf> ;
+    dcterms:description "Sub-property of oa:hasTarget." ;
+    c4:line 181 .
+
+:field:iat-review.iat%3Areviewer a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-review ;
+    schema:position 2 ;
+    rdfs:label "iat:reviewer" ;
+    c4d:declaredType "iat:Reviewer" ;
+    c4d:references :entity:iat-reviewer ;
+    c4d:represents <https://example.org/iat#reviewer> ;
+    dcterms:description "Sub-property of dcterms:creator." ;
+    c4:line 187 .
+
+:field:iat-review.iat%3Adecision a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-review ;
+    schema:position 3 ;
+    rdfs:label "iat:decision" ;
+    c4d:declaredType "string" ;
+    c4d:allowedValue "approved", "rejected" ;
+    c4v:valueList ( "approved" "rejected" ) ;
+    c4d:represents <https://example.org/iat#decision> ;
+    c4:line 193 .
+
+:field:iat-review.iat%3Acomment a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-review ;
+    schema:position 4 ;
+    rdfs:label "iat:comment" ;
+    c4d:declaredType "xsd:string" ;
+    c4d:represents <https://example.org/iat#comment> ;
+    c4:line 198 .
+
+:field:iat-review.iat%3Acreated a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:iat-review ;
+    schema:position 5 ;
+    rdfs:label "iat:created" ;
+    c4d:declaredType "xsd:dateTime" ;
+    c4d:represents <https://example.org/iat#created> ;
+    c4:line 80 .
+
+:entity:task-context a c4d:DataItem, c4d:Entity ;
+    rdfs:label "task.context.jsonld" ;
+    dcterms:identifier "task-context" ;
+    c4d:entityKind "document" ;
+    dcterms:description "One term per key of the task JSON and of the image, box and last_review inside it. Each status value is a term too, so \"in_progress\" becomes the individual iat:inProgress." ;
+    c4d:inSchema :dataschema:task-ld ;
+    c4d:hasField :field:task-context.id, :field:task-context.status, :field:task-context.image,
+        :field:task-context.batch_name, :field:task-context.filename, :field:task-context.width,
+        :field:task-context.height, :field:task-context.url, :field:task-context.thumbnail_url,
+        :field:task-context.annotations, :field:task-context.label, :field:task-context.x,
+        :field:task-context.y, :field:task-context.last_review, :field:task-context.decision,
+        :field:task-context.comment ;
+    c4:path "schemas/task.context.jsonld" ;
+    c4:line 2 ;
+    c4v:order 30 ;
+    c4:note "assignee_id is left out on purpose: it is a bare integer, not the IRI of a user, and keys without a term are dropped.",
+        "The nodes stay untyped (the JSON has no type key); their classes follow from the rdfs:domain of the properties." ;
+    c4v:noteList ( "assignee_id is left out on purpose: it is a bare integer, not the IRI of a user, and keys without a term are dropped." "The nodes stay untyped (the JSON has no type key); their classes follow from the rdfs:domain of the properties." ) .
+
+:field:task-context.id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 1 ;
+    rdfs:label "id" ;
+    c4d:declaredType "dcterms:identifier" ;
+    c4d:represents dcterms:identifier ;
+    c4:line 8 .
+
+:field:task-context.status a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 2 ;
+    rdfs:label "status" ;
+    c4d:declaredType "iat:status · @vocab" ;
+    c4d:allowedValue "pending", "in_progress", "submitted", "approved", "rejected" ;
+    c4v:valueList ( "pending" "in_progress" "submitted" "approved" "rejected" ) ;
+    c4d:represents <https://example.org/iat#status> ;
+    c4:line 9 .
+
+:field:task-context.image a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 3 ;
+    rdfs:label "image" ;
+    c4d:declaredType "iat:image" ;
+    c4d:represents <https://example.org/iat#image> ;
+    c4:line 16 .
+
+:field:task-context.batch_name a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 4 ;
+    rdfs:label "batch_name" ;
+    c4d:declaredType "iat:batch" ;
+    c4d:represents <https://example.org/iat#batch> ;
+    c4:line 17 .
+
+:field:task-context.filename a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 5 ;
+    rdfs:label "filename" ;
+    c4d:declaredType "iat:fileName" ;
+    c4d:represents <https://example.org/iat#fileName> ;
+    c4:line 18 .
+
+:field:task-context.width a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 6 ;
+    rdfs:label "width" ;
+    c4d:declaredType "iat:width" ;
+    c4d:represents <https://example.org/iat#width> ;
+    c4:line 19 .
+
+:field:task-context.height a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 7 ;
+    rdfs:label "height" ;
+    c4d:declaredType "iat:height" ;
+    c4d:represents <https://example.org/iat#height> ;
+    c4:line 20 .
+
+:field:task-context.url a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 8 ;
+    rdfs:label "url" ;
+    c4d:declaredType "schema:contentUrl · @id" ;
+    c4d:represents schema:contentUrl ;
+    c4:line 21 .
+
+:field:task-context.thumbnail_url a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 9 ;
+    rdfs:label "thumbnail_url" ;
+    c4d:declaredType "schema:thumbnailUrl · @id" ;
+    c4d:represents schema:thumbnailUrl ;
+    c4:line 22 .
+
+:field:task-context.annotations a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 10 ;
+    rdfs:label "annotations" ;
+    c4d:declaredType "@reverse iat:task" ;
+    c4d:isMultiValued true ;
+    c4d:represents <https://example.org/iat#task> ;
+    dcterms:description "Each box points at the task." ;
+    c4:line 24 .
+
+:field:task-context.label a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 11 ;
+    rdfs:label "label" ;
+    c4d:declaredType "iat:label" ;
+    c4d:represents <https://example.org/iat#label> ;
+    c4:line 25 .
+
+:field:task-context.x a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 12 ;
+    rdfs:label "x" ;
+    c4d:declaredType "iat:x · xsd:double" ;
+    c4d:represents <https://example.org/iat#x> ;
+    c4:line 26 .
+
+:field:task-context.y a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 13 ;
+    rdfs:label "y" ;
+    c4d:declaredType "iat:y · xsd:double" ;
+    c4d:represents <https://example.org/iat#y> ;
+    c4:line 27 .
+
+:field:task-context.last_review a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 14 ;
+    rdfs:label "last_review" ;
+    c4d:declaredType "@reverse iat:reviewOf" ;
+    c4d:represents <https://example.org/iat#reviewOf> ;
+    dcterms:description "The review points at the task." ;
+    c4:line 29 .
+
+:field:task-context.decision a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 15 ;
+    rdfs:label "decision" ;
+    c4d:declaredType "iat:decision" ;
+    c4d:represents <https://example.org/iat#decision> ;
+    c4:line 30 .
+
+:field:task-context.comment a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:task-context ;
+    schema:position 16 ;
+    rdfs:label "comment" ;
+    c4d:declaredType "iat:comment" ;
+    c4d:represents <https://example.org/iat#comment> ;
+    c4:line 31 .
+
+:relation:1 a c4d:Relation ;
+    c4d:from :field:task-json.image ;
+    c4d:to :entity:image-json ;
+    c4d:relationKind "contains" ;
+    c4d:fromCardinality "1" ;
+    c4d:toCardinality "1" ;
+    c4v:order 1 .
+
+:relation:2 a c4d:Relation ;
+    c4d:from :field:task-json.annotations ;
+    c4d:to :entity:box-json ;
+    c4d:relationKind "contains" ;
+    c4d:fromCardinality "1" ;
+    c4d:toCardinality "0..*" ;
+    c4v:order 2 .
+
+:relation:3 a c4d:Relation ;
+    c4d:from :field:task-json.last_review ;
+    c4d:to :entity:review-json ;
+    c4d:relationKind "contains" ;
+    c4d:fromCardinality "1" ;
+    c4d:toCardinality "0..1" ;
+    c4v:order 3 .
+
+:relation:4 a c4d:Relation ;
+    c4d:from :field:coco-file.images ;
+    c4d:to :entity:coco-image ;
+    c4d:relationKind "contains" ;
+    c4d:fromCardinality "1" ;
+    c4d:toCardinality "0..*" ;
+    c4v:order 4 .
+
+:relation:5 a c4d:Relation ;
+    c4d:from :field:coco-file.annotations ;
+    c4d:to :entity:coco-annotation ;
+    c4d:relationKind "contains" ;
+    c4d:fromCardinality "1" ;
+    c4d:toCardinality "0..*" ;
+    c4v:order 5 .
+
+:relation:6 a c4d:Relation ;
+    c4d:from :field:coco-file.categories ;
+    c4d:to :entity:coco-category ;
+    c4d:relationKind "contains" ;
+    c4d:fromCardinality "1" ;
+    c4d:toCardinality "0..*" ;
+    c4v:order 6 .
+
+:relation:7 a c4d:Relation ;
+    c4d:from :field:bucket-exports.body ;
+    c4d:to :entity:coco-file ;
+    c4d:relationKind "contains" ;
+    rdfs:label "JSON body" ;
+    c4d:fromCardinality "1" ;
+    c4d:toCardinality "1" ;
+    c4v:order 7 .
+
+:relation:8 a c4d:Relation ;
+    c4d:from :entity:review-json ;
+    c4d:to :entity:reviews ;
+    c4d:relationKind "maps" ;
+    rdfs:label "latest row" ;
+    c4v:order 8 .
+
+:relation:9 a c4d:Relation ;
+    c4d:from :entity:iat-admin ;
+    c4d:to :entity:iat-user ;
+    c4d:relationKind "extends" ;
+    c4v:order 9 .
+
+:relation:10 a c4d:Relation ;
+    c4d:from :entity:iat-annotator ;
+    c4d:to :entity:iat-user ;
+    c4d:relationKind "extends" ;
+    c4v:order 10 .
+
+:relation:11 a c4d:Relation ;
+    c4d:from :entity:iat-reviewer ;
+    c4d:to :entity:iat-user ;
+    c4d:relationKind "extends" ;
+    c4v:order 11 .
+
+:relation:12 a c4d:Relation ;
+    c4d:from :entity:users ;
+    c4d:to :entity:iat-user ;
+    c4d:relationKind "maps" ;
+    c4v:order 12 .
+
+:relation:13 a c4d:Relation ;
+    c4d:from :entity:images ;
+    c4d:to :entity:iat-image ;
+    c4d:relationKind "maps" ;
+    c4v:order 13 .
+
+:relation:14 a c4d:Relation ;
+    c4d:from :entity:tasks ;
+    c4d:to :entity:iat-task ;
+    c4d:relationKind "maps" ;
+    c4v:order 14 .
+
+:relation:15 a c4d:Relation ;
+    c4d:from :entity:annotations ;
+    c4d:to :entity:iat-annotation ;
+    c4d:relationKind "maps" ;
+    c4v:order 15 .
+
+:relation:16 a c4d:Relation ;
+    c4d:from :entity:reviews ;
+    c4d:to :entity:iat-review ;
+    c4d:relationKind "maps" ;
+    c4v:order 16 .
+
+:relation:17 a c4d:Relation ;
+    c4d:from :field:users.email ;
+    c4d:to :field:iat-user.iat%3Aemail ;
+    c4d:relationKind "maps" ;
+    c4v:order 17 .
+
+:relation:18 a c4d:Relation ;
+    c4d:from :field:users.role ;
+    c4d:to :entity:iat-admin ;
+    c4d:relationKind "maps" ;
+    rdfs:label "'admin'" ;
+    c4v:order 18 .
+
+:relation:19 a c4d:Relation ;
+    c4d:from :field:users.role ;
+    c4d:to :entity:iat-annotator ;
+    c4d:relationKind "maps" ;
+    rdfs:label "'annotator'" ;
+    c4v:order 19 .
+
+:relation:20 a c4d:Relation ;
+    c4d:from :field:users.role ;
+    c4d:to :entity:iat-reviewer ;
+    c4d:relationKind "maps" ;
+    rdfs:label "'reviewer'" ;
+    c4v:order 20 .
+
+:relation:21 a c4d:Relation ;
+    c4d:from :field:images.uploaded_by ;
+    c4d:to :field:iat-image.iat%3AuploadedBy ;
+    c4d:relationKind "maps" ;
+    c4v:order 21 .
+
+:relation:22 a c4d:Relation ;
+    c4d:from :field:tasks.image_id ;
+    c4d:to :field:iat-task.iat%3Aimage ;
+    c4d:relationKind "maps" ;
+    c4v:order 22 .
+
+:relation:23 a c4d:Relation ;
+    c4d:from :field:tasks.assignee_id ;
+    c4d:to :field:iat-task.iat%3Aassignee ;
+    c4d:relationKind "maps" ;
+    c4v:order 23 .
+
+:relation:24 a c4d:Relation ;
+    c4d:from :field:tasks.status ;
+    c4d:to :field:iat-task.iat%3Astatus ;
+    c4d:relationKind "maps" ;
+    rdfs:label "skos:notation" ;
+    c4v:order 24 .
+
+:relation:25 a c4d:Relation ;
+    c4d:from :field:annotations.task_id ;
+    c4d:to :field:iat-annotation.iat%3Atask ;
+    c4d:relationKind "maps" ;
+    c4v:order 25 .
+
+:relation:26 a c4d:Relation ;
+    c4d:from :field:annotations.label ;
+    c4d:to :field:iat-annotation.iat%3Alabel ;
+    c4d:relationKind "maps" ;
+    c4v:order 26 .
+
+:relation:27 a c4d:Relation ;
+    c4d:from :field:reviews.task_id ;
+    c4d:to :field:iat-review.iat%3AreviewOf ;
+    c4d:relationKind "maps" ;
+    c4v:order 27 .
+
+:relation:28 a c4d:Relation ;
+    c4d:from :field:reviews.reviewer_id ;
+    c4d:to :field:iat-review.iat%3Areviewer ;
+    c4d:relationKind "maps" ;
+    c4v:order 28 .
+
+:relation:29 a c4d:Relation ;
+    c4d:from :field:reviews.decision ;
+    c4d:to :field:iat-review.iat%3Adecision ;
+    c4d:relationKind "maps" ;
+    c4v:order 29 .
+
+:relation:30 a c4d:Relation ;
+    c4d:from :entity:task-json ;
+    c4d:to :entity:task-context ;
+    c4d:relationKind "maps" ;
+    rdfs:label "@context" ;
+    c4v:order 30 .
+
+:relation:31 a c4d:Relation ;
+    c4d:from :field:task-context.status ;
+    c4d:to :field:iat-task.iat%3Astatus ;
+    c4d:relationKind "maps" ;
+    c4v:order 31 .
+
+:relation:32 a c4d:Relation ;
+    c4d:from :field:task-context.image ;
+    c4d:to :field:iat-task.iat%3Aimage ;
+    c4d:relationKind "maps" ;
+    c4v:order 32 .
+
+:relation:33 a c4d:Relation ;
+    c4d:from :field:task-context.batch_name ;
+    c4d:to :field:iat-image.iat%3Abatch ;
+    c4d:relationKind "maps" ;
+    c4v:order 33 .
+
+:relation:34 a c4d:Relation ;
+    c4d:from :field:task-context.filename ;
+    c4d:to :field:iat-image.iat%3AfileName ;
+    c4d:relationKind "maps" ;
+    c4v:order 34 .
+
+:relation:35 a c4d:Relation ;
+    c4d:from :field:task-context.annotations ;
+    c4d:to :field:iat-annotation.iat%3Atask ;
+    c4d:relationKind "maps" ;
+    rdfs:label "@reverse" ;
+    c4v:order 35 .
+
+:relation:36 a c4d:Relation ;
+    c4d:from :field:task-context.label ;
+    c4d:to :field:iat-annotation.iat%3Alabel ;
+    c4d:relationKind "maps" ;
+    c4v:order 36 .
+
+:relation:37 a c4d:Relation ;
+    c4d:from :field:task-context.x ;
+    c4d:to :field:iat-annotation.iat%3Ax ;
+    c4d:relationKind "maps" ;
+    c4v:order 37 .
+
+:relation:38 a c4d:Relation ;
+    c4d:from :field:task-context.y ;
+    c4d:to :field:iat-annotation.iat%3Ay ;
+    c4d:relationKind "maps" ;
+    c4v:order 38 .
+
+:relation:39 a c4d:Relation ;
+    c4d:from :field:task-context.last_review ;
+    c4d:to :field:iat-review.iat%3AreviewOf ;
+    c4d:relationKind "maps" ;
+    rdfs:label "@reverse" ;
+    c4v:order 39 .
+
+:relation:40 a c4d:Relation ;
+    c4d:from :field:task-context.decision ;
+    c4d:to :field:iat-review.iat%3Adecision ;
+    c4d:relationKind "maps" ;
+    c4v:order 40 .
+
+:relation:41 a c4d:Relation ;
+    c4d:from :field:task-context.comment ;
+    c4d:to :field:iat-review.iat%3Acomment ;
+    c4d:relationKind "maps" ;
+    c4v:order 41 .

@@ -11,7 +11,8 @@
 //   --root     passed on to check-model.mjs: verifies every `path` / `line` against the repository
 //   --history  <history.json> from the architecture-history skill (arch-history.mjs timeline): embeds the versions, so the
 //              page gets its timeline bar and compare mode (with that skill's history-core.js, the comparison code)
-//   images     relative image paths in the model (img/screen.png, next to model.js) must exist: a missing one is an error.
+//   images     relative image paths in the model (img/screen.png, next to model.js; on nodes, edges, scenarios, steps, schemas and
+//              entities) must exist: a missing one is an error.
 //              By default they are copied next to the page, at the same relative path, so the page and its folder go
 //              together (and index.html, architecture.ttl and .jsonld stay small).
 //   --embed-images  put them into the page instead, as data: URIs, so index.html is one file that travels alone (an
@@ -69,6 +70,8 @@ let imageErrors = 0;
     (M.nodes || []).forEach((n) => n && owners.push(['node "' + n.id + '"', n]));
     (M.edges || []).forEach((e, i) => e && owners.push(['edges[' + i + ']', e]));
     (M.scenarios || []).forEach((s) => { if (!s) return; owners.push(['scenario "' + s.id + '"', s]); (s.steps || []).forEach((st, j) => st && owners.push(['scenario "' + s.id + '" step ' + (j + 1), st])); });
+    (M.schemas || []).forEach((s) => s && owners.push(['schema "' + s.id + '"', s]));     // the data layer: schemas and entities carry images too
+    (M.entities || []).forEach((e) => e && owners.push(['entity "' + e.id + '"', e]));
   }
   const rel = [];
   for (const [where, o] of owners) for (const im of Array.isArray(o.images) ? o.images : []) {

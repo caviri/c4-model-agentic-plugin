@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/iat/schemas/coco-export.schema.json",
+  "title": "CocoExport",
+  "description": "The file that build_coco() in worker/jobs/export_coco.py produces and export_approved() stores in the exports bucket as export-<export_id>.coco.json: every box of every approved task. A subset of the COCO object detection format (no info, licenses or segmentation).",
+  "type": "object",
+  "required": ["images", "annotations", "categories"],
+  "additionalProperties": false,
+  "properties": {
+    "images": {
+      "description": "One entry per approved image that has at least one box, ordered by images.id.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/CocoImage" }
+    },
+    "annotations": {
+      "description": "One entry per box of an approved task, ordered by images.id, then annotations.id.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/CocoAnnotation" }
+    },
+    "categories": {
+      "description": "One entry per distinct label in this export.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/CocoCategory" }
+    }
+  },
+  "$defs": {
+    "CocoImage": {
+      "type": "object",
+      "required": ["id", "file_name", "width", "height"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "integer", "description": "images.id" },
+        "file_name": { "type": "string", "description": "images.filename: the name of the uploaded file, not its object key" },
+        "width": { "type": ["integer", "null"], "description": "images.width in pixels; null while the thumbnail job has not run" },
+        "height": { "type": ["integer", "null"], "description": "images.height in pixels; null while the thumbnail job has not run" }
+      }
+    },
+    "CocoAnnotation": {
+      "type": "object",
+      "required": ["id", "image_id", "category_id", "bbox", "area", "iscrowd"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "integer", "description": "annotations.id" },
+        "image_id": { "type": "integer", "description": "The id of an entry in images (images.id)" },
+        "category_id": { "type": "integer", "minimum": 1, "description": "The id of an entry in categories" },
+        "bbox": {
+          "description": "[x, y, width, height] in pixels of the original image: annotations.x, y, width, height",
+          "type": "array",
+          "prefixItems": [
+            { "type": "number", "minimum": 0 },
+            { "type": "number", "minimum": 0 },
+            { "type": "number", "exclusiveMinimum": 0 },
+            { "type": "number", "exclusiveMinimum": 0 }
+          ],
+          "minItems": 4,
+          "items": false
+        },
+        "area": { "type": "number", "exclusiveMinimum": 0, "description": "width * height of the box, in square pixels" },
+        "iscrowd": { "const": 0, "description": "Always 0: every annotation is a single box" }
+      }
+    },
+    "CocoCategory": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "integer", "minimum": 1, "description": "1, 2, 3 … in order of first appearance of the label in this export; not stable across exports" },
+        "name": { "type": "string", "minLength": 1, "description": "A distinct annotations.label" }
+      }
+    }
+  }
+}

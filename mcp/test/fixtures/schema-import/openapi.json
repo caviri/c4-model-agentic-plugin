@@ -1,0 +1,44 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Shop API", "version": "1.2.0", "description": "Orders over HTTP. Internal only." },
+  "paths": {
+    "/orders": {
+      "get": { "responses": { "200": { "description": "ok", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Order" } } } } } } },
+      "post": {
+        "requestBody": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NewOrder" } } } },
+        "responses": { "201": { "description": "created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Order" } } } } }
+      }
+    },
+    "/orders/{id}/notes": {
+      "post": { "requestBody": { "content": { "application/json": { "schema": { "type": "object", "properties": { "text": { "type": "string" } } } } } }, "responses": { "204": { "description": "done" } } }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Status": { "type": "string", "enum": ["placed", "paid", "shipped"], "description": "Where the order is." },
+      "Money": { "type": "integer", "format": "int64", "description": "Cents." },
+      "NewOrder": {
+        "type": "object",
+        "required": ["customer_id", "lines"],
+        "properties": {
+          "customer_id": { "type": "integer" },
+          "lines": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/Line" } },
+          "shipping": { "type": "object", "title": "Address", "properties": { "street": { "type": "string" }, "city": { "type": "string" } }, "required": ["city"] },
+          "meta": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      },
+      "Order": {
+        "allOf": [
+          { "$ref": "#/components/schemas/NewOrder" },
+          { "type": "object", "required": ["id", "status"], "properties": {
+              "id": { "type": "integer", "readOnly": true },
+              "status": { "$ref": "#/components/schemas/Status" },
+              "total": { "$ref": "#/components/schemas/Money" },
+              "note": { "type": "string", "nullable": true, "default": "" } } }
+        ]
+      },
+      "Line": { "type": "object", "properties": { "sku": { "type": "string" }, "qty": { "type": "integer", "default": 1 } } },
+      "Customer": { "type": "object", "properties": { "id": { "type": "integer" }, "email": { "type": "string", "format": "email", "x-maps": "shop:email" } } }
+    }
+  }
+}

@@ -202,9 +202,10 @@ function lastModelCommit(sha) {   // the newest commit reachable from sha that c
 
 // ------------------------------------------------------------------ one version → one graph
 /* archRdf's own output, with two renamings that make graphs of different versions comparable triple by triple:
-   relationship and step IRIs keyed by their ends (rel:<from>:<to>[:k], step:<scenario>:<from>:<to>[:k]) instead of
-   their position in the arrays, and list cells named after the triple that holds the list (list:<owner>:<property>:<i>)
-   instead of blank nodes. Everything else, and archRdf.fromTriples() on the result, is unchanged. */
+   relationship, step and data relation IRIs keyed by their ends (rel:<from>:<to>[:k], step:<scenario>:<from>:<to>[:k],
+   relation:<kind>:<from>:<to>[:k], an end being <entity> or <entity>.<field>) instead of their position in the arrays,
+   and list cells named after the triple that holds the list (list:<owner>:<property>:<i>) instead of blank nodes.
+   Everything else, and archRdf.fromTriples() on the result, is unchanged. */
 const graphCache = new Map(), EMPTY = { lines: new Set(), map: new Map(), triples: [], count: 0 };
 const localName = (tok) => (/[#\/]([^#\/]*)>$/.exec(tok) || [, ''])[1];
 const NT_LINE = /^(<[^>]*>|_:\S+)\s+(<[^>]*>)\s+(.*?)\s*\.\s*$/;
@@ -225,9 +226,19 @@ function buildGraph(M) {
   const inBase = (tok) => (tok[0] === '<' && tok.slice(1, -1).startsWith(base) ? tok.slice(1 + base.length, -1) : null);
   const rename = new Map(), seen = {};
   for (const [s, t] of types) {
-    const rel = t.has('Relationship'), step = t.has('Step');
-    if (!rel && !step) continue;
+    const rel = t.has('Relationship'), step = t.has('Step'), drel = t.has('Relation') && !rel;
+    if (!rel && !step && !drel) continue;
     const end = (name) => { const x = (props.get(s) || []).find(([p, o]) => localName(p) === name && o[0] === '<'); return x ? inBase(x[1]) : null; };
+    if (drel) {   // a data relation (c4d:Relation): its ends are entity:<id> or field:<id>.<name>, its kind ref when absent
+      const dend = (name) => { const e = end(name); return e == null ? null : e.replace(/^(entity|field):/, ''); };
+      const a = dend('from'), b = dend('to');
+      if (a == null || b == null) continue;
+      const kt = (props.get(s) || []).find(([p, o]) => localName(p) === 'relationKind' && o[0] === '"');
+      const kind = kt ? enc(JSON.parse(kt[1].replace(/\^\^<[^>]*>$/, ''))) : 'ref';
+      const pair = 'relation:' + kind + ':' + a + ':' + b, k = seen[pair] = (seen[pair] || 0) + 1;
+      rename.set(s, '<' + base + pair + (k > 1 ? ':' + k : '') + '>');
+      continue;
+    }
     const from = end('source'), to = end('target');
     if (from == null || to == null) continue;
     let scope = 'rel:';
@@ -256,11 +267,15 @@ function buildGraph(M) {
   return { lines: new Set(map.keys()), map, triples: [...map.values()], count: map.size, prefixes, vocab: g.vocab,
     view: (g.prefixes && g.prefixes.c4v) || null, sourceBase: base };
 }
-// which element a triple is about: node:<id> · edge:rel:<from>:<to>[:k] · scenario:<id> · variant:<id> · model
+// which element a triple is about: node:<id> · edge:rel:<from>:<to>[:k] · scenario:<id> · variant:<id> · model, and the
+// data layer: dataschema:<id> · entity:<id> (its indexes too) · field:<entity>.<name> · relation:<kind>:<from>:<to>[:k]
 function ownerOf(subjectTok) {
   if (subjectTok[0] !== '<' || !subjectTok.slice(1).startsWith(C.base)) return 'model';
   let local = subjectTok.slice(1 + C.base.length, -1);
   for (let guard = 0; local.startsWith('list:') && guard < 10; guard++) local = local.slice(5).split(':').slice(0, -2).join(':');
+  if (/^(dataschema|entity|field|relation):/.test(local)) return local;
+  if (local.startsWith('index:')) return 'entity:' + local.slice(6).split(':')[0];
+  if (/^image:(dataschema|entity):/.test(local)) return local.slice(6).split(':').slice(0, 2).join(':');
   if (local.startsWith('rel:')) return 'edge:' + local;
   if (local.startsWith('step:')) return 'scenario:' + local.slice(5).split(':')[0];
   if (local.startsWith('scenario:')) return 'scenario:' + local.slice(9);
@@ -273,8 +288,14 @@ function ownerOfEntry(x) {
   if (x.kind === 'arrow' || x.kind === 'transition') return 'edge:rel:' + enc(x.from) + ':' + enc(x.to) + (x.k > 1 ? ':' + x.k : '');
   if (x.kind === 'scenario') return 'scenario:' + enc(x.key);
   if (x.kind === 'variant') return 'variant:' + enc(x.key);
+  if (x.kind === 'schema') return 'dataschema:' + enc(x.key);
+  if (x.kind === 'entity') return 'entity:' + enc(x.key);
+  if (x.kind === 'field') return 'field:' + enc(x.entity) + '.' + enc(x.field);
+  if (x.kind === 'relation') return 'relation:' + enc(x.relKind || 'ref') + ':' + dataEnd(x.from) + ':' + dataEnd(x.to) + (x.k > 1 ? ':' + x.k : '');
   return 'model';
 }
+// a data reference as it appears in IRIs: <entity id> or <entity id>.<field name>, each part URL-encoded
+function dataEnd(r) { r = String(r); const i = r.indexOf('.'); return i > 0 ? enc(r.slice(0, i)) + '.' + enc(r.slice(i + 1)) : enc(r); }
 function iriOfOwner(owner, modelIri) {
   if (owner === 'model') return modelIri;
   const i = owner.indexOf(':'), kind = owner.slice(0, i), rest = owner.slice(i + 1);
@@ -442,14 +463,22 @@ function nodePathsOf(M) {
   return (M && Array.isArray(M.nodes) ? M.nodes : []).filter((n) => n && typeof n.path === 'string' && n.path !== '' && n.path !== '.')
     .map((n) => ({ id: n.id, name: n.name, path: C.prefix + n.path.replace(/^\.\//, ''), dir: /\/$/.test(n.path) }));
 }
+// the data layer: a schema or an entity whose definition is in a changed file (the CREATE TABLE file, a JSON Schema)
+function dataPathsOf(M) {
+  const of = (list, kind) => (M && Array.isArray(M[list]) ? M[list] : []).filter((x) => x && typeof x.path === 'string' && x.path !== '' && x.path !== '.')
+    .map((x) => ({ id: kind + ' ' + x.id, path: C.prefix + x.path.replace(/^\.\//, ''), dir: /\/$/.test(x.path) }));
+  return of('schemas', 'schema').concat(of('entities', 'entity'));
+}
 function mapFiles(changes, M) {
-  const paths = nodePathsOf(M);
+  const paths = nodePathsOf(M), dpaths = dataPathsOf(M);
   return changes.map((ch) => {
     const f = ch.path, hits = paths.filter((p) => (p.dir ? f.startsWith(p.path) : f === p.path));
     const best = hits.length ? Math.max(...hits.map((h) => h.path.length)) : 0;
-    return Object.assign({}, ch, { nodes: hits.filter((h) => h.path.length === best).map((h) => h.id), names: hits.filter((h) => h.path.length === best).map((h) => h.name) });
+    const data = dpaths.filter((p) => (p.dir ? f.startsWith(p.path) : f === p.path)).map((p) => p.id);
+    return Object.assign({}, ch, { nodes: hits.filter((h) => h.path.length === best).map((h) => h.id), names: hits.filter((h) => h.path.length === best).map((h) => h.name), data });
   });
 }
+const affectedText = (c) => (c.nodes.length ? c.nodes.join(', ') : c.data && c.data.length ? '' : '(no node: check whether it adds a component)') + (c.data && c.data.length ? (c.nodes.length ? ' · ' : '') + 'data: ' + c.data.join(', ') : '');
 function codeChanges(from, to) {
   const scope = C.prefix || '.';
   const out = git(['diff', '--name-status', '-M', from, to, '--', scope]).split('\n').filter(Boolean);
@@ -481,11 +510,11 @@ function printNeeds(list) {
       (n.base ? '; nearest earlier model: ' + short(n.base) : '; no earlier model either: create one with the architecture-explorer skill inside the worktree'));
     else {
       say('NEEDS', (n.ref || short(n.sha)) + ' @ ' + short(n.sha) + ': ' + C.modelRel + ' was last changed in ' + short(n.base) + ', ' + n.behind + ' commit(s) earlier; the code changed since:');
-      for (const c of n.changes) console.log('           ' + c.status + ' ' + c.path.padEnd(44) + ' → ' + (c.nodes.length ? c.nodes.join(', ') : '(no node: check whether it adds a component)'));
+      for (const c of n.changes) console.log('           ' + c.status + ' ' + c.path.padEnd(44) + ' → ' + affectedText(c));
     }
     console.log('         regenerate it outside your checkout, then rebuild the history:');
     console.log('           ' + me + ' prepare ' + short(n.sha) + (n.base ? '' : ' --base <ref with a model>'));
-    console.log('           (update only the nodes listed above, their edges and the scenario steps that touch them, in the model copy it names)');
+    console.log('           (update only the nodes and data listed above, their edges and the scenario steps that touch them, in the model copy it names)');
     console.log('           ' + me + ' adopt ' + short(n.sha));
   }
 }
@@ -994,7 +1023,7 @@ function writeNQuads(Q) {
 }
 function header(kind, extra = []) {
   const h = [kind + ' of ' + C.modelPath + ', generated by ' + TOOL + ' ' + TOOL_VERSION + ' on ' + new Date().toISOString().slice(0, 10) + '.',
-    'Terms: ' + ONTOLOGY + ' (c4h:), PROV-O (prov:); the architecture itself: the terms of the explorer template (' + (template().archRdf.vocab ? Object.values(template().archRdf.vocab).filter((x) => typeof x === 'string').join(', ') : 'see rdf-graph.md') + ').',
+    'Terms: ' + ONTOLOGY + ' (c4h:), PROV-O (prov:); the architecture itself: the terms of the explorer template (' + (template().archRdf.vocab ? Object.values(template().archRdf.vocab).filter((x) => typeof x === 'string' && /[#\/]$/.test(x)).join(', ') : 'see rdf-graph.md') + ').',
     C.emails ? 'Agents carry e-mail addresses (--emails).' : 'Privacy: agents carry names only; e-mail addresses are not exported (pass --emails to include them).'];
   if (C.demo) h.unshift('DEMONSTRATION DATA: the commits are real commits of a demonstration repository, but the authors are fictional.');
   return h.concat(extra);
@@ -1117,12 +1146,14 @@ function snip(a, b) {
   return [clip(cut(a), 110), clip(cut(b), 110)];
 }
 function entryLine(x) {
-  const label = x.kind === 'arrow' || x.kind === 'transition' ? '`' + x.from + '` → `' + x.to + '`' + (x.k > 1 ? ' #' + x.k : '') + (x.name ? ' "' + md(x.name) + '"' : '')
-    : '`' + x.key + '`' + (x.name ? ' ' + md(x.name) : '') + (x.type ? ' (' + x.type + ')' : '');
+  const label = x.kind === 'arrow' || x.kind === 'transition' || x.kind === 'relation' ? '`' + x.from + '` → `' + x.to + '`' + (x.relKind ? ' ' + x.relKind : '') + (x.k > 1 ? ' #' + x.k : '') + (x.name ? ' "' + md(x.name) + '"' : '')
+    : x.kind === 'field' ? '`' + x.key + '`' + (x.type ? ' (' + md(x.type) + ')' : '')
+    : '`' + x.key + '`' + (x.name && x.name !== x.key ? ' ' + md(x.name) : '') + (x.type ? ' (' + x.type + ')' : '');
   let what = '';
   if (x.change === 'modified') {
-    const fs = (x.fields || []).filter((f) => f !== 'steps').map((f) => { const [a, b] = snip(x.before && x.before[f], x.after && x.after[f]); return f + ': ' + md(a) + ' → ' + md(b); });
+    const fs = (x.fields || []).filter((f) => f !== 'steps' && !(x.fieldChanges && f === 'fields')).map((f) => { const [a, b] = snip(x.before && x.before[f], x.after && x.after[f]); return f + ': ' + md(a) + ' → ' + md(b); });
     if (x.stepChanges) { const s = x.stepChanges; fs.push('steps: ' + [s.added.length && '+' + s.added.length, s.removed.length && '−' + s.removed.length, s.changed.length && '~' + s.changed.length, s.reordered && 'reordered'].filter(Boolean).join(' ')); }
+    if (x.fieldChanges) { const s = x.fieldChanges; fs.push('fields: ' + [s.added.length && '+' + s.added.map((y) => y.name).join(', +'), s.removed.length && '−' + s.removed.map((y) => y.name).join(', −'), s.changed.length && '~' + s.changed.map((y) => y.name).join(', ~'), s.reordered && 'reordered'].filter(Boolean).join(' ')); }
     what = ' · ' + fs.join(' · ');
   }
   if (x.renamedFrom) what += ' · probably a rename of `' + x.renamedFrom + '`';
@@ -1131,7 +1162,8 @@ function entryLine(x) {
 }
 function sections(el) {
   const groups = [['Boxes', (x) => x.kind === 'box', el.nodes], ['States', (x) => x.kind === 'state', el.nodes], ['Arrows', (x) => x.kind === 'arrow', el.edges],
-    ['Transitions', (x) => x.kind === 'transition', el.edges], ['Scenarios', () => true, el.scenarios], ['Variants', () => true, el.variants]];
+    ['Transitions', (x) => x.kind === 'transition', el.edges], ['Scenarios', () => true, el.scenarios], ['Variants', () => true, el.variants],
+    ['Schemas', () => true, el.schemas || []], ['Entities', () => true, el.entities || []], ['Fields', () => true, el.fields || []], ['Relations', () => true, el.relations || []]];
   const out = [];
   for (const [title, f, list] of groups) {
     const xs = list.filter(f); if (!xs.length) continue;
@@ -1141,8 +1173,9 @@ function sections(el) {
   return out;
 }
 function countTable(el) {
-  const c = el.counts, rows = [['Boxes', 'box'], ['States', 'state'], ['Arrows', 'arrow'], ['Transitions', 'transition'], ['Scenarios', 'scenario'], ['Variants', 'variant']];
-  return ['| | added | removed | changed |', '|---|---:|---:|---:|'].concat(rows.filter(([, k]) => c[k].added + c[k].removed + c[k].modified).map(([t, k]) => '| ' + t + ' | ' + c[k].added + ' | ' + c[k].removed + ' | ' + c[k].modified + ' |'))
+  const c = el.counts, rows = [['Boxes', 'box'], ['States', 'state'], ['Arrows', 'arrow'], ['Transitions', 'transition'], ['Scenarios', 'scenario'], ['Variants', 'variant'],
+    ['Schemas', 'schema'], ['Entities', 'entity'], ['Fields', 'field'], ['Relations', 'relation']];
+  return ['| | added | removed | changed |', '|---|---:|---:|---:|'].concat(rows.filter(([, k]) => c[k] && c[k].added + c[k].removed + c[k].modified).map(([t, k]) => '| ' + t + ' | ' + c[k].added + ' | ' + c[k].removed + ' | ' + c[k].modified + ' |'))
     .concat(c.settings ? ['| Model settings | | | ' + c.settings + ' |'] : []);
 }
 function versionLabel(v) {
@@ -1157,13 +1190,14 @@ function writeTimelineMd(H, file) {
   H.versions.forEach((v, i) => {
     const a = ACTS.get(v.activity) || {}, cs = v.changeset;
     const M = v.entry.M;
-    const what = cs ? template().core.summary(cs.elements) + ' (+' + cs.added + ' −' + cs.removed + ' triples)' : 'first version: ' + (M.nodes || []).length + ' nodes, ' + (M.edges || []).length + ' edges, ' + (M.scenarios || []).length + ' scenarios';
+    const what = cs ? template().core.summary(cs.elements) + ' (+' + cs.added + ' −' + cs.removed + ' triples)' : 'first version: ' + (M.nodes || []).length + ' nodes, ' + (M.edges || []).length + ' edges, ' + (M.scenarios || []).length + ' scenarios' +
+      ((M.entities || []).length ? ', ' + (M.schemas || []).length + ' schemas, ' + M.entities.length + ' entities' : '');
     L.push('| ' + (i + 1) + ' | ' + versionLabel(v) + ' | ' + day(v.date) + ' | ' + md(v.agents.map((k) => AGENTS.get(k).name).join(', ')) + ' | ' + md(clip((a.title || '').split('\n')[0], 60)) + ' | ' + md(what) + ' |');
   });
   L.push('');
   if (H.needs.length) {
     L.push('## Refs that need their model regenerated', '');
-    for (const n of H.needs) L.push('- `' + (n.ref || short(n.sha)) + '` @ `' + short(n.sha) + '`: ' + (n.missing ? 'no model at this commit' : 'model last changed in `' + short(n.base) + '`, code changed since: ' + n.changes.map((c) => '`' + c.path + '`' + (c.nodes.length ? ' → ' + c.nodes.join(', ') : '')).join(', ')));
+    for (const n of H.needs) L.push('- `' + (n.ref || short(n.sha)) + '` @ `' + short(n.sha) + '`: ' + (n.missing ? 'no model at this commit' : 'model last changed in `' + short(n.base) + '`, code changed since: ' + n.changes.map((c) => '`' + c.path + '`' + (c.nodes.length || (c.data && c.data.length) ? ' → ' + affectedText(c) : '')).join(', ')));
     L.push('');
   }
   for (const v of H.versions) {
@@ -1191,14 +1225,16 @@ function writeDiffMd(cs, file, title, extra) {
 
 // ------------------------------------------------------------------ JSON for the explorer page
 function historyJson(H) {
-  const pool = { nodes: [], edges: [], scenarios: [] }, index = { nodes: new Map(), edges: new Map(), scenarios: new Map() };
+  const pool = { nodes: [], edges: [], scenarios: [], schemas: [], entities: [], relations: [] };
+  const index = { nodes: new Map(), edges: new Map(), scenarios: new Map(), schemas: new Map(), entities: new Map(), relations: new Map() };
   const put = (kind, x) => { const k = JSON.stringify(x); if (!index[kind].has(k)) { index[kind].set(k, pool[kind].length); pool[kind].push(x); } return index[kind].get(k); };
   const agentsUsed = [];
   const actsUsed = new Set();
   const versions = H.versions.map((v) => {
     const M = v.entry.M, rest = Object.assign({}, M);
-    delete rest.nodes; delete rest.edges; delete rest.scenarios;
+    delete rest.nodes; delete rest.edges; delete rest.scenarios; delete rest.schemas; delete rest.entities; delete rest.relations;
     const model = Object.assign(rest, { nodes: (M.nodes || []).map((n) => put('nodes', n)), edges: (M.edges || []).map((e) => put('edges', e)), scenarios: (M.scenarios || []).map((s) => put('scenarios', s)) });
+    for (const k of ['schemas', 'entities', 'relations']) if (Array.isArray(M[k])) model[k] = M[k].map((x) => put(k, x));
     agentsUsed.push(...v.agents); actsUsed.add(v.activity);
     const cs = v.changeset;
     let changes = null;
@@ -1207,7 +1243,9 @@ function historyJson(H) {
       els.forEach((x) => (x.by || []).forEach((a) => actsUsed.add(a)));
       changes = { triples: { added: cs.added, removed: cs.removed, presentation: cs.presentation }, summary: template().core.summary(cs.elements), counts: cs.elements.counts,
         elements: els.map((x) => ({ key: x.key, kind: x.kind, change: x.change, name: x.name, type: x.type, from: x.from, to: x.to, k: x.k, fields: x.fields, before: x.before, after: x.after,
+          entity: x.entity, field: x.field, relKind: x.relKind, schema: x.kind === 'entity' ? x.schema : undefined,
           stepChanges: x.stepChanges ? { added: x.stepChanges.added.length, removed: x.stepChanges.removed.length, changed: x.stepChanges.changed.length, reordered: x.stepChanges.reordered } : undefined,
+          fieldChanges: x.fieldChanges ? { added: x.fieldChanges.added.length, removed: x.fieldChanges.removed.length, changed: x.fieldChanges.changed.length, reordered: x.fieldChanges.reordered } : undefined,
           renamedFrom: x.renamedFrom, renamedTo: x.renamedTo, by: x.by })) };
     }
     (v.covers || []).forEach((c) => actsUsed.add('commit:' + c));
@@ -1219,7 +1257,8 @@ function historyJson(H) {
       pr: v.pr ? { number: v.pr.number, title: v.pr.title, url: v.pr.url || null, state: v.pr.state || null, head: prA.headRefName || v.pr.headRefName || undefined, base: prA.baseRefName || v.pr.baseRefName || undefined } : null,
       url: (ACTS.get(v.activity) || {}).url || null,
       prev: v.prev ? v.prev.key : null, covers: v.covers || undefined, model,
-      stats: { nodes: (M.nodes || []).length, edges: (M.edges || []).length, scenarios: (M.scenarios || []).length, triples: v.graph.count }, changes };
+      stats: { nodes: (M.nodes || []).length, edges: (M.edges || []).length, scenarios: (M.scenarios || []).length, triples: v.graph.count,
+        schemas: (M.schemas || []).length || undefined, entities: (M.entities || []).length || undefined, relations: (M.relations || []).length || undefined }, changes };
   });
   if (H.blame) for (const r of Object.values(H.blame.elements)) { actsUsed.add(r.introduced); actsUsed.add(r.changed); }
   const activities = {};
@@ -1470,6 +1509,9 @@ async function cmdBlame() {
     const [kind, ...rest] = owner.split(':'), k = rest.join(':');
     if (kind === 'node') { const id = decodeURIComponent(k), n = (M.nodes || []).find((x) => x.id === id); return '`' + id + '`' + (n ? ' ' + md(n.name) : ''); }
     if (kind === 'edge') { const p = k.split(':'); return '`' + decodeURIComponent(p[1]) + '` → `' + decodeURIComponent(p[2]) + '`' + (p[3] ? ' #' + p[3] : ''); }
+    if (kind === 'relation') { const p = k.split(':'); return 'relation `' + decodeURIComponent(p[1]) + '` → `' + decodeURIComponent(p[2]) + '` ' + decodeURIComponent(p[0]) + (p[3] ? ' #' + p[3] : ''); }
+    if (kind === 'dataschema') return 'schema `' + decodeURIComponent(k) + '`';
+    if (kind === 'entity' || kind === 'field') return kind + ' `' + decodeURIComponent(k) + '`';
     return kind + (k ? ' `' + decodeURIComponent(k) + '`' : '');
   };
   const rows = [...per.entries()].map(([owner, m]) => { const ids = [...m.keys()].sort((a, b) => String((ACTS.get(a) || {}).date).localeCompare(String((ACTS.get(b) || {}).date))); return { owner, first: ids[0], last: ids[ids.length - 1] }; })
@@ -1530,19 +1572,20 @@ async function cmdPrepare() {
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, baseEntry.text.trim() + '\n');
   const changes = mapFiles(codeChanges(base, sha), baseEntry.M);
-  const affected = uniq(changes.flatMap((c) => c.nodes));
+  const affected = uniq(changes.flatMap((c) => c.nodes)), affectedData = uniq(changes.flatMap((c) => c.data || []));
   const M = baseEntry.M;
   const edges = (M.edges || []).map((e, i) => ({ i, e })).filter(({ e }) => affected.includes(e.from) || affected.includes(e.to)).map(({ i, e }) => ({ index: i, from: e.from, to: e.to, label: e.label }));
   const scenarios = (M.scenarios || []).map((s) => ({ id: s.id, steps: (s.steps || []).map((st, j) => ({ j: j + 1, from: st.from, to: st.to, label: st.label })).filter((st) => affected.includes(st.from) || affected.includes(st.to)) })).filter((s) => s.steps.length);
-  const plan = { ref, sha, base, worktree: dir, model: target, projectRoot: join(dir, C.prefix), changes, affectedNodes: affected, edges, scenarios,
-    unmapped: changes.filter((c) => !c.nodes.length).map((c) => c.status + ' ' + c.path) };
+  const plan = { ref, sha, base, worktree: dir, model: target, projectRoot: join(dir, C.prefix), changes, affectedNodes: affected, affectedData, edges, scenarios,
+    unmapped: changes.filter((c) => !c.nodes.length && !(c.data || []).length).map((c) => c.status + ' ' + c.path) };
   const planFile = dir + '.plan.json';
   writeFileSync(planFile, JSON.stringify(plan, null, 2) + '\n');
   say('MODEL', target + '  (a copy of the model at ' + short(base) + ': edit this one)');
   say('PLAN', planFile);
   console.log('         ' + changes.length + ' changed file(s) since ' + short(base) + ':');
-  for (const c of changes) console.log('           ' + c.status + ' ' + c.path.padEnd(44) + ' → ' + (c.nodes.length ? c.nodes.join(', ') : '(no node)'));
+  for (const c of changes) console.log('           ' + c.status + ' ' + c.path.padEnd(44) + ' → ' + (c.nodes.length || (c.data || []).length ? affectedText(c) : '(no node)'));
   console.log('         nodes to re-check: ' + (affected.join(', ') || '(none)') + '; ' + edges.length + ' edge(s) and ' + scenarios.reduce((n, s) => n + s.steps.length, 0) + ' scenario step(s) touch them.');
+  if (affectedData.length) console.log('         data to re-check (its definition changed): ' + affectedData.join(', ') + '; and the reads / writes of the steps that use it.');
   console.log('         Read the changed files in ' + join(dir, C.prefix) + ', update only those nodes (desc, sub, tech, path, line), their edges and steps,');
   console.log('         add nodes for files that brought a new component, then run:');
   console.log('           node "' + process.argv[1] + '"' + (opt.project ? ' --project "' + C.project + '"' : '') + ' adopt ' + short(sha));

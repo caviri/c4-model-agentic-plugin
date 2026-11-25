@@ -6,7 +6,9 @@
 //      arrows that had to bend around a box, arrows that still run behind a box, and crossings, and counts
 //      label collisions: arrow labels the page cannot place in full and draws as a marker (listed with --verbose),
 //   4. with --root <repo>: every node `path` exists in the repository and every `line` is inside the file,
-//   5. every relative image path (images[].src such as img/screen.png) is a file next to the page.
+//   5. every relative image path (images[].src such as img/screen.png) is a file next to the page,
+//   6. DATA report (models with entities): the Data view's schemas, entities, fields and lines, crossings, and lines that
+//      still cross a card (BEHIND, a warning); with --root, schema and entity paths (and field lines) are checked too.
 // Usage: node check-model.mjs path/to/index.html [--root path/to/repo] [--strict] [--no-layout] [--verbose]
 //   --strict     treat warnings (including arrows left behind boxes) as failures
 // Exit code 0 = ok, 1 = errors (or warnings with --strict), 2 = usage / unreadable file.
@@ -40,7 +42,7 @@ for (const marker of ['BEGIN MODEL', 'END MODEL', 'BEGIN VALIDATOR', 'END VALIDA
 const part = Object.fromEntries(['model', 'validator', 'core', 'rdf', 'engine'].map((id) => [id, scripts.find((s) => idOf(s) === id)]));
 for (const id of Object.keys(part)) if (!part[id]) errors.push('No <script id="' + id + '"> block.');
 
-let M = null, C = null;
+let M = null, C = null, DATA = null;
 if (!errors.length) {
   const sb = { window: {}, Map, Set, Math }; vm.createContext(sb);
   try {
@@ -51,7 +53,7 @@ if (!errors.length) {
     else {
       const res = sb.window.validateArchModel(M);
       errors.push(...res.errors); warnings.push(...res.warnings);
-      if (!res.errors.length) { vm.runInContext(part.core.code, sb, { filename: 'core.js', timeout: 20000 }); C = sb.window.archCore(M); }
+      if (!res.errors.length) { vm.runInContext(part.core.code, sb, { filename: 'core.js', timeout: 20000 }); C = sb.window.archCore(M); if (typeof sb.window.archData === 'function') DATA = sb.window.archData(M); }
     }
   } catch (e) { errors.push('The MODEL block threw while evaluating: ' + e.message); M = M || null; }
 }
@@ -62,6 +64,8 @@ if (M && Array.isArray(M.nodes)) {
   M.nodes.forEach((n) => n && owners.push(['Node "' + n.id + '"', n]));
   (Array.isArray(M.edges) ? M.edges : []).forEach((e, i) => e && owners.push(['edges[' + i + ']', e]));
   (Array.isArray(M.scenarios) ? M.scenarios : []).forEach((s) => { if (!s) return; owners.push(['Scenario "' + s.id + '"', s]); (Array.isArray(s.steps) ? s.steps : []).forEach((st, j) => st && owners.push(['Scenario "' + s.id + '" step ' + (j + 1), st])); });
+  (Array.isArray(M.schemas) ? M.schemas : []).forEach((s) => s && owners.push(['Schema "' + s.id + '"', s]));
+  (Array.isArray(M.entities) ? M.entities : []).forEach((e) => e && owners.push(['Entity "' + e.id + '"', e]));
   let n = 0;
   for (const [where, o] of owners) for (const im of Array.isArray(o.images) ? o.images : []) {
     if (!im || typeof im.src !== 'string' || !im.src || /^[a-z][a-z0-9+.-]*:/i.test(im.src) || /^[\\/]/.test(im.src)) continue;
@@ -72,22 +76,40 @@ if (M && Array.isArray(M.nodes)) {
   if (n) info.push('IMAGES   ' + n + ' relative image' + (n > 1 ? 's' : '') + ' checked next to the page');
 }
 
-// ---- paths against the repository
+// ---- paths against the repository: nodes, and the data layer (schemas, entities, and a field's line in its entity's file)
 if (root && M && Array.isArray(M.nodes)) {
   let checked = 0;
-  for (const n of M.nodes) {
+  const owners = M.nodes.filter(Boolean).map((n) => ['Node "' + n.id + '"', n, [n.line]]);
+  (Array.isArray(M.schemas) ? M.schemas : []).forEach((s) => s && owners.push(['Schema "' + s.id + '"', s, [s.line]]));
+  (Array.isArray(M.entities) ? M.entities : []).forEach((e) => e && owners.push(['Entity "' + e.id + '"', e, [e.line].concat((Array.isArray(e.fields) ? e.fields : []).map((f) => f && f.line))]));
+  for (const [who, n, lines] of owners) {
     if (typeof n.path !== 'string' || n.path === '') continue;
     checked++;
     const abs = resolve(root, n.path), wantDir = /\/$/.test(n.path);
-    if (!existsSync(abs)) { errors.push('Node "' + n.id + '": path "' + n.path + '" does not exist under ' + root + '.'); continue; }
+    if (!existsSync(abs)) { errors.push(who + ': path "' + n.path + '" does not exist under ' + root + '.'); continue; }
     const isDir = statSync(abs).isDirectory();
-    if (wantDir !== isDir) { warnings.push('Node "' + n.id + '": path "' + n.path + '" is a ' + (isDir ? 'directory (add a trailing /)' : 'file (remove the trailing /)') + '.'); continue; }
-    if (!isDir && n.line) {
-      const lines = readFileSync(abs, 'utf8').split('\n').length;
-      if (n.line > lines) errors.push('Node "' + n.id + '": line ' + n.line + ' is past the end of ' + n.path + ' (' + lines + ' lines).');
+    if (wantDir !== isDir) { warnings.push(who + ': path "' + n.path + '" is a ' + (isDir ? 'directory (add a trailing /)' : 'file (remove the trailing /)') + '.'); continue; }
+    const want = lines.filter((l) => typeof l === 'number');
+    if (!isDir && want.length) {
+      const count = readFileSync(abs, 'utf8').split('\n').length;
+      for (const l of want) if (l > count) errors.push(who + ': line ' + l + ' is past the end of ' + n.path + ' (' + count + ' lines).');
     }
   }
   info.push('PATHS    ' + checked + ' paths checked against ' + root);
+}
+
+// ---- the data layer (the Data view): what it draws, and lines its routing could not keep clear of a card
+if (DATA && !noLayout) {
+  const D = DATA;
+  {
+    D.layout(false);
+    const A = D.analyse(), kinds = {};
+    D.LINKS.forEach((L) => { kinds[L.kind] = (kinds[L.kind] || 0) + 1; });
+    info.push('DATA     ' + A.schemas + ' schemas, ' + A.entities + ' entities, ' + A.fields + ' fields, ' + A.links + ' lines (' + Object.entries(kinds).map(([k, v]) => v + ' ' + k).join(', ') + '); ' +
+      A.crossings + ' crossings (' + A.crossingsDrawn + ' among the lines drawn always; maps lines are drawn on demand), ' + A.behind.length + ' across a card; laid out in ' + A.ms + ' ms');
+    for (const b of A.behind) info.push('  BEHIND  ' + b.L.a.e.name + (b.L.a.f ? '.' + b.L.a.f.name : '') + ' → ' + b.L.b.e.name + (b.L.b.f ? '.' + b.L.b.f.name : '') + (b.cards.length ? '  crosses ' + b.cards.map((e) => '"' + e.name + '"').join(', ') : '  could not be routed'));
+    if (A.behind.length) warnings.push(A.behind.length + ' line(s) of the Data view cross a card (see the BEHIND lines under DATA): give the entities of that schema "at" positions.');
+  }
 }
 
 // ---- layout report: one state per group (that box open, everything else closed), each problem reported once
@@ -132,7 +154,8 @@ for (const l of info) console.log(l);
 if (M && M.project && Array.isArray(M.nodes)) {
   const by = {}; for (const n of M.nodes) by[n.type] = (by[n.type] || 0) + 1;
   console.log('MODEL    ' + M.project.name + ': ' + M.nodes.length + ' nodes (' + Object.entries(by).map(([k, v]) => v + ' ' + k).join(', ') + '), ' +
-    (M.edges || []).length + ' edges, ' + (M.scenarios || []).length + ' scenarios, ' + ((M.variants && M.variants.items) || []).length + ' variants');
+    (M.edges || []).length + ' edges, ' + (M.scenarios || []).length + ' scenarios, ' + ((M.variants && M.variants.items) || []).length + ' variants' +
+    (Array.isArray(M.entities) && M.entities.length ? ', ' + (M.schemas || []).length + ' schemas, ' + M.entities.length + ' entities, ' + (M.relations || []).length + ' relations' : ''));
 }
 const failed = errors.length > 0 || (strict && warnings.length > 0);
 console.log((failed ? 'FAILED   ' : 'OK       ') + errors.length + ' error(s), ' + warnings.length + ' warning(s)');

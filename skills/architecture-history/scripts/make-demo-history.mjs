@@ -5,7 +5,8 @@
    merges, pull requests, releases, a stale model and a branch comparison, this script replays a made-up but
    plausible evolution of that project in a new repository: the code and the model grow together, from a first
    release without the worker to the example as it is today, then one code-only commit (the model is now stale)
-   and an open pull request.
+   and an open pull request. With a data layer in the example, the schema migrates too: three columns of images arrive
+   with the thumbnail worker, and a table is renamed (export_jobs → exports) before v1.0.
 
    Everything in it is labelled as demo: the authors are fictional (example.invalid addresses), the dates are
    invented, the pull requests exist only as merge-commit messages and a local refs/pull/3/head ref. Build its
@@ -70,6 +71,57 @@ function without(M, ids) {
   M.edges = M.edges.filter((e) => !gone.has(e.from) && !gone.has(e.to));
   M.scenarios = M.scenarios.map((s) => Object.assign(s, { steps: s.steps.filter((st) => !gone.has(st.from) && !gone.has(st.to)) })).filter((s) => s.steps.length);
   if (M.defaultPins) M.defaultPins = M.defaultPins.filter((id) => !gone.has(id));
+  // the data layer: a schema that lives in a box not built yet goes with it, and so does every reference to its entities
+  if (Array.isArray(M.schemas)) {
+    // ... and so does a schema whose entities are all defined by code not built yet (the file a later job writes)
+    const unbuilt = (s) => { const es = (M.entities || []).filter((e) => e.schema === s.id); return es.length > 0 && es.every((e) => e.code !== undefined && [].concat(e.code).every((id) => gone.has(id))); };
+    const lost = new Set(M.schemas.filter((s) => gone.has(s.in) || unbuilt(s)).map((s) => s.id));
+    M.schemas = M.schemas.filter((s) => !lost.has(s.id));
+    dropEntities(M, (M.entities || []).filter((e) => lost.has(e.schema)).map((e) => e.id));
+    for (const e of M.entities || []) {
+      if (e.code !== undefined) { const c = [].concat(e.code).filter((id) => !gone.has(id)); if (c.length) e.code = c; else delete e.code; }
+      for (const f of e.fields || []) if (gone.has(f.states)) delete f.states;
+    }
+  }
+  return M;
+}
+// removes entities (or, with fields, only those fields of an entity) and every ref, relation, read and write that names them
+function dropEntities(M, ids, fields) {
+  const del = new Set(ids), hit = (r) => { if (typeof r !== 'string') return false; const i = r.indexOf('.'), e = i > 0 ? r.slice(0, i) : r; return fields ? i > 0 && del.has(e) && fields.includes(r.slice(i + 1)) : del.has(e); };
+  if (fields) for (const e of M.entities || []) {
+    if (!del.has(e.id)) continue;
+    e.fields = (e.fields || []).filter((f) => !fields.includes(f.name));
+    if (e.indexes) { e.indexes = e.indexes.filter((ix) => !(ix.fields || []).some((f) => fields.includes(f))); if (!e.indexes.length) delete e.indexes; }
+  }
+  else M.entities = (M.entities || []).filter((e) => !del.has(e.id));
+  for (const e of M.entities || []) for (const f of e.fields || []) if (hit(f.ref)) { delete f.ref; delete f.refLabel; delete f.soft; delete f.onDelete; }
+  if (M.relations) M.relations = M.relations.filter((r) => !hit(r.from) && !hit(r.to));
+  for (const x of M.edges.concat(...M.scenarios.map((s) => s.steps))) for (const k of ['reads', 'writes']) if (Array.isArray(x[k])) { x[k] = x[k].filter((r) => !hit(r)); if (!x[k].length) delete x[k]; }
+  return M;
+}
+// a table under another id and name: every ref, relation, read and write follows it
+function renameEntity(M, from, to, name) {
+  const e = (M.entities || []).find((x) => x.id === from);
+  if (e) { e.id = to; if (name) e.name = name; }
+  const re = (r) => (typeof r === 'string' && (r === from || r.startsWith(from + '.')) ? to + r.slice(from.length) : r);
+  for (const x of M.entities || []) for (const f of x.fields || []) if (f.ref) f.ref = re(f.ref);
+  for (const r of M.relations || []) { r.from = re(r.from); r.to = re(r.to); }
+  for (const x of M.edges.concat(...M.scenarios.map((s) => s.steps))) for (const k of ['reads', 'writes']) if (Array.isArray(x[k])) x[k] = x[k].map(re);
+  return M;
+}
+/* the schema migrates with the code (only when the example has a data layer): the worker's columns of images
+   (thumbnail_key, width, height) arrive with the model commit of the thumbnail branch, and the export runs table is first
+   called export_jobs, renamed exports in the last model commit before v1.0 */
+const hasEntity = (M, id) => (M.entities || []).some((e) => e.id === id);
+const WORKER_COLUMNS = ['thumbnail_key', 'width', 'height'];
+function beforeThumbnails(M) { return hasEntity(M, 'images') ? dropEntities(M, ['images'], WORKER_COLUMNS) : M; }
+function beforeRename(M) { return hasEntity(REAL, 'exports') ? renameEntity(M, 'exports', 'export-jobs', 'export_jobs') : M; }
+// a field whose values are a lifecycle's states gets its link back once the lifecycle box exists
+function restoreStates(M) {
+  for (const e of M.entities || []) {
+    const r = (REAL.entities || []).find((x) => x.id === e.id);
+    for (const f of e.fields || []) { const rf = r && (r.fields || []).find((x) => x.name === f.name); if (rf && rf.states && !f.states && node(M, rf.states)) f.states = rf.states; }
+  }
   return M;
 }
 const node = (M, id) => M.nodes.find((n) => n.id === id);
@@ -99,10 +151,11 @@ function v01() {
   node(M, 'sm').desc = 'The annotation task lifecycle: which action moves a task from which status to which, and which role may perform it.';
   edge(M, 'nginx', 'api').label = 'proxy';
   edge(M, 'admin', 'admin-page').label = 'uploads batches';
-  return M;
+  return beforeThumbnails(beforeRename(M));
 }
-function pr1a() {   // the worker and the queue arrive; the upload scenario gains its asynchronous half
-  const M = without(clone(REAL), EXPORT.concat(['minio-init', 'lifecycle']));
+function pr1a() { return beforeThumbnails(pr1base()); }
+function pr1base() {   // the worker and the queue arrive; the upload scenario gains its asynchronous half
+  const M = beforeRename(without(clone(REAL), EXPORT.concat(['minio-init', 'lifecycle'])));
   const base = v01();
   M.scenarios = M.scenarios.filter((s) => s.id !== 'export');
   M.project.intro = base.project.intro; node(M, 'admin-page').sub = base.nodes.find((n) => n.id === 'admin-page').sub;
@@ -115,8 +168,8 @@ function pr1a() {   // the worker and the queue arrive; the upload scenario gain
   delete node(M, 'thumb').notes;
   return M;
 }
-function pr1b() {   // second commit of the branch: details found while testing
-  const M = pr1a();
+function pr1b() {   // second commit of the branch: details found while testing (and the worker's columns of images)
+  const M = pr1base();
   node(M, 'thumb').notes = clone(node(REAL, 'thumb').notes);
   node(M, 'redis').desc = 'Job queue between the API (producer) and the worker (consumer). One RQ queue for now: "thumbnails".';
   return M;
@@ -128,10 +181,10 @@ function lifecycle() {   // the statuses get a box of their own
   M.edges.splice(M.edges.findIndex((e) => e.from === 'upload-batch' && e.to === 'models'), 0, ...R.edges.filter((e) => (e.from === 'next-status' && e.to === 'lifecycle') || e.from.startsWith('st-')).map(clone));
   node(M, 'sm').desc = node(R, 'sm').desc;
   M.project.intro = M.project.intro.replace('Start at the API service.', 'Start at the API service, then open "Task lifecycle" to see the statuses a task moves through.');
-  return M;
+  return restoreStates(M);
 }
 function pr2a() {   // export routes and the COCO job (no scenario yet)
-  const M = without(clone(REAL), ['minio-init']);
+  const M = beforeRename(without(clone(REAL), ['minio-init']));
   const L = lifecycle();
   M.scenarios = M.scenarios.filter((s) => s.id !== 'export');
   M.project.intro = L.project.intro;
@@ -142,7 +195,7 @@ function pr2b() {   // the export walkthrough
   const M = pr2a();
   M.scenarios.push(clone(REAL.scenarios.find((s) => s.id === 'export')));
   M.project.intro = REAL.project.intro;
-  return M;
+  return beforeRename(M);
 }
 
 // ---- the history
@@ -183,7 +236,7 @@ git(['checkout', '-q', 'main']);
 merge('feature/coco-export', 2, 'COCO export of approved tasks', '2026-10-10T12:00:00+02:00');
 
 write(REAL);
-commit(P.bo, '2026-10-14T13:15:00+01:00', 'Model: minio-init job, arrow labels');
+commit(P.bo, '2026-10-14T13:15:00+01:00', 'Model: minio-init job, arrow labels' + (hasEntity(REAL, 'exports') ? '; the export runs table is exports' : ''));
 git(['tag', '-a', 'v1.0', '-m', 'v1.0: upload, annotate, review, export'], P.alex, '2026-10-15T09:00:00+02:00');
 
 // code moves on, the model does not: the tip of main is now stale

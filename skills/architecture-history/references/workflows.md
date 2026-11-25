@@ -90,13 +90,16 @@ Regenerate incrementally. Never in the user's checkout: no checkout, stash, rese
 1. `H prepare <sha>` creates a detached git worktree **outside** the repository (under the system temp directory,
    `arch-history/<sha>-<repo>`), writes into it a copy of the base model (the model of the commit that last changed it,
    or `--base <ref>`), and writes `<worktree>.plan.json`: the changed files (`git diff --name-only base..ref`), the nodes
-   they map to through their `path` fields, and the edges and scenario steps that touch those nodes. `--archive` exports
+   they map to through their `path` fields, the schemas and entities whose `path` is a changed file (`affectedData`: a
+   migration, a JSON Schema), and the edges and scenario steps that touch those nodes. `--archive` exports
    with `git archive` instead, if even a worktree entry in `.git` is unwanted.
 2. Read the changed files in the worktree. In the model copy, update only what they affect:
    - the mapped nodes: `desc`, `sub`, `tech`, `notes`, `path`, and every `line` in a changed file (lines move);
    - their edges, and the scenario steps that run through them;
    - a new file that maps only to a directory node (a container) may be a new component: add a node if it is one;
-   - a deleted file: remove its node, or move the node's `path`.
+   - a deleted file: remove its node, or move the node's `path`;
+   - the listed schemas and entities (a changed migration or schema file): their fields, references, indexes and `line`s,
+     and the `reads` / `writes` of the steps that use what changed (a renamed column is renamed there too).
    Leave every other node, edge and scenario exactly as it is: the diff should show the code's change, nothing else.
 3. `H adopt <sha>` runs `build-explorer.mjs` and `check-model.mjs --root <worktree>` on the copy (every path must exist
    and every line be inside its file at that commit), keeps it as `communications/architecture-history/models/<sha>.model.js`
@@ -118,8 +121,9 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/architecture-explorer/scripts/build-explorer.
 
 The explorer gets a history bar along the bottom of its views: pick a version, step with `[` and `]`, or play. Compare
 mode draws the later version with added boxes and arrows in green, removed ones brought back from the earlier version
-as red ghosts, and changed ones in amber; the panel lists every change with who and when, and a click on a change goes
-to it. `History` (or `H`) opens the version list: each version's message, authors, pull request, model origin and
+as red ghosts, and changed ones in amber, and its Data view does the same for schemas, tables (entities), their rows
+(fields) and the lines between them; the panel lists every change with who and when, and a click on a change goes
+to it (a table or a field opens the Data view on it). `History` (or `H`) opens the version list: each version's message, authors, pull request, model origin and
 changes, with show, compare, copy-SHA and forge links. The URL hash keeps the state: `#ver=<key>`, `#cmp=<key>` (with
 `ver`), `#hist=open` and `#hx=<key>` (the list, and a card unfolded in it), for example
 `index.html#cmp=a889a40&ver=4d60afd&hist=open&hx=4d60afd`.
@@ -129,7 +133,10 @@ changes, with show, compare, copy-SHA and forge links. The URL hash keeps the st
 `scripts/make-demo-history.mjs <new dir>` replays a made-up evolution of the plugin's example project into a new git
 repository outside any other: fictional authors with `example.invalid` addresses, invented dates, two merged pull
 requests (merge messages only), three tags, a code-only commit that leaves the model stale, and an open pull request
-(`refs/pull/3/head`) that adds a mail server and removes a code element. Build its history with `--demo`: the dataset
+(`refs/pull/3/head`) that adds a mail server and removes a code element. When the example has a data layer, the schema
+migrates with the code: three columns of `images` (thumbnail_key, width, height) arrive with the thumbnail worker, and
+the export runs table, first `export_jobs`, is renamed `exports` before v1.0 (reported as a probable rename). Build its
+history with `--demo`: the dataset
 says `c4h:demo true`, every person is `c4h:fictional true`, the reports and the page say "demonstration data".
 Never present demo provenance as real, and never invent provenance for a real repository.
 

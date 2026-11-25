@@ -2,15 +2,17 @@
 // every tool with the example model, the exports parsed back, the round trip, and a broken model.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { request } from 'node:http';
-import { EXAMPLE, OUT, REPO, OFFLINE, brokenModel, shaclBrokenModel, stdioClient, startHttp, httpClient, textOf } from './helpers.mjs';
+import { EXAMPLE, OUT, REPO, MCP, OFFLINE, brokenModel, shaclBrokenModel, stdioClient, startHttp, httpClient, textOf } from './helpers.mjs';
 import { readTriples } from '../lib/rdf.mjs';
 import { normalizeModel, rdf } from '../lib/template.mjs';
 
-const TOOLS = ['get_method', 'github_tree', 'github_read_file', 'github_search', 'validate_model', 'export_rdf', 'model_from_rdf', 'show_explorer', 'build_explorer_page', 'list_elements', 'get_element', 'query_sparql'];
+const TOOLS = ['get_method', 'github_tree', 'github_read_file', 'github_search', 'validate_model', 'export_rdf', 'model_from_rdf', 'show_explorer', 'build_explorer_page', 'import_schema', 'list_elements', 'get_element', 'query_sparql', 'list_schemas', 'get_entity'];
+const IAT = join(REPO, 'examples/image-annotation-tool');
+const read = (f) => readFileSync(join(IAT, f), 'utf8');
 const TRIPLES = rdf(EXAMPLE, []).tripleCount;
 const NORMAL = JSON.stringify(normalizeModel(EXAMPLE));
 
@@ -33,6 +35,12 @@ for (const transport of ['stdio', 'http']) {
       assert.ok(tools.find((t) => t.name === 'github_read_file').description.includes('untrusted'));
       assert.deepEqual(tools.find((t) => t.name === 'list_elements').inputSchema.required, ['model']);
       assert.ok(show.inputSchema.properties.model.properties.nodes.items.properties.type.enum.includes('container'), 'enums from the template');
+      const mp = show.inputSchema.properties.model.properties;
+      assert.ok(mp.entities.items.properties.kind.enum.includes('table') && mp.relations.items.properties.kind.enum.includes('maps'), 'the data layer, enums from the template');
+      assert.ok(mp.scenarios.items.properties.steps.items.properties.writes && mp.edges.items.properties.reads);
+      assert.ok(show.inputSchema.properties.view.properties.tab.enum.includes('data'));
+      const imp = tools.find((t) => t.name === 'import_schema');
+      assert.ok(imp.inputSchema.properties.sources && imp.inputSchema.properties.format.enum.includes('jsonld-context') && imp.annotations.openWorldHint === false);
     });
 
     test('the widget resource: MCP Apps MIME type, empty CSP, no external requests', async () => {
@@ -46,7 +54,7 @@ for (const transport of ['stdio', 'http']) {
       assert.ok(!/<link\b[^>]*fonts\.(googleapis|gstatic)/.test(w.text), 'no web font links');
       assert.ok(!/<(?:link|script|img)\b[^>]*(?:src|href)=["']?https?:/i.test(w.text), 'no external src/href');
       assert.ok(w.text.includes('globalThis.McpExtApps=') && w.text.includes('id="c4-bridge"') && w.text.includes('id="tools"'));
-      for (const uri of ['c4-explorer://ontology/c4.ttl', 'c4-explorer://ontology/c4-shapes.ttl', 'c4-explorer://reference/data-model.md', 'c4-explorer://method', 'c4-explorer://ontology/summary.md']) {
+      for (const uri of ['c4-explorer://ontology/c4.ttl', 'c4-explorer://ontology/c4-data.ttl', 'c4-explorer://ontology/c4-shapes.ttl', 'c4-explorer://reference/data-model.md', 'c4-explorer://method', 'c4-explorer://ontology/summary.md']) {
         const r = await c.readResource({ uri }); assert.ok(r.contents[0].text.length > 1000, uri);
       }
       const ex = await c.readResource({ uri: 'c4-explorer://examples/image-annotation-tool/model.json' });
@@ -65,9 +73,10 @@ for (const transport of ['stdio', 'http']) {
       const r = await c.callTool({ name: 'get_method', arguments: {} });
       const t = textOf(r);
       assert.ok(t.includes('# Building a C4 architecture explorer in a chat') && t.includes('MODEL schema') && t.includes('c4:Container'), 'method, schema and ontology');
-      assert.ok(t.length > 30000 && t.length < 60000, 'about 40 KB: ' + t.length);
+      assert.ok(t.length > 30000 && t.length < 90000, 'about 70 KB: ' + t.length);
+      assert.ok(t.includes('import_schema') && t.includes('c4d:Entity'), 'the data layer: method and ontology');
       const s = textOf(await c.callTool({ name: 'get_method', arguments: { part: 'ontology' } }));
-      assert.ok(s.startsWith('## Ontology summary') && s.length < 10000);
+      assert.ok(s.startsWith('## Ontology summary') && s.length < 20000, 'ontology summary: ' + s.length);
     });
 
     test('validate_model passes the example (validator, SHACL, layout)', async () => {
@@ -173,6 +182,37 @@ for (const transport of ['stdio', 'http']) {
       assert.match(chk.stdout, /OK\s+0 error\(s\), 0 warning\(s\)/);
     });
 
+    test('import_schema: one file, several files with links, a JSON-LD ontology, drift against a model, errors', async () => {
+      const r = await c.callTool({ name: 'import_schema', arguments: { text: read('db/migrations/001_init.sql'), path: 'db/migrations/001_init.sql', schema: 'pg', in: 'postgres' } });
+      assert.ok(!r.isError, textOf(r));
+      const f = r.structuredContent.fragment;
+      assert.deepEqual(f.schemas.map((s) => [s.id, s.kind, s.in]), [['pg', 'relational', 'postgres']]);
+      assert.deepEqual(f.entities.map((e) => e.id), ['users', 'images', 'tasks', 'annotations', 'reviews', 'exports']);
+      assert.deepEqual(JSON.parse(r.content[1].text), f, 'the JSON text is the fragment');
+      assert.match(textOf(r), /pg · relational \(sql, PostgreSQL\) · in postgres · 6 tables · 40 columns · 7 refs · 3 indexes/);
+      assert.match(textOf(r), /tasks .* ref image_id → images\.id \(cascade\)/);
+      const two = await c.callTool({ name: 'import_schema', arguments: { sources: [{ text: read('schemas/annotation-vocabulary.ttl'), path: 'schemas/annotation-vocabulary.ttl' }, { text: read('schemas/task.context.jsonld'), path: 'schemas/task.context.jsonld' }], in: { ttl: 'iat', context: 'api' } } });
+      assert.ok(!two.isError, textOf(two));
+      assert.equal(two.structuredContent.fragment.relations.filter((x) => x.kind === 'maps').length, 11, 'context terms → ontology properties');
+      const ld = await c.callTool({ name: 'import_schema', arguments: { text: readFileSync(join(MCP, 'test/fixtures/schema-import/vocab.jsonld'), 'utf8'), path: 'vocab.jsonld' } });
+      assert.ok(!ld.isError && ld.structuredContent.report.schemas[0].via === 'rete-graph', textOf(ld));
+      const drift = await c.callTool({ name: 'import_schema', arguments: { text: read('db/migrations/001_init.sql'), path: 'db/migrations/001_init.sql', schema: 'pg', in: 'postgres', model: EXAMPLE } });
+      assert.deepEqual(drift.structuredContent.drift.differences, [], textOf(drift));
+      assert.deepEqual(drift.structuredContent.merged.errors, []);
+      assert.match(textOf(drift), /No drift/);
+      const m = JSON.parse(JSON.stringify(EXAMPLE)); m.entities.find((e) => e.id === 'exports').fields.pop();
+      const d2 = await c.callTool({ name: 'import_schema', arguments: { text: read('db/migrations/001_init.sql'), path: 'db/migrations/001_init.sql', schema: 'pg', model: m } });
+      assert.match(textOf(d2), /Drift against the model \(1\)/);
+      const yaml = await c.callTool({ name: 'import_schema', arguments: { text: 'openapi: 3.0.0\ninfo:\n  title: x\n', path: 'openapi.yaml' } });
+      assert.equal(yaml.isError, true); assert.match(textOf(yaml), /convert it to JSON/);
+      const both = await c.callTool({ name: 'import_schema', arguments: { text: 'CREATE TABLE a (id int);', sources: [{ text: 'x' }] } });
+      assert.equal(both.isError, true);
+      const none = await c.callTool({ name: 'import_schema', arguments: {} });
+      assert.equal(none.isError, true); assert.match(textOf(none), /Give text/);
+      const show = await c.callTool({ name: 'show_explorer', arguments: { model: EXAMPLE, view: { tab: 'data', entity: 'tasks.status' } } });
+      assert.ok(!show.isError); assert.doesNotMatch(textOf(show), /Unknown ids/);
+    });
+
     test('the explorer\'s own agent tools: list_elements, get_element, query_sparql', async () => {
       const l = JSON.parse(textOf(await c.callTool({ name: 'list_elements', arguments: { model: EXAMPLE, level: 2 } })));
       assert.equal(l.count, 7); assert.ok(l.elements.every((e) => e.level === 2));
@@ -184,6 +224,14 @@ for (const transport of ['stdio', 'http']) {
       assert.equal(q.rows[0].n, 7);
       const upd = await c.callTool({ name: 'query_sparql', arguments: { model: EXAMPLE, query: 'DELETE WHERE { ?s ?p ?o }' } });
       assert.equal(upd.isError, true);
+      // the data layer: list_schemas and get_entity (need a model with entities)
+      const ls = JSON.parse(textOf(await c.callTool({ name: 'list_schemas', arguments: { model: EXAMPLE } })));
+      assert.ok(ls.schemas.some((s) => s.id === 'pg' && s.entities.some((e) => e.id === 'tasks')), JSON.stringify(ls).slice(0, 300));
+      const te = JSON.parse(textOf(await c.callTool({ name: 'get_entity', arguments: { model: EXAMPLE, id: 'tasks' } })));
+      assert.ok(te.fields.some((f) => f.name === 'status') && te.usedIn.length > 0);
+      const noData = JSON.parse(JSON.stringify(EXAMPLE)); delete noData.entities; delete noData.schemas; delete noData.relations;
+      for (const e of noData.edges) { delete e.reads; delete e.writes; } for (const s of noData.scenarios) for (const st of s.steps) { delete st.reads; delete st.writes; }
+      assert.equal((await c.callTool({ name: 'list_schemas', arguments: { model: noData } })).isError, true);
     });
 
     test('github tools on the public repository (live)', { skip: OFFLINE && 'C4_MCP_OFFLINE=1' }, async () => {

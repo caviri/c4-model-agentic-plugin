@@ -14,7 +14,9 @@ Files in this skill (`${CLAUDE_PLUGIN_ROOT}/skills/architecture-history/`):
 
 - `scripts/arch-history.mjs`: the command line (Node 18+, no dependencies; git, and gh when installed).
   `timeline`, `diff`, `pr`, `blame`, `status`, `prepare`, `adopt`, `validate`; `help` lists the options.
-- `scripts/history-core.js`: the element-level comparison, shared by the command line and the page.
+- `scripts/history-core.js`: the element-level comparison, shared by the command line and the page: boxes, arrows,
+  scenarios and their steps, variants, settings, and the data layer (schemas, entities with field-level changes,
+  relations, what steps and arrows read and write).
 - `scripts/make-demo-history.mjs`: builds a demonstration repository (fictional authors) for trying the skill.
 - `scripts/check-timeline-options.mjs`: a regression check of `timeline`'s options on that demonstration repository.
 - `references/workflows.md`: choosing source and resolution, the four workflows, regenerating a missing or stale model,
@@ -81,8 +83,8 @@ Take screenshots of the history bar, of the version list and of compare mode wit
 
 ### 6. Report
 
-The versions (count, resolution, range), the changesets (triples added and removed, element changes, how many are
-presentation-only `c4v:` triples), the refs that still need a model, the SHACL result, the output files, and how to
+The versions (count, resolution, range), the changesets (triples added and removed, element changes including schema
+changes such as a column added or a table renamed, how many are presentation-only `c4v:` triples), the refs that still need a model, the SHACL result, the output files, and how to
 open compare mode. Say plainly what is real history, what was regenerated, and what is demonstration data.
 
 ## Rules

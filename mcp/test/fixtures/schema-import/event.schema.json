@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.org/schemas/event.schema.json",
+  "title": "Event",
+  "type": "object",
+  "required": ["id", "kind"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "kind": { "type": "string", "enum": ["created", "deleted"] },
+    "actor": { "$ref": "#/definitions/Actor" },
+    "payload": { "$ref": "payload.schema.json" },
+    "labels": { "type": "object", "additionalProperties": { "type": "string" } }
+  },
+  "definitions": {
+    "Actor": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" } } }
+  }
+}

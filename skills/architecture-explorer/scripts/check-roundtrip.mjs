@@ -2,18 +2,23 @@
 // Round-trip check: the RDF graph of a model holds everything the explorer draws.
 //   1. MODEL → RDF as N-Triples, Turtle and JSON-LD → MODEL' (archRdf.fromTriples) must equal the documented normal form of
 //      MODEL (archRdf.normalizeModel), for each serialisation. The fields the normal form changes are listed (NORMAL lines).
-//   2. Each serialisation parses back to exactly tripleCount() triples.
+//   2. Each serialisation parses back to exactly tripleCount() triples, and (with rete-graph) the Turtle passes the SHACL shapes
+//      of ontology/c4-shapes.ttl: core, data module and view module.
 //   3. A page built from the graph alone (build-explorer.mjs --from-rdf, from the N-Triples) is byte-identical to the page
 //      built from the normal form of MODEL, and check-model.mjs accepts it.
 //   4. With Chrome or Edge (screenshot.mjs): the page built from the original model.js and the page recreated from the graph
-//      look the same, pixel for pixel: the map at level 2, the main container opened, a lifecycle, a sequence diagram.
+//      look the same, pixel for pixel: the map at level 2, the main container opened, a lifecycle, a sequence diagram, and the
+//      Data view when the model has entities. A state whose two screenshots differ is shot once more, both pages: the
+//      page loads its web fonts from the network, and a shot taken while they arrive can lay text out 1px apart.
+//   The template is read once and every page of the run is built from that copy, so edits to it during the run do not count.
 // Usage: node check-roundtrip.mjs [model.js | page.html ...] [--template explorer.html] [--no-shots] [--keep dir]
 //   Without a model: the template's own placeholder model. Turtle and JSON-LD need rete-graph (or n3 / jsonld) to parse,
 //   resolved like model-from-rdf.mjs does; without them those two are reported as skipped.
 // Exit code: 0 = all passed, 1 = a check failed, 2 = usage / unreadable input.
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, existsSync, readdirSync, copyFileSync } from 'node:fs';
 import { dirname, resolve, join, basename } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { inflateSync } from 'node:zlib';
@@ -21,6 +26,7 @@ import vm from 'node:vm';
 import { loadArchRdf, readTriples, modelJs, DEFAULT_TEMPLATE } from './model-from-rdf.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
+const SHAPES = resolve(here, '../../../ontology/c4-shapes.ttl');
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const template = resolve(opt('--template') || DEFAULT_TEMPLATE), keep = opt('--keep'), noShots = args.includes('--no-shots');
@@ -30,8 +36,11 @@ mkdirSync(work, { recursive: true });
 
 let tpl;
 try { tpl = readFileSync(template, 'utf8'); } catch (e) { console.error('Cannot read the template: ' + e.message); process.exit(2); }
+// every page of this run is built from this copy of the template (the original, the normal form, the one from the graph)
+const tplCopy = join(work, 'template.html');
+writeFileSync(tplCopy, tpl);
 const BLOCK = /\/\* BEGIN MODEL \*\/[\s\S]*?\/\* END MODEL \*\//;
-const archRdf = loadArchRdf(template);
+const archRdf = loadArchRdf(tplCopy);
 let failed = 0;
 const fail = (msg) => { failed++; console.log('FAIL     ' + msg); };
 
@@ -122,15 +131,27 @@ for (const input of cases) {
   }
   if (!back) continue;
 
+  // SHACL: the graph meets the ontology's shapes (rete-graph's SHACL Core; skipped without it, or with rdf.vocab overridden)
+  if (!g.ontology) console.log('SKIP     SHACL: rdf.vocab replaces the c4: namespace, so the shapes do not apply');
+  else if (existsSync(SHAPES)) {
+    const rete = await reteGraph();
+    if (!rete) console.log('SKIP     SHACL: needs the rete-graph npm package (or run: pyshacl -s ' + SHAPES + ' -df turtle ' + join(dir, 'architecture.ttl') + ')');
+    else {
+      const r0 = (await rete.open(await rete.build(files.ttl, 'ttl'))).shacl(readFileSync(SHAPES, 'utf8'), { format: 'json' }), r = typeof r0 === 'string' ? JSON.parse(r0) : r0;
+      if (r.conforms) console.log('OK       SHACL: the graph conforms to ' + basename(SHAPES) + ' (rete-graph)');
+      else fail('SHACL: ' + r.results.length + ' violation(s) of ' + basename(SHAPES) + ': ' + r.results.slice(0, 3).map((x) => [x.focusNode, x.resultPath, [].concat(x.resultMessage).join(' ')].join(' ')).join(' | '));
+    }
+  }
+
   // 3: the page recreated from the graph alone. Relative images (img/…) live next to the model: they go next to the graph
   // and the pages here, as they would next to a graph handed over with its folder (build-explorer.mjs copies them on)
-  const owners = [].concat(M.nodes || [], M.edges || [], ...(M.scenarios || []).map((s) => [s].concat(s.steps || [])));
+  const owners = [].concat(M.nodes || [], M.edges || [], ...(M.scenarios || []).map((s) => [s].concat(s.steps || [])), M.schemas || [], M.entities || []);
   const rel = [...new Set(owners.flatMap((o) => (o && Array.isArray(o.images) ? o.images : []).map((im) => im && im.src)).filter((s) => typeof s === 'string' && s && !/^[a-z][a-z0-9+.-]*:/i.test(s)))];
   for (const s of rel) { const from = resolve(dirname(resolve(input)), s); if (existsSync(from)) { mkdirSync(dirname(join(dir, s)), { recursive: true }); copyFileSync(from, join(dir, s)); } }
   if (rel.length) console.log('IMAGES   ' + rel.length + ' relative image file(s) next to the graph and the pages');
   const pageNorm = join(dir, 'normal.html'), pageBack = join(dir, 'from-rdf', 'index.html'), pageOrig = join(dir, 'original.html');
   writeFileSync(pageNorm, page(modelJs(norm))); writeFileSync(pageOrig, page(code));
-  const b = spawnSync(process.execPath, [join(here, 'build-explorer.mjs'), join(dir, 'architecture.nt'), pageBack, '--template', template, '--no-rdf'], { encoding: 'utf8' });
+  const b = spawnSync(process.execPath, [join(here, 'build-explorer.mjs'), join(dir, 'architecture.nt'), pageBack, '--template', tplCopy, '--no-rdf'], { encoding: 'utf8' });
   if (!existsSync(pageBack)) { fail('build-explorer.mjs --from-rdf wrote no page: ' + (b.stderr || b.stdout).trim().split('\n').pop()); continue; }
   if (b.status !== 0) fail('the page recreated from the graph does not pass check-model.mjs: ' + b.stdout.split('\n').filter((l) => /^ERROR/.test(l)).slice(0, 3).join(' | '));
   if (readFileSync(pageBack).equals(readFileSync(pageNorm))) console.log('OK       page from the graph alone is byte-identical to the page built from the normal form');
@@ -145,7 +166,8 @@ for (const input of cases) {
   const pic = (M.nodes.find((x) => Array.isArray(x.images) && x.images.length) || {}).id;
   const states = ['level=2'].concat(box ? ['open=' + encodeURIComponent(box) + '&zoom=' + encodeURIComponent(box)] : [], owner ? ['open=' + encodeURIComponent(owner) + '&zoom=' + encodeURIComponent(owner)] : [],
     sc ? ['view=dynamic&scenario=' + encodeURIComponent(sc.id) + '&style=seq'] : [], pic ? ['sel=' + encodeURIComponent(pic)] : [],
-    (M.scenarios || []).length > 1 ? ['level=2&flows=' + M.scenarios.slice(0, 2).map((s) => encodeURIComponent(s.id)).join(',')] : []);
+    (M.scenarios || []).length > 1 ? ['level=2&flows=' + M.scenarios.slice(0, 2).map((s) => encodeURIComponent(s.id)).join(',')] : [],
+    (M.entities || []).length ? ['view=data'] : []);
   const shots = {};
   for (const [k, file] of [['original', pageOrig], ['from-rdf', pageBack]]) {
     const out = join(dir, 'shots-' + k);
@@ -156,11 +178,29 @@ for (const input of cases) {
   }
   if (shots.none) continue;
   readdirSync(shots.original).filter((f) => f.endsWith('.png')).sort().forEach((f) => {
-    const other = join(shots['from-rdf'], f), how = existsSync(other) && samePicture(join(shots.original, f), other);
+    const other = join(shots['from-rdf'], f);
+    let how = existsSync(other) && samePicture(join(shots.original, f), other);
+    if (!how) {   // once more, both pages, for that state alone (web fonts arriving during a shot move text by a pixel)
+      const state = states[+f.slice(0, 2) - 1], again = {};
+      for (const [k, file] of [['original', pageOrig], ['from-rdf', pageBack]]) {
+        again[k] = join(dir, 'shots-' + k + '-again');
+        spawnSync(process.execPath, [join(here, 'screenshot.mjs'), file, again[k], state], { encoding: 'utf8', timeout: 300000 });
+      }
+      const a = join(again.original, '01' + f.slice(2)), b = join(again['from-rdf'], '01' + f.slice(2));
+      how = existsSync(a) && existsSync(b) && samePicture(a, b);
+      if (how) how += ' (on a second shot of both pages: the first two differed)';
+    }
     if (how) console.log('OK       screenshot ' + f.replace(/^\d+-/, '').replace(/\.png$/, '') + ': ' + how);
-    else fail('screenshot ' + f + ' differs between the original page and the page recreated from the graph');
+    else fail('screenshot ' + f + ' differs between the original page and the page recreated from the graph (twice)');
   });
 }
 console.log((failed ? 'FAILED   ' + failed + ' check(s)' : 'OK       round trip complete') + '  (files in ' + work + ')');
+// rete-graph for SHACL, resolved like model-from-rdf.mjs resolves it (working directory, this script)
+async function reteGraph() {
+  for (const from of [process.cwd(), here]) {
+    try { const m = await import(pathToFileURL(createRequire(join(from, 'noop.js')).resolve('rete-graph')).href); return m.open ? m : m.default; } catch (e) { /* next */ }
+  }
+  return null;
+}
 if (!keep && !failed) { try { rmSync(work, { recursive: true, force: true }); } catch (e) { /* locked on Windows */ } }
 process.exit(failed ? 1 : 0);

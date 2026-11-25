@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/schemas/payload.schema.json",
+  "title": "Payload",
+  "type": "object",
+  "properties": {
+    "event_id": { "type": "string" },
+    "items": { "type": "array", "items": { "type": "object", "properties": { "n": { "type": "integer" } } } }
+  }
+}

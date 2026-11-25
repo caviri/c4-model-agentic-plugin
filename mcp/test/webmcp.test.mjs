@@ -14,7 +14,8 @@ const chrome = findChrome();
 const skip = !chrome && 'no Chrome or Edge found (set CHROME_PATH)';
 const noFonts = (h) => h.replace(/<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '');
 const withoutTools = (h) => h.replace(/<script id="tools">[\s\S]*?<\/script>\s*/, '');
-const READ_AND_VIEW = ['focus_element', 'get_element', 'get_model', 'get_rdf', 'get_view', 'list_elements', 'open_level', 'select_elements', 'set_theme', 'show_flows', 'show_scenario'];
+// the example has a data layer, so the data tools (get_entity, list_schemas, show_data) are there too
+const READ_AND_VIEW = ['focus_element', 'get_element', 'get_entity', 'get_model', 'get_rdf', 'get_view', 'list_elements', 'list_schemas', 'open_level', 'select_elements', 'set_theme', 'show_data', 'show_flows', 'show_scenario'];
 let withFlag, without, files = {};
 
 before(async () => {

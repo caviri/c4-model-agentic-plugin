@@ -7,8 +7,18 @@ export const LIMITS = {
   modelChars: 1_500_000,        // JSON size of a model accepted by any tool
   inlineModelChars: 100_000,    // show_explorer puts the model in structuredContent up to this size (Claude passes ~150 K inline)
   rdfTextChars: 4_000_000,      // model_from_rdf input
+  schemaTextChars: 3_000_000,   // import_schema input, all sources together
   nodes: 1500, edges: 4000, scenarios: 60, steps: 300,
+  schemas: 60, entities: 2000, relations: 4000, fields: 500, sources: 40,
 };
+// the data layer's names when the template's validator does not spell them out (it has the last word)
+const DATA_DEFAULTS = {
+  schemaKinds: ['relational', 'document', 'json-schema', 'ontology', 'object-store', 'queue', 'api', 'other'],
+  entityKinds: ['table', 'view', 'class', 'object', 'enum', 'collection', 'document', 'bucket', 'message', 'type'],
+  relationKinds: ['ref', 'contains', 'extends', 'maps', 'assoc'], cards: ['1', '0..1', '0..*', '1..*', '*'],
+  onDelete: ['cascade', 'set null', 'restrict', 'no action', 'set default'],
+};
+export const IMPORT_FORMATS = ['auto', 'sql', 'json-schema', 'openapi', 'turtle', 'ntriples', 'jsonld', 'jsonld-context'];
 
 const str = (description, max = 2000, extra = {}) => ({ type: 'string', maxLength: max, description, ...extra });
 const strList = (description, maxItems = 200, max = 500) => ({ type: 'array', maxItems, items: { type: 'string', maxLength: max }, description });
@@ -23,9 +33,83 @@ const images = { type: 'array', maxItems: 20, description: 'Optional pictures: s
     kind: { type: 'string', enum: ['screenshot', 'diagram', 'photo', 'illustration'] },
     illustrative: { type: 'boolean', description: 'true for a mock-up or wireframe, not a capture of the real thing; the page labels it.' } } } };
 const rdfHook = { type: 'object', description: 'Extension terms for the RDF graph: { "prefix:name": value } in a namespace declared in rdf.prefixes (never c4: or c4v:). Values: literal, { "@id": "prefix:x" }, { "@value", "@type" | "@language" }, or a list.', additionalProperties: true };
+const bool = (description) => ({ type: 'boolean', description });
+const dataRefs = (what) => strList(what + ': "<entity id>" (whole rows / objects) or "<entity id>.<field name>" (split at the first ".").', 100, 400);
+
+// the data layer: schemas[] that live in a node, entities[] with fields, relations[] (references/data-model.md)
+function dataSchemas(E) {
+  const D = { ...DATA_DEFAULTS, ...Object.fromEntries(Object.entries(E).filter(([k]) => k in DATA_DEFAULTS)) };
+  const source = {
+    path: str('Repository-relative file of its definition (the CREATE TABLE file, the .ttl, the .schema.json).', 1000),
+    line: { type: 'integer', minimum: 1, description: 'Line in path (the CREATE TABLE line, the class declaration).' },
+    url: str('Explicit http(s) link instead of path.', 2000),
+  };
+  const field = {
+    type: 'object', required: ['name'], additionalProperties: true,
+    properties: {
+      name: str('Column, property or key segment as written; unique in its entity; may contain "." (a JSON path) but not start with it.', 300, { minLength: 1 }),
+      type: str('As written: INTEGER, TIMESTAMPTZ, string, number[], xsd:dateTime, iat:Label (a row shows about 37 characters of name + type).', 300),
+      pk: bool('Part of the primary key / the identifier of the entity (a table PK, @id, an object key). Implies required.'),
+      required: bool('NOT NULL, in JSON Schema required, sh:minCount 1.'), unique: bool('UNIQUE.'),
+      many: bool('Holds a list: a JSON array, sh:maxCount > 1, a to-many property.'),
+      default: { type: ['string', 'number', 'boolean'], description: 'Default as written in the source: now(), \'pending\'.' },
+      values: strList('Allowed values: CHECK … IN, a JSON enum, sh:in.', 300, 300),
+      ref: str('"<entity id>" or "<entity id>.<field name>": this field holds that entity\'s identifier (or that field\'s value); drawn as a line between the rows.', 400),
+      refLabel: str('Label on that line (22 characters fit).', 100),
+      soft: bool('The store does not enforce the reference (an object key into another store, an id copied into a file, a job argument): dashed. A ref across schemas is soft unless soft: false.'),
+      onDelete: enumOr(D.onDelete, 'The foreign key\'s ON DELETE action.'),
+      states: str('Node id of the box that owns the state nodes this field\'s values are (tasks.status → the lifecycle box).', 120),
+      iri: str('The property IRI (ontology property, JSON-LD term).', 1000),
+      desc: str('What it holds, in a sentence.', 2000),
+      line: { type: 'integer', minimum: 1, description: 'Its line in the entity\'s path.' },
+    },
+  };
+  const schema = {
+    type: 'object', required: ['id', 'name', 'kind'], additionalProperties: true,
+    properties: {
+      id: str('Unique among schemas, no ".".', 120, { minLength: 1 }), name: str('"PostgreSQL schema", "COCO export file", "Annotation vocabulary".', 200, { minLength: 1 }),
+      kind: enumOr(D.schemaKinds, 'Decides the colour and the wording (table, class, object).'),
+      in: str('Node id of where it lives: a store (postgres, minio, redis), or a container / component for an API payload or an in-process format.', 120),
+      desc: str('One to three sentences.', 2000),
+      format: str('What the source is written in: sql, json-schema, openapi, owl, rdfs, shacl, jsonld-context, prisma, graphql, protobuf, avro, orm, other.', 60),
+      ...source, tech: strOrList('Technology chips ("PostgreSQL 16").'), namespace: str('Ontologies / JSON-LD: the namespace IRI of its terms.', 1000),
+      color: enumOr(E.tones, 'A tone instead of the kind\'s colour.'), notes: strList('Bullet points.', 50, 2000), images, rdf: rdfHook,
+    },
+  };
+  const entity = {
+    type: 'object', required: ['id', 'schema', 'name'], additionalProperties: true,
+    properties: {
+      id: str('Unique among entities (its own namespace: it may equal a node id), no ".". The real name when unique (tasks), else prefixed (coco-image).', 120, { minLength: 1 }),
+      schema: str('A schema id.', 120, { minLength: 1 }),
+      name: str('The real name as written: tasks, iat:Annotation, CocoImage, images/<batch>/<uuid>-<name>.', 300, { minLength: 1 }),
+      kind: enumOr(D.entityKinds, 'Default from the schema kind: relational → table, ontology → class, json-schema / api / document → object, object-store → bucket, queue → message, other → type.'),
+      desc: str('1–3 sentences.', 4000),
+      fields: { type: 'array', maxItems: LIMITS.fields, items: field, description: 'In order, one per column / property / key segment.' },
+      values: strList('kind enum: the allowed values, in order.', 300, 300),
+      indexes: { type: 'array', maxItems: 100, items: { type: 'object', required: ['fields'], additionalProperties: true, properties: { name: str('Index name.', 200), fields: strList('Field names of this entity.', 50, 300), unique: bool('A unique index.') } } },
+      code: strOrList('Node id(s) of the code elements that define or map it (ORM class, Pydantic model, the job that writes the file).'),
+      iri: str('The term it is (an ontology class, a JSON-LD type) or a JSON Schema $id.', 1000),
+      ...source,
+      at: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' }, description: '[column, row] in its schema\'s cluster; every entity of the schema or none.' },
+      dashed: bool('Optional or planned.'), notes: strList('Bullet points.', 50, 2000), images, rdf: rdfHook,
+    },
+  };
+  const relation = {
+    type: 'object', required: ['from', 'to'], additionalProperties: true,
+    properties: {
+      from: str('"<entity id>" or "<entity id>.<field name>".', 400, { minLength: 1 }), to: str('"<entity id>" or "<entity id>.<field name>".', 400, { minLength: 1 }),
+      kind: enumOr(D.relationKinds, 'ref (default: a reference declared here, e.g. composite or many-to-many) · contains (nesting) · extends (subclass, allOf) · maps (the same thing in another schema: a table and its ontology class; dotted) · assoc (a named association).'),
+      label: str('Verb or property name (22 characters fit).', 200), desc: str('A sentence.', 2000),
+      card: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'string', enum: D.cards }, description: '[from side, to side] multiplicities.' },
+      soft: bool('Not enforced by the store (default across schemas).'), rdf: rdfHook,
+    },
+  };
+  return { schema, entity, relation };
+}
 
 export function modelSchema() {
   const E = template().enums;
+  const DL = dataSchemas(E);
   const node = {
     type: 'object', required: ['id', 'type', 'name'], additionalProperties: true,
     properties: {
@@ -59,6 +143,7 @@ export function modelSchema() {
       kind: enumOr(E.edgeKinds, 'ink (default), accent (entry points), or a tone.'),
       dashed: { type: 'boolean', description: 'Asynchronous, optional or indirect.' },
       variants: strList('Variant ids in which the relationship exists.', 20, 120),
+      reads: dataRefs('Data read along it in general'), writes: dataRefs('Data written (insert, update, delete) along it in general'),
       images, rdf: rdfHook,
     },
   };
@@ -69,6 +154,7 @@ export function modelSchema() {
       label: str('What happens: "validate basket", "201 · order id".', 200, { minLength: 1 }),
       reply: { type: 'boolean', description: 'A response message (written callee → caller).' },
       variants: strList('Variant ids in which this step happens.', 20, 120),
+      reads: dataRefs('Data this step reads'), writes: dataRefs('Data this step writes (insert, update, delete)'),
       images: { ...images, description: 'What the user sees at this step (a screenshot, or a wireframe marked illustrative). ' + images.description },
     },
   };
@@ -98,6 +184,9 @@ export function modelSchema() {
       nodes: { type: 'array', minItems: 1, maxItems: LIMITS.nodes, items: node, description: 'Every box at every level; hierarchy through parent.' },
       edges: { type: 'array', maxItems: LIMITS.edges, items: edge, description: 'Relationships, each declared once between the most specific elements known.' },
       scenarios: { type: 'array', maxItems: LIMITS.scenarios, items: scenario, description: 'Dynamic diagrams / use cases: 2–4 key flows.' },
+      schemas: { type: 'array', maxItems: LIMITS.schemas, items: DL.schema, description: 'Optional data layer: each data model (SQL schema, JSON Schema, ontology, JSON-LD context, bucket layout, queue messages) and the node it lives in. import_schema writes schemas, entities and relations from the source files.' },
+      entities: { type: 'array', maxItems: LIMITS.entities, items: DL.entity, description: 'Tables, views, classes, objects, enums, buckets, messages, with their fields. With entities the explorer has a Data tab.' },
+      relations: { type: 'array', maxItems: LIMITS.relations, items: DL.relation, description: 'Links between entities that are not a field\'s ref: contains, extends, maps, assoc.' },
       variants: { type: 'object', additionalProperties: true, description: 'Optional filter dimension (editions, runtime modes). Omit when there is none.', properties: {
         label: str('Name of the dimension.', 100),
         items: { type: 'array', maxItems: 10, items: { type: 'object', required: ['id'], additionalProperties: true, properties: { id: str('Variant id.', 120), name: str('Display name.', 100), short: str('Shorter name.', 40), tone: enumOr(E.tones, 'Colour tone.') } } } } },
@@ -171,12 +260,36 @@ export function toolSchemas() {
         level: { type: 'integer', minimum: 1, maximum: 4, description: 'Open the map to this level.' },
         open: strList('Node ids to open (their ancestors open too).', 50, 120),
         select: str('Node id to select (its details panel opens).', 120),
-        tab: { type: 'string', enum: ['map', 'pins', 'dynamic'], description: 'map, Pinned board, or Dynamic diagrams.' },
+        tab: { type: 'string', enum: ['map', 'pins', 'dynamic', 'data'], description: 'map, Pinned board, Dynamic diagrams, or Data (the schemas, entities and fields; only with entities).' },
+        entity: str('Data view: an entity id, or "<entity id>.<field name>", to select (opens the Data tab).', 400),
         scenario: str('Scenario id to show in the Dynamic tab.', 120),
         style: { type: 'string', enum: ['collab', 'seq', 'list'], description: 'Dynamic diagram style: collaboration, sequence, step list.' },
         theme: enumOr(E.themes, 'Colour theme for this view.'),
         flows: strList('Scenario ids to paint on the map, each in its colour (the flows overlay).', 20, 120) } },
       history } },
     build_explorer_page: { type: 'object', additionalProperties: false, required: ['model'], properties: { model, history } },
+    import_schema: importSchemaArgs(model),
   };
+}
+
+// import_schema: schema sources (as text, e.g. read with github_read_file) → schemas, entities, relations
+function importSchemaArgs(model) {
+  const format = { type: 'string', enum: IMPORT_FORMATS, default: 'auto', description: 'sql (PostgreSQL, MySQL, SQLite DDL) · json-schema · openapi (OpenAPI 3 / Swagger 2 as JSON) · turtle / ntriples / jsonld (OWL, RDFS, SHACL, SKOS) · jsonld-context (a file with only "@context") · auto: from path and content.' };
+  const path = str('Repository-relative path of the file, as read ("db/migrations/001_init.sql"): fills path and line in the result and helps tell the format. Without it the result has no path or line.', 1000);
+  const perSchema = (description) => ({ anyOf: [{ type: 'string', maxLength: 300 }, { type: 'object', additionalProperties: { type: 'string', maxLength: 300 } }],
+    description: description + ' A string for all schemas, or { "<kind | format | file name | schema id>": value } when the call makes several (e.g. { "sql": "postgres", "ttl": "api" }).' });
+  return { type: 'object', additionalProperties: false, properties: {
+    text: str('One schema file: SQL DDL (CREATE TABLE / TYPE / INDEX / VIEW, ALTER TABLE), a JSON Schema, an OpenAPI document in JSON, an OWL / RDFS / SHACL ontology in Turtle, N-Triples or JSON-LD, or a JSON-LD context. YAML is not read here: convert it to JSON first. Use sources for several files.', LIMITS.schemaTextChars, { minLength: 1 }),
+    format, path,
+    sources: { type: 'array', minItems: 1, maxItems: LIMITS.sources, description: 'Several files in one call, instead of text: SQL migrations in order (applied one after another), an ontology with its SHACL shapes, a JSON-LD context with the ontology whose terms it uses, JSON Schemas that $ref each other. Links between the files are found (maps relations, refs).',
+      items: { type: 'object', required: ['text'], additionalProperties: false, properties: { text: str('The file\'s text.', LIMITS.schemaTextChars, { minLength: 1 }), format, path } } },
+    schema: perSchema('Schema id (default: db for SQL, the ontology\'s prefix, the API title, the file name).'),
+    name: perSchema('Schema name (default: "PostgreSQL schema", the ontology or API title).'),
+    in: perSchema('Node id of the model where the schema lives: the store (postgres), or the container / component for an API payload or an in-process format.'),
+    desc: perSchema('Schema description (default: the file\'s leading comment, or the ontology / API description).'),
+    id_prefix: perSchema('Prefix for the entity ids of a schema (ids that clash across schemas get "<schema>-" anyway).'),
+    match_names: { type: 'boolean', default: false, description: 'Also link tables and JSON objects to ontology classes (and columns to properties) whose names match (users ↔ iat:User, task_id ↔ iat:task). Off: only links by IRI and "maps: <term>" markers in SQL comments.' },
+    guess_refs: { type: 'boolean', default: true, description: 'Inside a JSON Schema / OpenAPI, image_id holds the id of the object named Image (a soft ref).' },
+    model: { ...model, description: 'Optional: the current MODEL. The answer then also lists the drift between the source and the entities the model has for that schema, and validates the model with the imported data layer merged in.' },
+  } };
 }

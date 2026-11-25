@@ -1,0 +1,32 @@
+@prefix shop: <https://example.org/shop#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://example.org/shop> a owl:Ontology ;
+    dcterms:title "Shop vocabulary"@en ;
+    dcterms:description "Customers and what they order. Second sentence."@en ;
+    vann:preferredNamespacePrefix "shop" ;
+    vann:preferredNamespaceUri "https://example.org/shop#" .
+
+shop:Party a owl:Class ; rdfs:label "Party"@en .
+
+shop:Customer
+    a owl:Class ;
+    rdfs:subClassOf shop:Party ,
+        [ a owl:Restriction ; owl:onProperty shop:places ; owl:minCardinality 1 ] ;
+    owl:hasKey ( shop:email ) ;
+    rdfs:comment "Someone who buys."@en .
+
+shop:Order a owl:Class ;
+    rdfs:comment "An order."@en .
+
+shop:Status a owl:Class ; owl:oneOf ( shop:placed shop:paid ) .
+
+shop:email a owl:DatatypeProperty ; rdfs:domain shop:Customer ; rdfs:range xsd:string ; rdfs:comment "Login."@en .
+shop:name a owl:DatatypeProperty ; rdfs:domain [ owl:unionOf ( shop:Customer shop:Party ) ] ; rdfs:range xsd:string .
+shop:places a owl:ObjectProperty ; rdfs:domain shop:Customer ; rdfs:range shop:Order .
+shop:status a owl:ObjectProperty ; rdfs:domain shop:Order ; rdfs:range shop:Status .
+shop:total a owl:DatatypeProperty .

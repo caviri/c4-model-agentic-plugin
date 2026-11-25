@@ -3,8 +3,11 @@
 `arch-history.mjs timeline` writes one dataset per history. The terms are the plugin's history module,
 `ontology/c4-history.ttl` (prefix `c4h:`, namespace
 `https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-history#`), built on PROV-O. The architecture inside each
-version is in the core and view terms (`c4:`, `c4v:`), produced by the explorer template's own mapping (`window.archRdf`),
-so a version graph is exactly what `build-explorer.mjs` exports for that model, apart from the two renamings below.
+version is in the core, data and view terms (`c4:`, `c4d:`, `c4v:`), produced by the explorer template's own mapping
+(`window.archRdf`), so a version graph is exactly what `build-explorer.mjs` exports for that model, apart from the two
+renamings below. Schemas, entities, fields and relations are versioned like boxes and arrows: their triples are in the
+version graphs, every one added or removed has its reifier, and each changed schema, entity, field or relation has its
+element change.
 
 | File | What |
 |---|---|
@@ -76,7 +79,8 @@ The reified triple is **not asserted** in the changeset graph (`r rdf:reifies <<
 | Per triple: added or removed | the reifier's type, `c4h:Addition` or `c4h:Removal` |
 | Per triple: caused by | `prov:wasGeneratedBy` the exact commit (inside a merged branch, a release, a squash), `c4h:changedIn` the version of this history, `prov:wasAttributedTo`, `prov:generatedAtTime` |
 | Two diverged branches | `c4h:mergeBase` on the changeset; `c4h:fromSide true` on a reifier whose commit is on the earlier ref's side (the change is the reverse of what it did) |
-| Per element | `c4h:ElementAddition` / `ElementRemoval` / `ElementModification`, `c4h:element`, `c4h:elementKind` (`box`, `state`, `arrow`, `transition`, `scenario`, `variant`, `setting`), `c4h:elementKey`, `c4h:changedField` (model field names), `c4h:changedProperty` (RDF properties), `c4h:possibleRenameOf` |
+| Per element | `c4h:ElementAddition` / `ElementRemoval` / `ElementModification`, `c4h:element`, `c4h:elementKind` (`box`, `state`, `arrow`, `transition`, `scenario`, `variant`, `schema`, `entity`, `field`, `relation`, `setting`), `c4h:elementKey`, `c4h:changedField` (model field names; for a field, its changed properties such as `type`, `required`, `ref`), `c4h:changedProperty` (RDF properties), `c4h:possibleRenameOf` (a box, or an entity of the same schema with the same field names) |
+| Per data element | an entity whose fields changed is a modification with `c4h:changedField "fields"`, and each field added, removed or changed has its own element change (`c4h:elementKind "field"`, key `<entity>.<field>`); a step's or an arrow's `reads` and `writes` are fields of the step (in its scenario's change) or of the arrow |
 | Blame | `c4h:Blame` (`c4h:blameOf` the version) holding `c4h:TripleOrigin` reifiers with `c4h:introducedIn`, `prov:wasGeneratedBy`, `prov:wasAttributedTo` |
 
 ## Stable IRIs
@@ -91,13 +95,16 @@ Every resource is under one IRI base: the base of the newest model (`MODEL.rdf.b
 | Commit, PR, release | `<base>commit:<sha>`, `<base>pr:<n>`, `<base>release:<tag>` |
 | Agent | `<base>agent:<slug of the name>` |
 | Changeset | `<base>changeset:<version A>..<version B>` (also its graph name) |
-| Reifier, element change, origin | `<base>change:<hash>`, `<base>delta:<hash>:<element>`, `<base>origin:<hash>` |
+| Reifier, element change, origin | `<base>change:<hash>`, `<base>delta:<hash>:<element>`, `<base>origin:<hash>` (the element: a node id, `rel:…`, `scenario:<id>`, `dataschema:<id>`, `entity:<id>`, `field:<entity>.<field>`, `relation:…`, `model:<setting>`) |
+| Schema, entity, field, index | as archRdf writes them: `<base>dataschema:<id>`, `<base>entity:<id>`, `<base>field:<entity>.<field>`, `<base>index:<entity>:<k>` (stable by id and name, see the RDF graph reference) |
 
 Two renamings make graphs of different versions comparable triple by triple; everything else is archRdf's output:
 
-- **Relationships and steps are keyed by their ends**, not their position: `rel:<from>:<to>` (`:2`, `:3` for further edges
-  between the same pair, in declaration order), `step:<scenario>:<from>:<to>[:k]`. Inserting an edge at the top of
-  `model.js` no longer renumbers every other edge.
+- **Relationships, steps and data relations are keyed by their ends**, not their position: `rel:<from>:<to>` (`:2`, `:3`
+  for further edges between the same pair, in declaration order), `step:<scenario>:<from>:<to>[:k]`, and
+  `relation:<kind>:<from>:<to>[:k]` for a `relations[]` entry (an end is `<entity>` or `<entity>.<field>`, the kind is
+  `ref` when the model gives none). Inserting an edge or a relation at the top of `model.js` no longer renumbers every
+  other one.
 - **List cells get IRIs** instead of blank nodes: `list:<owner>:<property>:<i>`, so an unchanged list is the same triples
   in both versions.
 
@@ -105,7 +112,9 @@ Two renamings make graphs of different versions comparable triple by triple; eve
 The skill's verification checks this for every version.
 
 Moving a node within `model.js` is not an element change, but it does shift `c4v:order` on every node after it, and a step
-inserted into a scenario shifts `schema:position` on the steps after it. Those triples are real changes of the view module
+inserted into a scenario shifts `schema:position` on the steps after it. The fields of an entity are different: their
+order is part of the entity's definition, so a column inserted in the middle shifts the `schema:position` of the
+columns after it, and a field moved is reported (`reordered`) in the entity's change. Those triples are real changes of the view module
 and appear in the changeset; reports count them ("presentation only, c4v:"). Leave them out of a query with the filter
 in the third query below.
 
@@ -184,6 +193,33 @@ WHERE {
   FILTER (?change IN (c4h:ElementAddition, c4h:ElementRemoval, c4h:ElementModification))
 }
 GROUP BY ?version ?kind ?key ?change ORDER BY ?version ?kind ?key
+```
+
+### Schema changes: schemas, tables, columns and relations, by whom
+
+```sparql
+SELECT ?version ?kind ?change ?key ?renameOf (SAMPLE(?name) AS ?who) WHERE {
+  GRAPH ?cs { ?d c4h:elementKind ?kind ; c4h:elementKey ?key ; a ?change ; c4h:changedIn ?version ; prov:wasAttributedTo ?a
+              OPTIONAL { ?d c4h:possibleRenameOf ?renameOf } }
+  ?a foaf:name ?name .
+  FILTER (?kind IN ("schema", "entity", "field", "relation"))
+  FILTER (?change IN (c4h:ElementAddition, c4h:ElementRemoval, c4h:ElementModification))
+}
+GROUP BY ?version ?kind ?change ?key ?renameOf ORDER BY ?version ?kind ?key
+```
+
+On the demonstration history built from a model with a data layer this lists, for example, the three columns of
+`images` added with the thumbnail worker, and `exports` added with `?renameOf` `export-jobs` (the table renamed).
+
+### Who added a column
+
+```sparql
+PREFIX c4d:  <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#>
+SELECT ?who ?when ?commit WHERE {
+  GRAPH ?cs { ?r rdf:reifies <<( <urn:architecture:image-annotation-tool:field:images.thumbnail_key> rdf:type c4d:Field )>> ;
+                 a c4h:Addition ; prov:wasAttributedTo ?a ; prov:generatedAtTime ?when ; prov:wasGeneratedBy ?commit }
+  ?a foaf:name ?who .
+}
 ```
 
 ### Everything one person changed

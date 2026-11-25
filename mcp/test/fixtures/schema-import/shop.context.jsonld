@@ -1,0 +1,17 @@
+{
+  "@context": {
+    "@vocab": "https://example.org/shop#",
+    "shop": "https://example.org/shop#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "id": "@id",
+    "type": "@type",
+    "Customer": "shop:Customer",
+    "email": { "@id": "shop:email", "@type": "xsd:string" },
+    "orders": { "@id": "shop:places", "@type": "@id", "@container": "@set" },
+    "status": { "@id": "shop:status", "@type": "@vocab" },
+    "placed": "shop:placed",
+    "paid": "shop:paid",
+    "nickname": "shop:nickname",
+    "ignored": null
+  }
+}

@@ -61,25 +61,33 @@ validator in the template.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `get_method` | `part`: `all` · `method` · `schema` · `ontology` | Text: the chat method (`lib/method.md`), `data-model.md`, an ontology summary generated from `c4.ttl` + `c4-view.ttl` (~40 KB in all). |
+| `get_method` | `part`: `all` · `method` · `schema` · `ontology` | Text: the chat method (`lib/method.md`), `data-model.md`, an ontology summary generated from `c4.ttl` + `c4-data.ttl` + `c4-view.ttl` (~70 KB in all). |
 | `github_tree` | `repo`, `ref?`, `path?`, `depth?` (1–20, 3), `max_entries?` (≤2000), `include_noise?` | Paths with sizes. |
 | `github_read_file` | `repo`, `path`, `ref?`, `start_line?`, `end_line?` | Numbered lines (≤1000 lines, ≤100 K characters per call), marked as untrusted. |
 | `github_search` | `repo`, `query`, `regex?`, `case_sensitive?`, `path?`, `glob?`, `max_results?` (≤200), `max_files?` (≤200) | Matching paths, then `path:line: text`, marked as untrusted. |
 | `validate_model` | `model`, `repo?`, `ref?`, `root?`, `shacl?`, `layout?` | `VALID`/`INVALID`, errors and warnings; `structuredContent`: counts, SHACL results, layout, paths. |
 | `export_rdf` | `model`, `format`: `ttl` · `jsonld` · `nt` · `rete` | Text for the text formats; `rete` as an embedded resource (`blob`, base64). |
 | `model_from_rdf` | `text`, `format`: `nt` · `ttl` · `jsonld` · `rete` (base64) | The MODEL as JSON text and in `structuredContent.model`. |
-| `show_explorer` | `model`, `view?` (`level`, `open`, `select`, `tab`, `scenario`, `style`, `theme`, `flows`), `history?` | A text summary; `structuredContent` with the model (≤100 K characters); `_meta.ui.resourceUri` on the tool. |
+| `show_explorer` | `model`, `view?` (`level`, `open`, `select`, `tab` incl. `data`, `entity`, `scenario`, `style`, `theme`, `flows`), `history?` | A text summary; `structuredContent` with the model (≤100 K characters); `_meta.ui.resourceUri` on the tool. |
 | `build_explorer_page` | `model`, `history?` | The standalone page as an embedded `text/html` resource. |
+| `import_schema` | `text` + `format?` + `path?`, or `sources: [{ text, format?, path? }]` (≤40); `schema?`, `name?`, `in?`, `desc?`, `id_prefix?` (a string, or `{ "<kind \| format \| file \| id>": value }` per schema); `match_names?`, `guess_refs?`; `model?` | The data layer (`schemas`, `entities`, `relations`) as JSON text and in `structuredContent.fragment`, a summary per schema and entity, warnings; with `model`, the drift against its entities and the validator's verdict on the merged model. |
 | `list_elements` | `model`, `level?`, `type?`, `parent?`, `limit?` | JSON: id, type, level, name, parent. |
 | `get_element` | `model`, `id` | JSON: details, parent, children, uses / used by (including what is inside it), source, scenarios. |
 | `query_sparql` | `model`, `query` | JSON rows (SELECT), a boolean (ASK) or triples; 10 s and 500 rows at most; no updates, no `SERVICE`. |
+| `list_schemas` | `model`, `schema?`, `limit?` | JSON: the data layer's schemas, where each lives, their entities (a model with entities only). |
+| `get_entity` | `model`, `id` | JSON: one entity, its fields, links in and out, the scenario steps and edges that read or write it. |
 
-`list_elements`, `get_element` and `query_sparql` come from the explorer template's tool registry (`window.ARCH_TOOLS`,
-see [WebMCP](#webmcp)); the server adds the `model` argument.
+`import_schema` runs the plugin's importer (`skills/architecture-explorer/scripts/schema-import-core.mjs`, the same code
+as `import-schema.mjs`): SQL DDL (PostgreSQL first; MySQL and SQLite tolerated; migrations applied in order), JSON Schema
+(2020-12, draft-07), OpenAPI 3 / Swagger 2 in JSON, OWL / RDFS / SHACL / SKOS in Turtle, N-Triples or JSON-LD
+(rete-graph), and JSON-LD contexts. YAML is refused with a request to send JSON.
+
+`list_elements`, `get_element`, `query_sparql`, `list_schemas` and `get_entity` come from the explorer template's tool
+registry (`window.ARCH_TOOLS`, see [WebMCP](#webmcp)); the server adds the `model` argument.
 
 Resources: `ui://c4-explorer/explorer.html` (the view), `c4-explorer://method`, `c4-explorer://reference/{data-model,
 rdf-graph,features}.md`, `c4-explorer://skill/{explore-project,exploration-playbook,questions}.md`,
-`c4-explorer://ontology/{c4.ttl,c4-view.ttl,c4-shapes.ttl,EXTENDING.md,summary.md}`,
+`c4-explorer://ontology/{c4.ttl,c4-data.ttl,c4-view.ttl,c4-shapes.ttl,EXTENDING.md,summary.md}`,
 `c4-explorer://examples/image-annotation-tool/model.json`.
 Prompts: `explore_github_repository` (`repo`, `audience?`, `focus?`), `model_from_description` (`description`),
 `c4_method`.
@@ -159,7 +167,8 @@ origin trial from 150; ChatGPT Desktop as an agent; Brave's Leo announced for Ja
 
 ## Limits
 
-Model 1.5 M characters of JSON (1,500 boxes, 4,000 arrows, 60 scenarios, 300 steps each); model inside the
+Model 1.5 M characters of JSON (1,500 boxes, 4,000 arrows, 60 scenarios, 300 steps each; 60 schemas, 2,000 entities of
+500 fields, 4,000 relations); `import_schema` 3 M characters in all, 40 files; model inside the
 `show_explorer` result 100 K characters (Claude passes about 150 K inline); `model_from_rdf` 4 M characters; files
 1 MB; `github_search` 200 files of ≤512 KB; `validate_model` fetches at most 150 files to check `line`; SPARQL 10 s,
 500 rows.
@@ -185,6 +194,11 @@ C4_MCP_OFFLINE=1 npm test    # skips the live GitHub test
   parsed back to every one of its triples, `model_from_rdf` round trips in four formats to `normalizeModel`, a broken model,
   `build_explorer_page` through `check-model.mjs`, live GitHub reads and the path check, HTTP behaviour (405, CORS,
   `Host`, rate limit, bearer token).
+- `test/schema-import.test.mjs`: the schema importer on the example's migration, vocabulary, JSON-LD context and COCO
+  schema and on the fixtures in `test/fixtures/schema-import/` (PostgreSQL migrations with ALTER / renames / views,
+  MySQL, SQLite, OpenAPI, multi-file JSON Schema, OWL + SHACL, a JSON-LD ontology): keys, references, values, links
+  between files, the built-in Turtle reader against rete-graph on every `.ttl` of the repository, fragments that pass
+  the validator, the RDF round trip and SHACL, the drift check, and the `import-schema.mjs` command line.
 - `test/widget.test.mjs`: the view in headless Chrome inside a host built on ext-apps' `AppBridge` and
   `PostMessageTransport`, with the spec's sandbox proxy on another origin and the CSP from the resource's metadata:
   the example from a real `show_explorer` result, 64 boxes, no console errors, app tools, full screen, a sequence
@@ -208,6 +222,7 @@ lib/github.mjs          public GitHub access, cache, limits, path check
 lib/schemas.mjs         the tools' JSON Schemas
 lib/widget.mjs          the MCP Apps view, generated from the template
 lib/method.md           the method for a chat without a shell
+../skills/architecture-explorer/scripts/schema-import-core.mjs   the schema importer behind import_schema (shared with import-schema.mjs)
 widget/bridge.js, widget/widget.css   the view's bridge and styles
 Dockerfile, deploy/huggingface/       container and Space
 test/                   the tests and the test host (test/harness/)

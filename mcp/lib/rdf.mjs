@@ -1,7 +1,7 @@
 // RDF through rete-graph (WebAssembly): .rete files, Turtle / JSON-LD parsing, SHACL against the plugin's shapes,
 // and a compact summary of the ontology generated from the ontology files themselves.
 // rete-graph's SHACL is SHACL Core without sh:or / sh:not / sh:xone (it skips those silently); c4-shapes.ttl uses none.
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync, existsSync } from 'node:fs';
 import { FILES } from './paths.mjs';
 import { parseNTriples, template } from './template.mjs';
 
@@ -31,11 +31,12 @@ export async function readTriples(input, format) {
   return { triples, via: 'rete-graph' };
 }
 
-// the shapes, re-read when the file changes
+// the shapes, re-read when the file changes: c4-shapes.ttl holds the core, view and data modules' shapes
 let shapes = null;
 function shapesText() {
-  const m = statSync(FILES.c4Shapes).mtimeMs;
-  if (!shapes || shapes.m !== m) shapes = { m, text: readFileSync(FILES.c4Shapes, 'utf8') };
+  const files = [FILES.c4Shapes];
+  const m = files.map((f) => f + statSync(f).mtimeMs).join('|');
+  if (!shapes || shapes.m !== m) shapes = { m, text: files.map((f) => readFileSync(f, 'utf8')).join('\n') };
   return shapes.text;
 }
 
@@ -60,26 +61,31 @@ export async function shacl(ntriples, iris = {}) {
   return { conforms: !!res.conforms, results };
 }
 
-// ---- ontology summary, generated from c4.ttl and c4-view.ttl (so it follows the ontology)
+// ---- ontology summary, generated from c4.ttl, c4-data.ttl and c4-view.ttl (so it follows the ontology)
 let summary = null;
 export async function ontologySummary() {
-  const m = statSync(FILES.c4).mtimeMs + statSync(FILES.c4View).mtimeMs;
+  const sources = [FILES.c4, FILES.c4Data, FILES.c4View].filter((f) => existsSync(f));
+  const m = sources.map((f) => statSync(f).mtimeMs).join('|');
   if (summary && summary.m === m) return summary.text;
   const R = await rete();
-  const ttl = readFileSync(FILES.c4, 'utf8') + '\n' + readFileSync(FILES.c4View, 'utf8');
+  const ttl = sources.map((f) => readFileSync(f, 'utf8')).join('\n');
   const g = await R.open(await R.build(ttl, 'ttl'));
   const P = 'PREFIX owl: <http://www.w3.org/2002/07/owl#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX skos: <http://www.w3.org/2004/02/skos/core#> ';
   const v = (x) => (x && x.value != null ? x.value : '');
   const sh = (iri) => iri.replace('https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#', 'c4:').replace('https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#', 'c4v:')
+    .replace('https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#', 'c4d:')
     .replace('http://www.w3.org/2001/XMLSchema#', 'xsd:').replace('http://www.w3.org/2000/01/rdf-schema#', 'rdfs:').replace('http://purl.org/dc/terms/', 'dcterms:').replace('https://schema.org/', 'schema:');
   const first = (s) => { const t = String(s).replace(/\s+/g, ' ').trim(); const i = t.search(/\.\s/); return i > 0 ? t.slice(0, i + 1) : t; };
   const classes = await g.query(P + 'SELECT ?c ?label ?def ?sup WHERE { ?c a owl:Class . FILTER(isIRI(?c)) OPTIONAL { ?c rdfs:label ?label } OPTIONAL { ?c skos:definition ?def } OPTIONAL { ?c rdfs:comment ?def } OPTIONAL { ?c rdfs:subClassOf ?sup . FILTER(isIRI(?sup)) } } ORDER BY ?c');
   const props = await g.query(P + 'SELECT ?p ?type ?label ?def ?dom ?rng WHERE { VALUES ?type { owl:ObjectProperty owl:DatatypeProperty } ?p a ?type . OPTIONAL { ?p rdfs:label ?label } OPTIONAL { ?p skos:definition ?def } OPTIONAL { ?p rdfs:comment ?def } OPTIONAL { ?p rdfs:domain ?dom . FILTER(isIRI(?dom)) } OPTIONAL { ?p rdfs:range ?rng . FILTER(isIRI(?rng)) } } ORDER BY ?p');
   const group = (rows, key) => { const o = new Map(); for (const r of rows) { const k = v(r[key]); if (!o.has(k)) o.set(k, r); else { const a = o.get(k); for (const f of ['sup', 'dom', 'rng']) if (r[f] && (!a[f] || v(a[f]) !== v(r[f]))) a[f + 's'] = [...new Set([...(a[f + 's'] || [v(a[f])]), v(r[f])])]; } } return [...o.values()]; };
   const list = (r, f) => (r[f + 's'] || (r[f] ? [v(r[f])] : [])).filter(Boolean).map(sh).join(', ');
-  const lines = ['## Ontology summary (generated from ontology/c4.ttl and c4-view.ttl)', '',
-    'Namespaces: `c4:` = <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#> (the architecture), `c4v:` = <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#> (how the explorer draws it).',
-    'You do not write RDF by hand: export_rdf maps a MODEL to these terms. Extension facts go through the `rdf` hook in a namespace of your own (never new c4:/c4v: terms).', '',
+  const hasData = sources.includes(FILES.c4Data);
+  const lines = ['## Ontology summary (generated from ontology/c4.ttl' + (hasData ? ', c4-data.ttl' : '') + ' and c4-view.ttl)', '',
+    'Namespaces: `c4:` = <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#> (the architecture), ' +
+    (hasData ? '`c4d:` = <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#> (the data layer: schemas, entities, fields, relations, step reads / writes), ' : '') +
+    '`c4v:` = <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#> (how the explorer draws it).',
+    'You do not write RDF by hand: export_rdf maps a MODEL to these terms. Extension facts go through the `rdf` hook in a namespace of your own (never new c4:/c4d:/c4v: terms).', '',
     '### Classes', ''];
   for (const r of group(classes, 'c')) lines.push('- `' + sh(v(r.c)) + '`' + (r.label ? ' (' + v(r.label) + ')' : '') + (list(r, 'sup') ? ' ⊂ ' + list(r, 'sup') : '') + (r.def ? ': ' + first(v(r.def)) : ''));
   lines.push('', '### Properties', '');

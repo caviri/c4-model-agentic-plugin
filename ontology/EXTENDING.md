@@ -4,7 +4,7 @@ You will want facts the core does not have: where containers are deployed, how s
 
 ## 1. Use a namespace of your own
 
-Never add terms to `c4:` (or `c4v:`). Those namespaces belong to this ontology: a term you add there could collide with a future version, and no one else's tools would know it. Mint your own namespace under a domain you control, and give it a short preferred prefix:
+Never add terms to `c4:` (or `c4d:`, `c4v:`). Those namespaces belong to this ontology: a term you add there could collide with a future version, and no one else's tools would know it. Mint your own namespace under a domain you control, and give it a short preferred prefix:
 
 ```turtle
 <https://w3id.org/acme/arch-ops> a owl:Ontology ;
@@ -13,7 +13,7 @@ Never add terms to `c4:` (or `c4v:`). Those namespaces belong to this ontology: 
     vann:preferredNamespaceUri "https://w3id.org/acme/arch-ops#" .
 ```
 
-The explorer's validator enforces it: an `rdf` property in `c4:` or `c4v:`, or one the export already writes from the model's own fields (`rdfs:label`, `dcterms:*`), is an error.
+The explorer's validator enforces it: an `rdf` property in `c4:` or `c4v:`, or one the export already writes from the model's own fields (`rdfs:label`, `dcterms:*`), is an error. The export never writes an `rdf` property in `c4d:` either.
 
 ## 2. Specialise, do not change
 
@@ -61,7 +61,7 @@ To relate your term to someone else's, use SKOS mapping properties (`skos:closeM
 
 ## 9. Ship shapes, and use the hook
 
-An extension is three things: the ontology file, a shapes file, and the model fields that produce the data. In the explorer's model, declare your prefix once and put an `rdf` object on any node, edge or scenario (see the explorer's [data model](https://caviri.github.io/c4-model-agentic-plugin/reference/explorer-data-model/) and [RDF graph](https://caviri.github.io/c4-model-agentic-plugin/reference/explorer-rdf-graph/) references). The terms go into every export (JSON-LD, Turtle, N-Triples, `.rete`) as written, and come back out when a page is recreated from the graph. Check the result with both shape files: `pyshacl -s c4-shapes.ttl -s your-shapes.ttl -df turtle architecture.ttl`.
+An extension is three things: the ontology file, a shapes file, and the model fields that produce the data. In the explorer's model, declare your prefix once and put an `rdf` object on any node, edge, scenario, schema, entity or relation (see the explorer's [data model](https://caviri.github.io/c4-model-agentic-plugin/reference/explorer-data-model/) and [RDF graph](https://caviri.github.io/c4-model-agentic-plugin/reference/explorer-rdf-graph/) references). The terms go into every export (JSON-LD, Turtle, N-Triples, `.rete`) as written, and come back out when a page is recreated from the graph. Check the result with both shape files: `pyshacl -s c4-shapes.ttl -s your-shapes.ttl -df turtle architecture.ttl`.
 
 ## Worked example: deployment and data classification
 
@@ -157,3 +157,61 @@ ORDER BY ?store ?service ?port
 | PostgreSQL | postgres | 5432 |
 
 The second row is a finding: the database is published on the host as well as reachable through the API.
+
+## Extending the data module
+
+The data module (`c4-data.ttl`, `c4d:`) describes schemas, entities, fields and relations in general terms, so that a PostgreSQL schema, a JSON Schema and an ontology can be drawn and queried together. What is particular to your stores or your organisation goes in your own namespace, by the same rules.
+
+**An entity kind of your own.** The kinds (`c4d:entityKind`: table, view, class, object, enum, collection, document, bucket, message, type) are a closed list that the validator and the shapes check, so do not invent a new value. Give the entity the closest kind and add a subclass of your own through the `rdf` hook (rule 2):
+
+```turtle
+ops:MaterializedView a owl:Class ;
+    rdfs:subClassOf c4d:View ;
+    rdfs:label "Materialized view"@en ;
+    skos:definition "A view whose rows the database stores and refreshes on demand."@en ;
+    rdfs:isDefinedBy <https://w3id.org/acme/arch-ops> .
+```
+
+```js
+{ id: 'task-stats', schema: 'pg', name: 'task_stats', kind: 'view', rdf: { 'rdf:type': { '@id': 'ops:MaterializedView' } }, fields: [ /* … */ ] }
+```
+
+The export types it `c4d:DataItem, c4d:Entity, c4d:Table, c4d:View, ops:MaterializedView`; every query over tables and views still finds it, and the page draws it as a view.
+
+**Facts about schemas, entities and relations.** The `rdf` hook works on them as on nodes: classification, owner, retention.
+
+```js
+{ id: 'users', schema: 'pg', name: 'users', /* … */ rdf: { 'dep:classification': { '@id': 'dep:Confidential' } } }
+```
+
+**A team's own data dictionary: link, do not copy.** Many teams keep a data dictionary or a business glossary (in a catalogue, as SKOS concepts, as a DCAT catalogue). Do not repeat its definitions in the model: point each entity and field at its term with `iri` (`c4d:represents`), and keep the dictionary in its own graph. Fields have no `rdf` hook on purpose: what a field means lives in the dictionary, what the store does with it (type, key, reference) lives here.
+
+```js
+{ name: 'email', type: 'TEXT', required: true, unique: true, iri: 'https://dict.example.org/terms/person-email' }
+```
+
+```turtle
+# the dictionary, maintained elsewhere (SKOS)
+<https://dict.example.org/terms/person-email> a skos:Concept ;
+    skos:prefLabel "Person e-mail address"@en ;
+    dict:personalData true .
+```
+
+Loaded together, one query answers "which columns, in which stores, hold personal data, and which steps write them":
+
+```sparql
+PREFIX c4d: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX dict: <https://dict.example.org/ns#>
+SELECT ?store ?entity ?field ?step
+WHERE {
+  ?f c4d:represents ?term ; rdfs:label ?field ; c4d:inEntity ?e .
+  ?term dict:personalData true .
+  ?e rdfs:label ?entity ; c4d:inSchema/c4d:livesIn/rdfs:label ?store .
+  OPTIONAL { ?s c4d:writes ?f ; rdfs:label ?step }
+}
+```
+
+When the dictionary is the schema (an ontology or a JSON-LD context of your own), describe it as a schema of kind `ontology` or `other` with its `namespace`, its classes as entities and its properties as fields, each with its `iri`, and link the tables that store them with `maps` relations: the Data view then draws the vocabulary next to the tables, and the graph says which table stores which class.
+
+**Shapes.** A shape of yours that targets `c4d:` classes (every `c4d:Table` of a schema in a confidential store has an owner, say) goes in your shapes file, next to `c4-shapes.ttl`; never edit `c4-shapes.ttl` itself.

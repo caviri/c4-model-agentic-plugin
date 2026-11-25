@@ -1,6 +1,6 @@
 # The architecture as an RDF graph
 
-Every explorer page can hand out its model as RDF, so the architecture can be queried with SPARQL, merged with other graphs, checked with SHACL, and **turned back into the same page**: the graph holds everything the explorer draws (the map at every level, the lifecycles, every scenario's dynamic and sequence diagrams).
+Every explorer page can hand out its model as RDF, so the architecture can be queried with SPARQL, merged with other graphs, checked with SHACL, and **turned back into the same page**: the graph holds everything the explorer draws (the map at every level, the lifecycles, every scenario's dynamic and sequence diagrams, and the Data view: schemas, entities, fields, the lines between them, and what each step reads and writes).
 
 | Where | What | Needs |
 |---|---|---|
@@ -24,9 +24,10 @@ The terms are the plugin's own ontology, shipped in `${CLAUDE_PLUGIN_ROOT}/ontol
 | File | Prefix and namespace | What |
 |---|---|---|
 | `c4.ttl` | `c4:` `https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#` | the architecture (core module): C4 elements, relationships, scenarios and steps, plus states and use cases |
+| `c4-data.ttl` | `c4d:` `https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#` | the data (data module): schemas, entities, fields, indexes, relations, where a schema lives, what defines an entity, what steps and relationships read and write |
 | `c4-view.ttl` | `c4v:` `https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#` | how the explorer draws it (view module): order, grid positions, colours, view defaults, pins, legend |
-| `c4-shapes.ttl` | `c4s:` | SHACL shapes every exported graph meets |
-| `alignments.ttl` | | optional SKOS mappings to schema.org, Dublin Core, PROV-O |
+| `c4-shapes.ttl` | `c4s:` | SHACL shapes every exported graph meets (core, data and view modules) |
+| `alignments.ttl` | | optional SKOS mappings to schema.org, Dublin Core, PROV-O, CSVW, SHACL, OWL / RDFS, DCAT |
 
 Reused vocabularies keep their meaning: `rdfs:label`, `rdfs:seeAlso`, `dcterms:` (`http://purl.org/dc/terms/`), `schema:position` (`https://schema.org/`), and SHACL's `sh:declare` for extension prefixes. `ontology/README.md` has the class table, the rename table from the earlier `arch:` vocabulary (`urn:arch-explorer:vocab#`), and versioning. `ontology/EXTENDING.md` says how to add terms of your own.
 
@@ -54,8 +55,14 @@ Other resources use a `kind:` prefix after the base, which cannot collide with a
 | Variant | `<base>variant:<id>` |
 | Legend entry | `<base>legend:<key>` |
 | Extension prefix declaration | `<base>prefix:<name>` |
+| Schema (data module) | `<base>dataschema:<id>` (not `schema:`, which would read as schema.org) |
+| Entity | `<base>entity:<id>` (entities have ids of their own: `entity:tasks` is not the node `tasks`) |
+| Field | `<base>field:<entity id>.<field name>`, each part URL-encoded; entity ids hold no `.`, so the first `.` splits them, as in the model's `ref` |
+| Index k (from 1) of an entity | `<base>index:<entity id>:<k>` |
+| Relation (entry n of `relations`, from 1) | `<base>relation:<n>` |
+| Image k of a schema or an entity | `<base>image:dataschema:<id>:<k>`, `<base>image:entity:<id>:<k>` |
 
-In Turtle the base is the empty prefix: `:api`, `:rel:4`, `:step:checkout:2`, `:image:api:1`.
+In Turtle the base is the empty prefix: `:api`, `:rel:4`, `:step:checkout:2`, `:image:api:1`, `:entity:tasks`, `:field:tasks.status`.
 
 Optional model field:
 
@@ -82,6 +89,18 @@ Every node is a `c4:Element` and gets every class up to it, so SPARQL without in
 | `state` | `c4:Element`, `c4:State` |
 
 Other resources: `c4:Model` (the model), `c4:Relationship` (every edge), `c4:Transition` (additionally, an edge between two states), `c4:Scenario` and `c4:Step`, `c4:Variant`, `schema:ImageObject` (every image), `c4v:LegendEntry`, `sh:PrefixDeclaration`.
+
+The data module, with its superclasses written out too:
+
+| MODEL | Classes |
+|---|---|
+| schema | `c4d:Schema` |
+| entity | `c4d:DataItem`, `c4d:Entity`, and for the kind in effect (its `kind`, else its schema kind's default: relational → table, ontology → class, json-schema, api, document → object, object-store → bucket, queue → message, other → type): `c4d:Table` (table), `c4d:Table` and `c4d:View` (view), `c4d:Enumeration` (enum) |
+| field | `c4d:DataItem`, `c4d:Field` |
+| index | `c4d:Index` |
+| relation | `c4d:Relation` |
+
+The classes `c4d:Table`, `c4d:View`, `c4d:Enumeration` are derived, like `c4:level`, and not read back: the way back reads `c4d:entityKind`, written only when the model gives a kind.
 
 ## Mapping from MODEL
 
@@ -133,7 +152,34 @@ The JSON-LD term is the key used in the `.jsonld` file; its context maps it to t
 | scenario `color` | `tone` | `c4v:tone` | string, only when set (an automatic flow colour is not written: the same order gives it back) |
 | `images: [...]` on a node, edge, scenario or step | `image` | `schema:image` | IRI of each image, a resource `image:<owner>:<k>` |
 | image | a resource typed `schema:ImageObject` | `schema:contentUrl` (`src`), `c4:altText` (`alt`), `schema:caption`, `schema:creditText` (`credit`), `c4:imageKind` (`kind`), `c4:illustrative` (`true` only), `c4v:order` (its place in the list, from 1) | see below |
-| `rdf: {…}` on a node, edge or scenario | the property name itself | the property it names | see "Extension terms" |
+| `rdf: {…}` on a node, edge, scenario, schema, entity or relation | the property name itself | the property it names | see "Extension terms" |
+| (a model with schemas, entities or relations) | `conformsTo` | `dcterms:conformsTo` | also `…/ontology/c4-data` |
+| schema | a resource `dataschema:<id>` | `dcterms:identifier`, `rdfs:label` (name), `dcterms:description`, `dcterms:isPartOf` (model), `c4v:order` | |
+| schema `kind`, `format` | `schemaKind`, `format` | `c4d:schemaKind`, `c4d:format` | string |
+| schema `in` | `livesIn` | `c4d:livesIn` | IRI of the element |
+| schema `namespace` | `dataNamespace` | `c4d:namespace` | `xsd:anyURI` literal |
+| schema `color` | `tone` | `c4v:tone` | string |
+| schema and entity `path`, `line`, `url`, `notes`; schema `tech`; `images` | as on nodes | `c4:path`, `c4:line`, `rdfs:seeAlso` / `c4:link`, `c4:note` (+ `c4v:noteList`), `c4:technology` (+ `c4v:technologyList`), `schema:image` | as on nodes |
+| entity | a resource `entity:<id>` | `dcterms:identifier`, `rdfs:label` (name), `dcterms:description`, `c4v:order`, `c4v:dashed`, `c4v:column` / `c4v:row` (`at`) | |
+| entity `schema` | `inSchema`, and `hasEntity` on the schema | `c4d:inSchema`, `c4d:hasEntity` | IRI |
+| entity `kind` | `entityKind` | `c4d:entityKind` | string, only when given |
+| entity `code` | `definedBy`, `definedByList` | `c4d:definedBy`, and `c4v:definedByList` for two or more | IRI of each element |
+| entity and field `iri` | `represents` | `c4d:represents` | an IRI (a full IRI, or `prefix:local` with a known prefix, expanded); anything else, such as `#/definitions/image`, an `xsd:anyURI` literal |
+| entity and field `values` | `allowedValue`, `valueList` | `c4d:allowedValue`, and `c4v:valueList` for two or more | one literal each (string, number or boolean); the list keeps the order |
+| entity `indexes[k]` | `hasIndex` → a resource `index:<entity>:<k>` | `rdfs:label` (name), `c4d:indexFields` (rdf:List of field IRIs), `c4d:isUnique`, `c4v:order` | |
+| field | `hasField` on the entity → a resource `field:<entity>.<name>` | `c4d:inEntity`, `schema:position` (from 1: the order of the fields), `rdfs:label` (name) | |
+| field `type` | `declaredType` | `c4d:declaredType` | string |
+| field `pk`, `required`, `unique`, `many` | `isPrimaryKey`, `isRequired`, `isUnique`, `isMultiValued` | `c4d:isPrimaryKey`, `c4d:isRequired`, `c4d:isUnique`, `c4d:isMultiValued` | `true` |
+| field `default` | `defaultValue` | `c4d:defaultValue` | literal as given (string, number or boolean) |
+| field `ref` | `references` | `c4d:references` | IRI of the entity (`'images'`) or the field (`'images.id'`) |
+| field `refLabel`, `onDelete` | `referenceLabel`, `onDelete` | `c4d:referenceLabel`, `c4d:onDelete` | string |
+| field and relation `soft` | `isSoft` | `c4d:isSoft` | `true` or `false`: written as given, `false` included (an enforced reference across schemas) |
+| field `states` | `holdsStateOf` | `c4d:holdsStateOf` | IRI of the element that owns the states |
+| field `desc`, `line` | `description`, `line` | `dcterms:description`, `c4:line` | (the line is in the file of the field's entity) |
+| relation | a resource `relation:<n>` | `c4d:from`, `c4d:to` (IRIs of entities or fields), `rdfs:label` (label), `dcterms:description`, `c4v:order` | |
+| relation `kind` | `relationKind` | `c4d:relationKind` | string, only when given (ref when absent) |
+| relation `card: [a, b]` | `fromCardinality`, `toCardinality` | `c4d:fromCardinality`, `c4d:toCardinality` | strings as given |
+| `reads`, `writes` on a step or an edge | `reads`, `writes`, `readList`, `writeList` | `c4d:reads`, `c4d:writes`, and `c4v:readList`, `c4v:writeList` for two or more | IRI of each entity or field |
 
 **Images.** `schema:contentUrl` is the image's address as given: an `http(s)` URL is an IRI (`<https://…/screen.png>`); a relative path (`"img/screen.png"^^xsd:anyURI`) or a data URI (`"data:image/png;base64,…"^^xsd:anyURI`) is a literal, since N-Triples allows only absolute IRIs and a store indexes IRIs as keys. A relative path is resolved against the folder of the graph file, as against the folder of `model.js`: hand the graph over with its `img/` folder, or build the page with `--embed-images` first so the graph carries the pictures. **The cost of data URIs:** the graph holds every picture as base64 (a third larger than the file) in one literal per image, so a 300 KB screenshot adds about 400 KB to the Turtle, the JSON-LD, the `.rete` file and every version of a history; SPARQL engines and editors handle such literals but slowly, and `rete` stores them whole. Prefer files (or https URLs) for screenshots, data URIs for small diagrams and wireframes, and `--embed-images` only for a page that must travel alone.
 
@@ -153,7 +199,7 @@ Lists (`c4v:noteList`, `c4v:defaultPins`, …) are `rdf:List`s: `( "a" "b" )` in
 
 ## Extension terms: the `rdf` hook
 
-A model can carry terms of its own vocabulary. Declare the namespace once and put an `rdf` object on any node, edge or scenario:
+A model can carry terms of its own vocabulary. Declare the namespace once and put an `rdf` object on any node, edge or scenario (or schema, entity or relation of the data layer):
 
 ```js
 rdf: { prefixes: { dep: 'https://example.org/ontology/deployment#' } },
@@ -177,7 +223,7 @@ nodes: [
 | a list `[…]` of these | one triple per value (a set: RDF keeps no order here) |
 | `'rdf:type': { '@id': 'dep:ObjectStore' }` | an extra class of your own (a subclass of a `c4:` class) |
 
-The terms are written verbatim into JSON-LD, N-Triples and Turtle, and read back by `fromTriples`. The page's validator checks them: an unknown prefix, a malformed value, or a property the export already writes from the model's own fields (`rdfs:label`, `dcterms:*`, any `c4:` or `c4v:` term) is an error. **Extension terms live in a namespace of your own, never in `c4:`.** Ship them with an ontology file and SHACL shapes; `ontology/EXTENDING.md` walks through a full example (`ontology/examples/deployment.ttl`).
+The terms are written verbatim into JSON-LD, N-Triples and Turtle, and read back by `fromTriples`. The page's validator checks them: an unknown prefix, a malformed value, or a property the export already writes from the model's own fields (`rdfs:label`, `dcterms:*`, any `c4:` or `c4v:` term) is an error. A `c4d:` property is never written from an `rdf` object either. **Extension terms live in a namespace of your own, never in `c4:`.** Ship them with an ontology file and SHACL shapes; `ontology/EXTENDING.md` walks through a full example (`ontology/examples/deployment.ttl`).
 
 ## JSON-LD and Turtle
 
@@ -222,7 +268,7 @@ Prefixed names are used where the local part is a valid Turtle local name; anyth
 
 ## Checking a graph with SHACL
 
-`ontology/c4-shapes.ttl` holds the constraints every exported graph meets: each element has one label, one id, a level from 1 to 4 and one parent; an image (`schema:ImageObject`) has one address, one non-empty `c4:altText`, at most one caption, credit and kind (one of four), its `c4v:order`, and belongs to exactly one element, relationship, scenario or step; a relationship has exactly one source and one target element and a label; a step has a position, a source, a target and its scenario; a container is part of a software system and a component part of a container; a transition connects states; the primary actor of a use case is a person; every element, relationship, scenario and variant has its `c4v:order`; list members have the right type. Only SHACL Core, without `sh:or`/`sh:not` (rete-graph 0.7.4 skips those silently).
+`ontology/c4-shapes.ttl` holds the constraints every exported graph meets (the data module's in a section of their own, which a graph without data meets trivially): each element has one label, one id, a level from 1 to 4 and one parent; an image (`schema:ImageObject`) has one address, one non-empty `c4:altText`, at most one caption, credit and kind (one of four), its `c4v:order`, and belongs to exactly one element, relationship, scenario or step; a relationship has exactly one source and one target element and a label; a step has a position, a source, a target and its scenario; a container is part of a software system and a component part of a container; a transition connects states; the primary actor of a use case is a person; every element, relationship, scenario and variant has its `c4v:order`; list members have the right type. For the data: a schema has one known kind, a name, an id, a place in the model and at most one element it lives in; an entity belongs to exactly one schema and has a known kind if any; a field belongs to exactly one entity, has a name and a position; a reference, a relation's ends, an index's fields, and a step's or a relationship's reads and writes resolve to entities and fields of the graph; `onDelete`, relation kinds and multiplicities take the documented values; a field's `c4d:holdsStateOf` names an element with states; an enumeration has values. Only SHACL Core, without `sh:or`/`sh:not` (rete-graph 0.7.4 skips those silently).
 
 ```sh
 pyshacl -s ${CLAUDE_PLUGIN_ROOT}/ontology/c4-shapes.ttl -df turtle architecture.ttl
@@ -233,7 +279,7 @@ const g = await rete.open(await rete.build(turtleText, 'ttl'));
 g.shacl(shapesTurtle);          // { conforms, results: [...] }
 ```
 
-The page's validator warns about the two C4 rules the shapes check and the levels alone do not (a component directly in a system, a container directly in a person), so a model without warnings exports a conforming graph.
+The page's validator warns about the two C4 rules the shapes check and the levels alone do not (a component directly in a system, a container directly in a person), and errs or warns on every data rule above (unknown ids, kinds and values are errors; `refLabel` or `onDelete` without a `ref`, `states` on a box without states, an enum without values are warnings), so a model without warnings exports a conforming graph.
 
 ## Recreating the diagrams from the graph
 
@@ -267,11 +313,12 @@ In JavaScript, with the template's `rdf` script loaded:
 - `path: '.'` comes back as `''` (both are the repository root in the graph; the validator warns about `'.'`);
 - a variant `name` equal to its `id` is dropped (that is the default), as are `variants` without items;
 - absolute `url`, `source.repoUrl` and an image's `http(s)` `src` come back with characters an IRI cannot hold percent-encoded (the validator rejects such image URLs anyway);
-- extension values (`rdf` objects): a one-element list comes back as the value, lists come back sorted and without duplicates (RDF has no order there), names in their shortest form (`prefix:local`, `:<node id>`), and typed literals JSON can carry exactly (`xsd:string`, canonical `xsd:integer`, `xsd:double`, `xsd:boolean`) as plain JSON values.
+- extension values (`rdf` objects): a one-element list comes back as the value, lists come back sorted and without duplicates (RDF has no order there), names in their shortest form (`prefix:local`, `:<node id>`), and typed literals JSON can carry exactly (`xsd:string`, canonical `xsd:integer`, `xsd:double`, `xsd:boolean`) as plain JSON values;
+- the data layer: an entity's `code` always comes back as a list; an `iri` written `prefix:local` with a known prefix comes back as the full IRI (it is an IRI in the graph); a `card` that is not two strings is dropped; `soft: false` and a `default` or allowed value `false` are kept, since they mean something; the order of fields, allowed values, `code`, `reads` and `writes` is kept.
 
 Not reproducible: nothing the explorer draws. What is lost is formatting of `model.js` itself (comments, quotes, key order) and fields the explorer does not read.
 
-**The check.** `scripts/check-roundtrip.mjs [model.js | page.html …]` proves it for a model: MODEL → N-Triples, Turtle and JSON-LD → MODEL′ equals `normalizeModel(MODEL)` for each, each parses back to exactly `tripleCount()` triples, the page recreated from the graph alone (`build-explorer.mjs --from-rdf`) is byte-identical to the page built from the normal form, and, with Chrome or Edge, screenshots of the original page and the recreated one match (map at level 2, the main container opened, a lifecycle, a sequence diagram). It also screenshots a box's image gallery and two flows painted on the map when the model has them, after copying the model's relative images next to the graph and the pages. It prints the fields the normal form changed (`NORMAL`). Run it before declaring a model done.
+**The check.** `scripts/check-roundtrip.mjs [model.js | page.html …]` proves it for a model: MODEL → N-Triples, Turtle and JSON-LD → MODEL′ equals `normalizeModel(MODEL)` for each, each parses back to exactly `tripleCount()` triples, the Turtle conforms to `ontology/c4-shapes.ttl` (with rete-graph), the page recreated from the graph alone (`build-explorer.mjs --from-rdf`) is byte-identical to the page built from the normal form, and, with Chrome or Edge, screenshots of the original page and the recreated one match (map at level 2, the main container opened, a lifecycle, a sequence diagram, and the Data view when the model has entities). It also screenshots a box's image gallery and two flows painted on the map when the model has them, after copying the model's relative images next to the graph and the pages. Every page of a run is built from one copy of the template, read at the start. The page loads its fonts from the network, and a screenshot taken while they arrive can move text by a pixel: a state whose two screenshots differ is shot once more, both pages, before it counts as a failure. It prints the fields the normal form changed (`NORMAL`). Run it before declaring a model done.
 
 ## SPARQL queries
 
@@ -279,6 +326,7 @@ All queries assume these prefixes:
 
 ```
 PREFIX c4: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#>
+PREFIX c4d: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#>
 PREFIX c4v: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX dcterms: <http://purl.org/dc/terms/>
@@ -421,4 +469,124 @@ WHERE {
   OPTIONAL { ?c c4v:style ?style }
 }
 ORDER BY ?order
+```
+
+### The data: where each schema lives
+
+The data module's queries below were run with rete-graph 0.7.4 against the image-annotation example's graph, with its data layer (7 schemas, 30 entities).
+
+```sparql
+PREFIX c4d: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?schema ?kind ?lives (COUNT(?e) AS ?entities)
+WHERE {
+  ?s a c4d:Schema ; rdfs:label ?schema ; c4d:schemaKind ?kind .
+  OPTIONAL { ?s c4d:livesIn/rdfs:label ?lives }
+  OPTIONAL { ?e c4d:inSchema ?s }
+}
+GROUP BY ?s ?schema ?kind ?lives ORDER BY ?schema
+```
+
+### Which steps write a column of a table
+
+Replace `images` with an entity id. A step that writes the whole entity (inserts rows) is listed once, as `(rows)`. `c4d:inEntity?` (zero or one step) matches the entity itself and its fields.
+
+```sparql
+PREFIX c4: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#>
+PREFIX c4d: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX schema: <https://schema.org/>
+SELECT ?scenario ?n ?step ?column
+WHERE {
+  ?t a c4d:Entity ; dcterms:identifier "images" .
+  ?st a c4:Step ; c4d:writes ?x ; schema:position ?n ; rdfs:label ?step ; c4:inScenario/rdfs:label ?scenario .
+  ?x c4d:inEntity? ?t .
+  OPTIONAL { ?x a c4d:Field ; rdfs:label ?col }
+  BIND (COALESCE(?col, "(rows)") AS ?column)
+}
+ORDER BY ?scenario ?n ?column
+```
+
+| scenario | n | step | column |
+|---|---|---|---|
+| Upload a batch + thumbnails | 7 | add Image, flush, add Task(pending) | batch_name, filename, storage_key, uploaded_by (one row each) |
+| Upload a batch + thumbnails | 8 | INSERT images, tasks · COMMIT | (rows) |
+| Upload a batch + thumbnails | 17 | UPDATE images: thumbnail_key, w, h | height, thumbnail_key, width |
+
+Use `c4d:reads` for the reads, and `?r a c4:Relationship` instead of `?st a c4:Step` for what the arrows of the map say in general.
+
+### Which entities store an ontology class
+
+Tables (and other entities) linked by a `maps` relation, in either direction (it has none), to an entity of an ontology schema, and the class that entity is (`c4d:represents`).
+
+```sparql
+PREFIX c4d: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?entity ?schema ?class
+WHERE {
+  { ?r c4d:relationKind "maps" ; c4d:from ?e ; c4d:to ?o } UNION { ?r c4d:relationKind "maps" ; c4d:to ?e ; c4d:from ?o }
+  ?o a c4d:Entity ; c4d:represents ?class ; c4d:inSchema/c4d:schemaKind "ontology" .
+  ?e a c4d:Entity ; rdfs:label ?entity ; c4d:inSchema ?s .
+  ?s rdfs:label ?schema .
+  FILTER NOT EXISTS { ?s c4d:schemaKind "ontology" }
+}
+ORDER BY ?entity
+```
+
+On the example: annotations, images, reviews, tasks and users of the PostgreSQL schema, with `iat:Annotation`, `iat:Image`, `iat:Review`, `iat:Task`, `iat:User`. An entity that names its class itself has `?e c4d:represents ?class`.
+
+### All soft references across stores
+
+A reference is soft when the model says `soft: true`, and, when it says nothing, when it crosses two schemas. The query applies that rule and shows where both ends live.
+
+```sparql
+PREFIX c4d: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?from ?to ?fromStore ?toStore
+WHERE {
+  ?f c4d:references ?t ; rdfs:label ?fn ; c4d:inEntity ?fe .
+  ?fe rdfs:label ?fen ; c4d:inSchema ?s1 .
+  ?t c4d:inEntity? ?te . ?te a c4d:Entity ; rdfs:label ?ten ; c4d:inSchema ?s2 .
+  OPTIONAL { ?f c4d:isSoft ?soft }
+  FILTER (COALESCE(?soft, ?s1 != ?s2))
+  OPTIONAL { ?t a c4d:Field ; rdfs:label ?tn }
+  OPTIONAL { ?s1 c4d:livesIn/rdfs:label ?fromStore }
+  OPTIONAL { ?s2 c4d:livesIn/rdfs:label ?toStore }
+  BIND (CONCAT(?fen, ".", ?fn) AS ?from)
+  BIND (IF(BOUND(?tn), CONCAT(?ten, ".", ?tn), ?ten) AS ?to)
+}
+ORDER BY ?fromStore ?from
+```
+
+On the example it finds 20, such as `CocoImage.id` → `images.id` (MinIO → PostgreSQL: the COCO file copies the id) and `image.url` → `images` (API service → MinIO: a presigned URL to the object).
+
+### Fields whose values are a lifecycle's states
+
+```sparql
+PREFIX c4: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#>
+PREFIX c4d: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+SELECT ?entity ?field (GROUP_CONCAT(?state; separator=", ") AS ?states)
+WHERE {
+  ?f c4d:holdsStateOf ?box ; rdfs:label ?field ; c4d:inEntity/rdfs:label ?entity .
+  ?st dcterms:isPartOf ?box ; a c4:State ; rdfs:label ?state .
+}
+GROUP BY ?entity ?field
+```
+
+### Where the tables are defined in the code
+
+```sparql
+PREFIX c4: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#>
+PREFIX c4d: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?entity ?code ?path
+WHERE {
+  ?e a c4d:Table ; rdfs:label ?entity ; c4d:definedBy ?c .
+  ?c rdfs:label ?code .
+  OPTIONAL { ?c c4:path ?path }
+}
+ORDER BY ?entity
 ```

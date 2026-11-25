@@ -44,13 +44,24 @@ Generated <YYYY-MM-DD> from <commit or "working tree">. Audience: <who>. Scope: 
 ## Data model
 <Main entities, one line each, and how they relate.>
 
+### Schemas
+| id | Name | Kind (relational/json-schema/api/ontology/object-store/queue/document) | Lives in (container or store id) | Defined in | Evidence |
+|---|---|---|---|---|---|
+
+### Entities
+| Schema | Entity | Identifier | References (field → entity.field) | Defined / mapped by | Evidence |
+|---|---|---|---|---|---|
+
+### Identifiers across stores
+<One line each: `images.storage_key` is the key of an object in the bucket `images`; the job argument of `generate_thumbnail` is `images.id`; …>
+
 ## State machines
 <States and allowed transitions, e.g. `pending -> in_progress -> submitted -> approved | rejected`.>
 
 ## Key flows
 ### <flow name>
 Trigger: <what starts it>
-1. <actor/container> does <what> (`path/to/file`)
+1. <actor/container> does <what> (`path/to/file`) · reads <entity.field, …> · writes <entity.field, …>
 2. ...
 Result: <end state>
 
@@ -66,5 +77,6 @@ Result: <end state>
 - The summary would make sense to someone who has never seen the repository.
 - Every container appears in at least one relationship and at least one flow, or is explained.
 - Every relationship has a direction and a verb.
+- Every schema says where it lives and which file defines it; flow steps that touch data say what they read and write.
 - No row lacks evidence unless it is marked "inferred".
 - The user has seen the summary and container list and had the chance to correct them, or the brief says under Assumptions that nobody confirmed them.

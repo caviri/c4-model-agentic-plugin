@@ -3,6 +3,7 @@
 // is stored. Only public GitHub content is cached (github.mjs).
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import {
@@ -42,11 +43,12 @@ const DESCRIPTIONS = {
   model_from_rdf: 'Recreate a MODEL from an RDF graph written by the explorer or export_rdf: Turtle, JSON-LD, N-Triples, or a .rete file as base64. Returns the model as JSON, ready for show_explorer or editing.',
   show_explorer: 'Draw a MODEL as the interactive C4 architecture explorer inside the chat: boxes that open in place, details, search, pinned board, scenarios as sequence diagrams, flows painted on the map, exports. Validates it first (errors are returned instead). Pass the complete model every time; view picks what is shown first (view.flows: scenario ids to paint on the map). Images: the view shows data:image/… URIs only (it loads nothing from outside); an https image appears as a card with an "open" link, a relative path as a card saying the file is not here. Where the chat has no interactive views, the answer is a text summary: then use build_explorer_page.',
   build_explorer_page: 'The standalone explorer page for a MODEL: one self-contained index.html (about 650 KB, no server needed, works offline), returned as an embedded HTML resource to save and open in a browser. Prefer show_explorer where interactive views are supported.',
+  import_schema: 'Turn schema files into the MODEL\'s data layer (schemas, entities with fields, keys and references, relations), drawn in the explorer\'s Data tab. Reads SQL DDL (PostgreSQL, MySQL, SQLite; several migrations in order), JSON Schema, OpenAPI 3 in JSON, OWL / RDFS / SHACL ontologies (Turtle, N-Triples, JSON-LD) and JSON-LD contexts. Pass the text you read with github_read_file and its path (for path and line). Several related files go in one call as sources: links between them (a context term or a table that maps to an ontology class) become maps relations. Returns the three arrays to add to the model; pass model too to see drift against it.',
 };
 const TITLES = {
   get_method: 'Method, schema and ontology', github_tree: 'List repository files', github_read_file: 'Read a repository file', github_search: 'Search a repository',
   validate_model: 'Validate an architecture model', export_rdf: 'Export the model as RDF', model_from_rdf: 'Model from an RDF graph',
-  show_explorer: 'Show the architecture explorer', build_explorer_page: 'Build the standalone explorer page',
+  show_explorer: 'Show the architecture explorer', build_explorer_page: 'Build the standalone explorer page', import_schema: 'Import schemas into the data layer',
 };
 const OPEN_WORLD = new Set(['github_tree', 'github_read_file', 'github_search', 'validate_model']);
 
@@ -105,9 +107,12 @@ const textResult = (t, extra = {}) => ({ content: [{ type: 'text', text: t }], .
 const errorResult = (t) => ({ content: [{ type: 'text', text: t }], isError: true });
 function counts(m) {
   const by = {}; for (const n of m.nodes || []) by[n.type] = (by[n.type] || 0) + 1;
-  return { nodes: (m.nodes || []).length, byType: by, edges: (m.edges || []).length, scenarios: (m.scenarios || []).length, variants: ((m.variants && m.variants.items) || []).length };
+  const c = { nodes: (m.nodes || []).length, byType: by, edges: (m.edges || []).length, scenarios: (m.scenarios || []).length, variants: ((m.variants && m.variants.items) || []).length };
+  if (Array.isArray(m.entities) && m.entities.length) { c.schemas = (m.schemas || []).length; c.entities = m.entities.length; }
+  return c;
 }
-const countLine = (c) => c.nodes + ' boxes (' + Object.entries(c.byType).map(([k, v]) => v + ' ' + k).join(', ') + '), ' + c.edges + ' relationships, ' + c.scenarios + ' scenarios' + (c.variants ? ', ' + c.variants + ' variants' : '');
+const countLine = (c) => c.nodes + ' boxes (' + Object.entries(c.byType).map(([k, v]) => v + ' ' + k).join(', ') + '), ' + c.edges + ' relationships, ' + c.scenarios + ' scenarios' + (c.variants ? ', ' + c.variants + ' variants' : '') +
+  (c.entities ? ', ' + c.entities + ' entities in ' + c.schemas + ' schemas' : '');
 const list = (title, items, max = 40) => (items.length ? title + ' (' + items.length + '):\n' + items.slice(0, max).map((x) => '- ' + x).join('\n') + (items.length > max ? '\n- … ' + (items.length - max) + ' more' : '') + '\n' : '');
 function checkSize(model) {
   const n = JSON.stringify(model).length;
@@ -122,7 +127,7 @@ async function getMethod({ part = 'all' }) {
   if (part === 'all' || part === 'method') parts.push(text(FILES.method));
   if (part === 'all' || part === 'schema') parts.push('# MODEL schema (the explorer\'s references/data-model.md)\n\nThe tools take the MODEL as JSON (the same object as `window.MODEL` in a page).\n\n' + text(FILES.dataModel).replace(/^# Data model\s*/, ''));
   if (part === 'all' || part === 'ontology') parts.push(await ontologySummary());
-  parts.push('More: resources c4-explorer://reference/rdf-graph.md, c4-explorer://reference/features.md, c4-explorer://ontology/c4.ttl, c4-explorer://ontology/c4-shapes.ttl, c4-explorer://examples/image-annotation-tool/model.json · docs ' + DOCS);
+  parts.push('More: resources c4-explorer://reference/rdf-graph.md, c4-explorer://reference/features.md, c4-explorer://ontology/c4.ttl, c4-explorer://ontology/c4-data.ttl, c4-explorer://ontology/c4-shapes.ttl, c4-explorer://examples/image-annotation-tool/model.json · docs ' + DOCS);
   return textResult(parts.join('\n\n---\n\n'));
 }
 
@@ -216,6 +221,8 @@ async function showExplorer({ model, view = {}, history = null }) {
   const v = requireValid(model), c = counts(model), w = widget();
   const name = (model.project && model.project.name) || 'the system';
   const known = new Set((model.nodes || []).map((n) => n.id)), unknown = [].concat(view.open || [], view.select ? [view.select] : []).filter((id) => !known.has(id));
+  if (view.entity && !(model.entities || []).some((e) => e && e.id === String(view.entity).split('.')[0])) unknown.push(view.entity);
+  if (view.tab === 'data' && !(model.entities || []).length) unknown.push('tab "data" (the model has no entities)');
   const sc = {
     project: model.project, counts: c, view, warnings: v.warnings.slice(0, 20),
     ...(history ? { versions: history.versions.length } : {}),
@@ -240,6 +247,56 @@ async function buildExplorerPage({ model, history = null }) {
   ] };
 }
 
+// ---------- import_schema: the plugin's schema importer (skills/architecture-explorer/scripts/schema-import-core.mjs)
+let importCore = null;
+const schemaCore = () => importCore || (importCore = import(pathToFileURL(FILES.schemaImport).href));
+
+async function importSchema({ text: one, format, path, sources, schema, name, in: where, desc, id_prefix: idPrefix, match_names: matchNames = false, guess_refs: guessRefs = true, model }) {
+  if (sources && one !== undefined) throw new UserError('Give either text (one file) or sources (several files), not both.');
+  const list = sources || (one !== undefined ? [{ text: one, format, path }] : null);
+  if (!list) throw new UserError('Give text (one schema file) or sources (several files).');
+  const size = list.reduce((n, s) => n + String(s.text || '').length, 0);
+  if (size > LIMITS.schemaTextChars) throw new UserError('The sources are ' + Math.round(size / 1000) + ' K characters; the limit is ' + LIMITS.schemaTextChars / 1000 + ' K. Import fewer files per call.');
+  if (model) checkSize(model);
+  const core = await schemaCore();
+  // a file without a path: its extension helps the format detection, and the result gets no path or line
+  const named = list.map((s) => ({ path: s.path || undefined, text: s.text, format: s.format && s.format !== 'auto' ? s.format : undefined }));
+  let res;
+  try {
+    res = await core.importSchemas(named, {
+      schema, name, in: where, desc, idPrefix, matchNames, guessRefs,
+      parseRdf: async (t, fmt) => readTriples(t, fmt === 'ttl' ? 'ttl' : fmt),
+      parseYaml: async (t, p) => { throw new core.ImportError(p + ' is YAML, which this server does not read: convert it to JSON (the same structure) and pass that, with the same path.'); },
+    });
+  } catch (e) {
+    if (e instanceof core.ImportError) throw new UserError('Could not import: ' + e.message);
+    throw e;
+  }
+  const fragment = { schemas: res.schemas, entities: res.entities, relations: res.relations };
+  const out = { fragment, report: res.report, warnings: res.warnings };
+  const lines = core.summaryLines(res, { entityLines: res.entities.length <= 60 });
+  const files = list.map((s, i) => s.path || 'text ' + (i + 1));
+  const head = 'Imported ' + res.schemas.length + ' schema' + (res.schemas.length > 1 ? 's' : '') + ', ' + res.entities.length + ' entities and ' + res.relations.length + ' relations from ' + files.join(', ') + '.';
+  const extra = [];
+  if (model) {
+    const d = core.checkDrift(res, model, { schema });
+    out.drift = { differences: d.drift, notes: d.notes, compared: d.compared };
+    extra.push(d.drift.length ? 'Drift against the model (' + d.drift.length + '):\n' + d.drift.slice(0, 60).map((x) => '- ' + x).join('\n') : 'No drift: the model\'s entities match the source' + (d.compared.length ? ' (schema ' + d.compared.map(([a, b]) => (a === b ? a : a + ' ↔ ' + b)).join(', ') + ')' : '') + '.');
+    // the model with this data layer in place of the schemas of the same ids, checked by the explorer's validator
+    const ids = new Set(fragment.schemas.map((s) => s.id).concat(d.compared.map(([, b]) => b)));
+    const keep = (model.entities || []).filter((e) => !ids.has(e.schema)), keptIds = new Set(keep.map((e) => e.id));
+    const endOk = (ref) => keptIds.has(String(ref).split('.')[0]);
+    const merged = { ...model, schemas: (model.schemas || []).filter((s) => !ids.has(s.id)).concat(fragment.schemas), entities: keep.concat(fragment.entities),
+      relations: (model.relations || []).filter((r) => endOk(r.from) && endOk(r.to)).concat(fragment.relations) };
+    const v = validate(merged);
+    const dataErr = v.errors.filter((e) => /^(schemas|entities|relations)\[|Duplicate (schema|entity) id|(reads|writes) entry/.test(e));
+    out.merged = { errors: v.errors, warnings: v.warnings };
+    extra.push('The model with this data layer merged in: ' + v.errors.length + ' validator errors' + (dataErr.length ? ', ' + dataErr.length + ' of them in the data layer (steps or edges whose reads / writes name entities or fields that are gone count too):\n' + dataErr.slice(0, 30).map((x) => '- ' + x).join('\n') : '.'));
+  }
+  const next = 'Next: add the three arrays to the MODEL beside nodes (replacing the model\'s schemas, entities and relations of the same schema ids), set "in" on each schema if it is missing, and add by hand what a schema file cannot say: entity code (the ORM class node), field states (the lifecycle box), soft refs into other stores, and reads / writes on scenario steps. Then validate_model and show_explorer with view.tab "data".';
+  return { content: [{ type: 'text', text: [head, lines.join('\n'), ...extra, next, 'The data layer as JSON:'].join('\n\n') }, { type: 'text', text: JSON.stringify(fragment) }], structuredContent: out };
+}
+
 // ---------- resources and prompts
 const RESOURCES = [
   { uri: 'c4-explorer://method', name: 'method', title: 'Method: building an architecture model in a chat', mimeType: 'text/markdown', file: FILES.method },
@@ -250,6 +307,7 @@ const RESOURCES = [
   { uri: 'c4-explorer://skill/exploration-playbook.md', name: 'exploration-playbook', title: 'Exploration playbook', mimeType: 'text/markdown', file: FILES.playbook },
   { uri: 'c4-explorer://skill/questions.md', name: 'questions', title: 'Questions to ask the user', mimeType: 'text/markdown', file: FILES.questions },
   { uri: 'c4-explorer://ontology/c4.ttl', name: 'c4.ttl', title: 'C4 ontology (core)', mimeType: 'text/turtle', file: FILES.c4 },
+  { uri: 'c4-explorer://ontology/c4-data.ttl', name: 'c4-data.ttl', title: 'C4 ontology (data module: schemas, entities, fields, relations)', mimeType: 'text/turtle', file: FILES.c4Data },
   { uri: 'c4-explorer://ontology/c4-view.ttl', name: 'c4-view.ttl', title: 'C4 ontology (view module)', mimeType: 'text/turtle', file: FILES.c4View },
   { uri: 'c4-explorer://ontology/c4-shapes.ttl', name: 'c4-shapes.ttl', title: 'SHACL shapes every exported graph passes', mimeType: 'text/turtle', file: FILES.c4Shapes },
   { uri: 'c4-explorer://ontology/EXTENDING.md', name: 'EXTENDING.md', title: 'Extending the ontology', mimeType: 'text/markdown', file: FILES.extending },
@@ -369,6 +427,7 @@ async function call(name, args, gh, tool) {
     case 'model_from_rdf': return modelFromRdf(args);
     case 'show_explorer': return showExplorer(args);
     case 'build_explorer_page': return buildExplorerPage(args);
+    case 'import_schema': return importSchema(args);
     default: throw new McpError(ErrorCode.InvalidParams, 'Unknown tool: ' + name);
   }
 }

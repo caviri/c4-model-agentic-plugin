@@ -2,7 +2,7 @@
 
 The architecture explorer describes a codebase with the [C4 model](https://c4model.com/): people, software systems, containers, components and code, how they relate, and how they collaborate in runtime scenarios. This folder gives that description a formal vocabulary, so the RDF graph every explorer exports means something outside the plugin.
 
-**The graph is the architecture, complete.** Every explorer page exports its model as RDF (Turtle, JSON-LD, N-Triples, `.rete`), and the graph holds everything needed to **recreate every diagram**: the map at every level, each lifecycle, and every use case as a collaboration or sequence diagram. A page rebuilt from the graph alone is identical to the original (the plugin checks this with `check-roundtrip.mjs`).
+**The graph is the architecture, complete.** Every explorer page exports its model as RDF (Turtle, JSON-LD, N-Triples, `.rete`), and the graph holds everything needed to **recreate every diagram**: the map at every level, each lifecycle, every use case as a collaboration or sequence diagram, and the Data view (schemas, tables and classes with their fields, the lines between identifiers, and which steps read and write them). A page rebuilt from the graph alone is identical to the original (the plugin checks this with `check-roundtrip.mjs`).
 
 The C4 model is Simon Brown's work. This ontology is an independent formalisation of it for this plugin; it is not endorsed by Simon Brown or by c4model.com.
 
@@ -11,11 +11,12 @@ The C4 model is Simon Brown's work. This ontology is an independent formalisatio
 | File | What | IRI |
 |---|---|---|
 | [`c4.ttl`](c4.ttl) | **Core**: the architecture. OWL 2 | `https://caviri.github.io/c4-model-agentic-plugin/ontology/c4`, terms `c4:` = `…/ontology/c4#` |
+| [`c4-data.ttl`](c4-data.ttl) | **Data**: the schemas the architecture keeps its data in, their entities and fields, the identifiers that connect them across stores, relations, and what steps read and write. OWL 2, imports the core | `…/ontology/c4-data`, terms `c4d:` = `…/ontology/c4-data#` |
 | [`c4-view.ttl`](c4-view.ttl) | **View**: how the explorer draws it. OWL 2, imports the core | `…/ontology/c4-view`, terms `c4v:` = `…/ontology/c4-view#` |
-| [`c4-shapes.ttl`](c4-shapes.ttl) | SHACL shapes every exported graph meets | `…/ontology/c4-shapes.ttl` |
+| [`c4-shapes.ttl`](c4-shapes.ttl) | SHACL shapes every exported graph meets: core, data and view modules | `…/ontology/c4-shapes.ttl` |
 | [`c4-history.ttl`](c4-history.ttl) | **History**: versions of an architecture as named graphs, with PROV-O provenance and RDF 1.2 changesets. OWL 2 | `…/ontology/c4-history`, terms `c4h:` = `…/ontology/c4-history#` |
 | [`c4-history-shapes.ttl`](c4-history-shapes.ttl) | SHACL shapes every history dataset meets | `…/ontology/c4-history-shapes.ttl` |
-| [`alignments.ttl`](alignments.ttl) | optional SKOS mappings to schema.org, Dublin Core, PROV-O | `…/ontology/alignments.ttl` |
+| [`alignments.ttl`](alignments.ttl) | optional SKOS mappings to schema.org, Dublin Core, PROV-O, and for the data module to CSVW, SHACL, OWL / RDFS, DCAT | `…/ontology/alignments.ttl` |
 | [`EXTENDING.md`](EXTENDING.md) | how to add terms of your own, with a worked example | |
 | [`examples/deployment.ttl`](examples/deployment.ttl), [`examples/deployment-shapes.ttl`](examples/deployment-shapes.ttl) | that example: deployment facts and data classification | `https://example.org/ontology/deployment` |
 
@@ -23,9 +24,10 @@ All of them are published with the documentation site under <https://caviri.gith
 
 ## Core and view
 
-An architecture is described in two modules, in the spirit of BPMN's separation of model and Diagram Interchange (a third, `c4h:`, describes how it changes over time):
+An architecture is described in two modules, in the spirit of BPMN's separation of model and Diagram Interchange, plus a module for its data (and `c4h:` describes how it all changes over time):
 
 - **`c4:` (core)** says what the architecture *is*: elements, relationships, scenarios and their steps, states, use cases, sources in the repository. This is what you query, merge with other graphs, or reason over.
+- **`c4d:` (data)** says what data it keeps and moves: schemas, entities, fields, the references between them, relations, and which steps read and write what. It is architecture too (a consumer that drops `c4v:` keeps it); it is a module of its own so that a graph without data does not need it.
 - **`c4v:` (view)** says how the explorer *shows* it: the order of every list, grid positions inside a box, colours and dashed lines, which boxes the map opens with, the pinned board, the legend, level names, toolbar texts, link templates. Every `c4v:` property is an OWL annotation property, so a reasoner draws no conclusions from it.
 
 A consumer that only cares about the architecture can drop every `c4v:` triple and lose nothing of its meaning. Recreating the page needs both.
@@ -105,6 +107,72 @@ Elements, relationships, scenarios and steps can have pictures: a screenshot of 
 
 The images are part of what the graph describes, so a page recreated from the graph shows the same pictures (with their files next to the graph, or carried in it as `data:` URIs, which makes the graph large: see the explorer's RDF graph reference).
 
+## Data: schemas, entities, fields
+
+The data module describes the data models a system keeps, drawn by the explorer's Data view: relational schemas, JSON Schemas and API payloads, ontologies, JSON-LD contexts, object-store key layouts, queue messages. A model without them exports no `c4d:` triple.
+
+| Class | What | Model |
+|---|---|---|
+| `c4d:Schema` | a data model that lives somewhere: `c4d:livesIn` an element (a data store, a container, a component), with `c4d:schemaKind` (relational, document, json-schema, ontology, object-store, queue, api, other), `c4d:format`, `c4d:namespace` | `schemas[]` |
+| `c4d:Entity` | a table, view, class, object, enum, collection, document, bucket, message or type, `c4d:inSchema` its schema; `c4d:entityKind` when the model names it; `c4d:definedBy` the code elements that define it; `c4d:represents` the ontology term it stores | `entities[]` |
+| `c4d:Table` (`c4d:View`), `c4d:Enumeration` | the entity kinds that differ in structure; written for the kind in effect (the schema kind's default when the entity names none), so `?e a c4d:Table` finds every table | `kind` |
+| `c4d:Field` | a column, property, attribute or key segment, `c4d:inEntity` its entity at `schema:position`: `c4d:declaredType`, `c4d:isPrimaryKey`, `c4d:isRequired`, `c4d:isUnique`, `c4d:isMultiValued`, `c4d:defaultValue`, `c4d:allowedValue`, `c4d:references` (an entity or a field: a foreign key, an object key, an id copied into a file, a job argument), `c4d:isSoft`, `c4d:onDelete`, `c4d:holdsStateOf` (the element whose lifecycle its values are) | `fields[]` |
+| `c4d:Index` | an index of an entity: `c4d:indexFields` (an `rdf:List`), `c4d:isUnique` | `indexes[]` |
+| `c4d:Relation` | a link between entities or fields that is not a field's own reference: `c4d:from`, `c4d:to`, `c4d:relationKind` (ref, contains, extends, maps, assoc), multiplicities, `c4d:isSoft` | `relations[]` |
+| `c4d:DataItem` | an entity or a field: what references, relations and `c4d:reads` / `c4d:writes` (on `c4:Step` and `c4:Relationship`) point at | |
+
+```mermaid
+classDiagram
+  direction LR
+  DataItem <|-- Entity
+  DataItem <|-- Field
+  Entity <|-- Table
+  Table <|-- View
+  Entity <|-- Enumeration
+  Schema --> Element : livesIn
+  Entity --> Schema : inSchema
+  Field --> Entity : inEntity
+  Entity --> Index : hasIndex
+  Entity --> Element : definedBy
+  Field --> DataItem : references
+  Field --> Element : holdsStateOf
+  Relation --> DataItem : from / to
+  Step --> DataItem : reads / writes
+  Relationship --> DataItem : reads / writes
+```
+
+From the example project's graph, trimmed:
+
+```turtle
+:dataschema:pg a c4d:Schema ;
+    rdfs:label "PostgreSQL schema" ;
+    c4d:schemaKind "relational" ;
+    c4d:livesIn :postgres .
+
+:entity:tasks a c4d:DataItem, c4d:Entity, c4d:Table ;
+    rdfs:label "tasks" ;
+    c4d:inSchema :dataschema:pg ;
+    c4d:hasField :field:tasks.id, :field:tasks.image_id, :field:tasks.status ;
+    c4d:definedBy :models .
+
+:field:tasks.image_id a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:tasks ;
+    schema:position 2 ;
+    rdfs:label "image_id" ;
+    c4d:declaredType "INTEGER" ;
+    c4d:isRequired true ; c4d:isUnique true ;
+    c4d:references :field:images.id ;
+    c4d:onDelete "cascade" .
+
+:field:tasks.status a c4d:DataItem, c4d:Field ;
+    c4d:allowedValue "pending", "in_progress", "submitted", "approved", "rejected" ;
+    c4d:holdsStateOf :lifecycle .
+
+:step:upload:17 c4d:writes :field:images.thumbnail_key, :field:images.width, :field:images.height .
+```
+
+**Describing data, not being it.** A table that stores annotations `c4d:represents` the ontology class `iat:Annotation`; it is not an instance or a subclass of it, and the mapping to CSVW (`c4d:Table` close to `csvw:Schema`, `c4d:Field` to `csvw:Column`), SHACL (node and property shapes) and OWL lives in [`alignments.ttl`](alignments.ttl) as SKOS mappings, never equivalences: a reasoner told that a table is an `owl:Class` would treat its rows as instances of it.
+
 ## States and transitions
 
 A lifecycle (the status of an order, a task) is a set of `c4:State`s inside the element that owns it, one level below it. Moves between states are `c4:Transition`s, relationships whose ends are both states and whose label is the event; the shortcut is `c4:transitionsTo`. `c4:initial` and `c4:final` mark where the lifecycle starts and ends. States are an extension beyond core C4.
@@ -171,7 +239,7 @@ The mapping lives in one place, the template's `<script id="rdf">` (`window.arch
 
 ## Validate with SHACL
 
-[`c4-shapes.ttl`](c4-shapes.ttl) checks what a graph must meet: one label, id, level (1–4) and parent per element; one address, one alt text and one owner per image; exactly one source and one target element and a label per relationship; position, source, target and scenario per step; containers inside software systems and components inside containers; transitions between states; a person as the primary actor; an order for everything the explorer lists. It is SHACL Core without `sh:or`/`sh:not`, so every engine gives the same report.
+[`c4-shapes.ttl`](c4-shapes.ttl) checks what a graph must meet: one label, id, level (1–4) and parent per element; one address, one alt text and one owner per image; exactly one source and one target element and a label per relationship; position, source, target and scenario per step; containers inside software systems and components inside containers; transitions between states; a person as the primary actor; an order for everything the explorer lists. For the data module: a kind and a place in the model per schema, one schema per entity, one entity and one position per field, references, relations, indexes, reads and writes that resolve to entities and fields of the graph, the known kinds, `onDelete` values and multiplicities, a lifecycle for `c4d:holdsStateOf`, values for an enumeration. It is SHACL Core without `sh:or`/`sh:not`, so every engine gives the same report.
 
 ```sh
 pip install pyshacl
@@ -205,15 +273,17 @@ rete sparql architecture.rete 'PREFIX c4: <https://caviri.github.io/c4-model-age
   SELECT ?scenario ?actor WHERE { ?s a c4:Scenario ; rdfs:label ?scenario ; c4:primaryActor/rdfs:label ?actor }'
 ```
 
-The RDF graph reference has eight tested queries: containers and their technologies, everything that depends on an element, what an element uses, the steps of a scenario, use cases, state transitions, elements nothing points at, and the layout of a box.
+The RDF graph reference has tested queries: containers and their technologies, everything that depends on an element, what an element uses, the steps of a scenario, use cases, state transitions, elements nothing points at, the layout of a box, and for the data module where each table lives, which steps write a column of a table, the entities that store an ontology class, and every soft reference across stores.
 
 ## Extending it
 
-Add terms in a namespace of your own, never in `c4:`; prefer subclasses and subproperties; give every term a label, a definition and a source; ship SHACL shapes with them. [EXTENDING.md](EXTENDING.md) says why and how, with a worked example from model fields to Turtle and a SPARQL query.
+Add terms in a namespace of your own, never in `c4:`, `c4d:` or `c4v:`; prefer subclasses and subproperties; give every term a label, a definition and a source; ship SHACL shapes with them. [EXTENDING.md](EXTENDING.md) says why and how, with a worked example from model fields to Turtle and a SPARQL query, and how to extend the data module (an entity kind of your own, a team's data dictionary).
 
 ## Versioning
 
 `owl:versionInfo "0.1.0"`. Until 1.0, terms may still change; every change is listed here. From 1.0 on, each release gets an `owl:versionIRI` whose file stays published, and terms are deprecated (`owl:deprecated true`, `dcterms:isReplacedBy`) for at least one minor version before they go.
+
+**Added in 0.1.0, after the first publication** (no term changed meaning): the data module [`c4-data.ttl`](c4-data.ttl) (`c4d:`, version 0.1.0); in the view module `c4v:valueList`, `c4v:definedByList`, `c4v:readList` and `c4v:writeList`, and `c4v:order`, `c4v:column`, `c4v:row`, `c4v:tone`, `c4v:dashed`, `c4v:noteList`, `c4v:technologyList` now also apply to schemas, entities, indexes and relations; in the shapes, a data module section and `c4s:LineNeedsPathShape` accepting a field's line in the file of its entity; in the history module, the element kinds schema, entity, field and relation.
 
 **Changes from the earlier, unpublished vocabulary** (`arch:` = `urn:arch-explorer:vocab#`, used by exports before 0.1.0):
 
@@ -233,4 +303,6 @@ JSON-LD terms changed with them (`kind` → `style`, `step` → `hasStep`, `scen
 - **IRIs on GitHub Pages.** The namespace lives on the project's documentation site, so it resolves today with no other service: a term IRI opens its documentation. The trade-off: the IRIs depend on the repository's name and host, and GitHub Pages cannot do content negotiation (a client asking for Turtle at `…/ontology/c4` gets HTML; the Turtle is at `…/ontology/c4.ttl`). A [w3id.org](https://w3id.org/) redirect (such as `https://w3id.org/c4-arch/`) would give permanent IRIs and content negotiation, and is the step to take before 1.0; changing the namespace then is what the rename table is for.
 - **Hash namespaces.** All terms of a module are in one document, small enough to fetch whole; `…/c4#Container` needs no server rule.
 - **Mappings, not equivalences.** Links to schema.org and others are SKOS mappings in a separate file. `owl:equivalentClass` would make a reasoner treat every `schema:SoftwareApplication` as a `c4:SoftwareSystem`, with all the C4 axioms.
+- **Kinds as literals, classes where they earn it.** Schema, entity and relation kinds are plain literals checked by the shapes (`c4d:schemaKind "relational"`), written exactly as the model gives them, so the way back is lossless. Only the entity kinds with a structure of their own have classes (`c4d:Table`, `c4d:View`, `c4d:Enumeration`), written for the kind in effect, as the core writes `c4:level` from the class.
+- **Field order is part of the data.** A table's column order is part of its definition (and of CSVW's), so a field's place is `schema:position`, as a step's, not `c4v:order`.
 - **Plain integers.** Levels, lines, positions and orders are written as `xsd:integer` literals, so a SPARQL pattern such as `c4:level 2` matches; the OWL ranges (`xsd:positiveInteger`) still hold, and the shapes check the bounds.

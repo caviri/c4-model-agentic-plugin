@@ -4,7 +4,7 @@ window.MODEL = {
     subtitle: 'examples/image-annotation-tool',
     title: 'Architecture map',
     id: 'image-annotation-tool',
-    intro: 'Humans draw labelled bounding boxes on images; every task is reviewed before it can be exported as COCO JSON. Start at the API service, then open "Task lifecycle" to see the statuses a task moves through. The Dynamic tab walks through upload, annotate, review and export.'
+    intro: 'Humans draw labelled bounding boxes on images; every task is reviewed before it can be exported as COCO JSON. Start at the API service, then open "Task lifecycle" to see the statuses a task moves through. The Dynamic tab walks through upload, annotate, review and export; the Data tab shows the tables, buckets, job messages, the COCO file and the domain vocabulary, how their identifiers connect, and which step reads or writes what.'
   },
   view: { startLevel: 2 },
 
@@ -254,13 +254,13 @@ window.MODEL = {
     { from: 'client', to: 'get-export', label: 'GET /api/exports/{id}' },
 
     // browser → MinIO, bypassing the API
-    { from: 'canvas', to: 'minio', label: 'GET presigned URLs', dashed: true },
+    { from: 'canvas', to: 'minio', label: 'GET presigned URLs', reads: ['bucket-images'], dashed: true },
 
     // api: auth
     { from: 'require-role', to: 'get-current-user', label: 'resolves the user' },
-    { from: 'get-current-user', to: 'models', label: 'loads User by token sub' },
-    { from: 'login', to: 'models', label: 'SELECT user by email' },
-    { from: 'seed', to: 'models', label: 'inserts demo users' },
+    { from: 'get-current-user', to: 'models', label: 'loads User by token sub', reads: ['users'] },
+    { from: 'login', to: 'models', label: 'SELECT user by email', reads: ['users.email', 'users.password_hash', 'users.role'] },
+    { from: 'seed', to: 'models', label: 'inserts demo users', reads: ['users'], writes: ['users'] },
 
     // api: task lifecycle
     { from: 'claim-next', to: 'apply-action', label: 'CLAIM' },
@@ -280,7 +280,7 @@ window.MODEL = {
     // api: persistence
     { from: 'upload-batch', to: 'models', label: 'INSERT Image + pending Task' },
     { from: 'claim-next', to: 'models', label: 'FOR UPDATE SKIP LOCKED' },
-    { from: 'list-tasks', to: 'models', label: 'SELECT tasks' },
+    { from: 'list-tasks', to: 'models', label: 'SELECT tasks', reads: ['tasks.status', 'tasks.assignee_id', 'tasks.created_at'] },
     { from: 'submit-task', to: 'models', label: 'commit status' },
     { from: 'reopen-task', to: 'models', label: 'commit status' },
     { from: 'annotations', to: 'models', label: 'replaces Annotation rows' },
@@ -298,8 +298,8 @@ window.MODEL = {
     { from: 'upload-image', to: 'minio', label: 'PUT originals' },
     { from: 'upload-batch', to: 'enqueue-thumbnail', label: 'per image, after commit' },
     { from: 'request-export', to: 'enqueue-export', label: 'enqueue export' },
-    { from: 'enqueue-thumbnail', to: 'redis', label: 'enqueue "thumbnails"', dashed: true },
-    { from: 'enqueue-export', to: 'redis', label: 'enqueue "exports"', dashed: true },
+    { from: 'enqueue-thumbnail', to: 'redis', label: 'enqueue "thumbnails"', writes: ['job-thumbnail'], dashed: true },
+    { from: 'enqueue-export', to: 'redis', label: 'enqueue "exports"', writes: ['job-export'], dashed: true },
 
     // worker
     { from: 'wmain', to: 'redis', label: 'consumes jobs', dashed: true },
@@ -323,20 +323,20 @@ window.MODEL = {
         { from: 'admin', to: 'admin-page', label: 'batch name + files, Upload' },
         { from: 'admin-page', to: 'client', label: 'uploadBatch(batchName, files)' },
         { from: 'client', to: 'upload-batch', label: 'POST /api/images (multipart)' },
-        { from: 'upload-batch', to: 'require-role', label: 'require_role("admin")' },
+        { from: 'upload-batch', to: 'require-role', label: 'require_role("admin")', reads: ['users.id', 'users.role'] },
         { from: 'upload-batch', to: 'upload-image', label: 'per file: upload_image(key, bytes)' },
-        { from: 'upload-image', to: 'minio', label: 'PUT images/<batch>/<uuid>-<name>' },
-        { from: 'upload-batch', to: 'models', label: 'add Image, flush, add Task(pending)' },
-        { from: 'models', to: 'postgres', label: 'INSERT images, tasks · COMMIT' },
+        { from: 'upload-image', to: 'minio', label: 'PUT images/<batch>/<uuid>-<name>', writes: ['bucket-images'] },
+        { from: 'upload-batch', to: 'models', label: 'add Image, flush, add Task(pending)', writes: ['images.batch_name', 'images.filename', 'images.storage_key', 'images.uploaded_by', 'tasks.image_id', 'tasks.status'] },
+        { from: 'models', to: 'postgres', label: 'INSERT images, tasks · COMMIT', writes: ['images', 'tasks'] },
         { from: 'upload-batch', to: 'enqueue-thumbnail', label: 'per image: enqueue_thumbnail(id)' },
-        { from: 'enqueue-thumbnail', to: 'redis', label: 'enqueue generate_thumbnail' },
-        { from: 'upload-batch', to: 'client', label: '201 · image_ids', reply: true },
-        { from: 'redis', to: 'wmain', label: 'job from queue "thumbnails"' },
-        { from: 'wmain', to: 'thumb', label: 'generate_thumbnail(image_id)' },
-        { from: 'thumb', to: 'postgres', label: 'SELECT storage_key' },
-        { from: 'thumb', to: 'minio', label: 'GET original from images' },
-        { from: 'thumb', to: 'minio', label: 'PUT thumbnails/<id>.jpg (≤ 320 px)' },
-        { from: 'thumb', to: 'postgres', label: 'UPDATE images: thumbnail_key, w, h' }
+        { from: 'enqueue-thumbnail', to: 'redis', label: 'enqueue generate_thumbnail', writes: ['job-thumbnail'] },
+        { from: 'upload-batch', to: 'client', label: '201 · image_ids', reads: ['images.id'], reply: true },
+        { from: 'redis', to: 'wmain', label: 'job from queue "thumbnails"', reads: ['job-thumbnail'] },
+        { from: 'wmain', to: 'thumb', label: 'generate_thumbnail(image_id)', reads: ['job-thumbnail.image_id'] },
+        { from: 'thumb', to: 'postgres', label: 'SELECT storage_key', reads: ['images.id', 'images.storage_key'] },
+        { from: 'thumb', to: 'minio', label: 'GET original from images', reads: ['bucket-images'] },
+        { from: 'thumb', to: 'minio', label: 'PUT thumbnails/<id>.jpg (≤ 320 px)', writes: ['bucket-thumbnails'] },
+        { from: 'thumb', to: 'postgres', label: 'UPDATE images: thumbnail_key, w, h', writes: ['images.thumbnail_key', 'images.width', 'images.height'] }
       ] },
 
     { id: 'annotate', name: 'Annotate + submit',
@@ -353,30 +353,30 @@ window.MODEL = {
         { from: 'annotator', to: 'annotate-page', label: 'opens /annotate' },
         { from: 'annotate-page', to: 'client', label: 'claimNextTask()' },
         { from: 'client', to: 'claim-next', label: 'POST /api/tasks/next' },
-        { from: 'claim-next', to: 'models', label: 'no open task → oldest pending, SKIP LOCKED' },
+        { from: 'claim-next', to: 'models', label: 'no open task → oldest pending, SKIP LOCKED', reads: ['tasks.assignee_id', 'tasks.status', 'tasks.created_at'] },
         { from: 'claim-next', to: 'apply-action', label: 'apply_action(task, CLAIM, annotator)' },
         { from: 'apply-action', to: 'next-status', label: 'pending + claim → in_progress' },
-        { from: 'claim-next', to: 'models', label: 'set assignee_id · commit' },
-        { from: 'claim-next', to: 'task-to-dict', label: 'task_to_dict(task)' },
-        { from: 'task-to-dict', to: 'image-to-dict', label: 'image_to_dict(task.image)' },
-        { from: 'image-to-dict', to: 'presigned-url', label: 'sign image + thumbnail URLs' },
-        { from: 'claim-next', to: 'client', label: '200 · task with image.url', reply: true },
+        { from: 'claim-next', to: 'models', label: 'set assignee_id · commit', writes: ['tasks.status', 'tasks.assignee_id', 'tasks.updated_at'] },
+        { from: 'claim-next', to: 'task-to-dict', label: 'task_to_dict(task)', reads: ['tasks.id', 'tasks.status', 'tasks.assignee_id', 'annotations', 'reviews.decision', 'reviews.comment'], writes: ['task-json'] },
+        { from: 'task-to-dict', to: 'image-to-dict', label: 'image_to_dict(task.image)', reads: ['images'], writes: ['image-json'] },
+        { from: 'image-to-dict', to: 'presigned-url', label: 'sign image + thumbnail URLs', reads: ['images.storage_key', 'images.thumbnail_key'], writes: ['image-json.url', 'image-json.thumbnail_url'] },
+        { from: 'claim-next', to: 'client', label: '200 · task with image.url', reads: ['task-json'], reply: true },
         { from: 'annotate-page', to: 'canvas', label: 'render image + boxes' },
-        { from: 'canvas', to: 'minio', label: 'GET image (presigned URL)' },
+        { from: 'canvas', to: 'minio', label: 'GET image (presigned URL)', reads: ['bucket-images'] },
         { from: 'annotator', to: 'canvas', label: 'drags to draw labelled boxes' },
         { from: 'annotator', to: 'annotate-page', label: 'Submit for review',
           images: [{ src: 'img/annotate-page.svg', kind: 'illustration', illustrative: true,
             alt: 'Wireframe of the Annotate page with two boxes drawn and the Submit for review button, which is enabled once there is at least one box.',
             caption: 'What the annotator sees at this step: an illustrative wireframe from AnnotatePage.tsx, not a screenshot.' }] },
         { from: 'annotate-page', to: 'client', label: 'saveAnnotations(task.id, boxes)' },
-        { from: 'client', to: 'annotations', label: 'PUT /api/tasks/{id}/annotations' },
-        { from: 'annotations', to: 'models', label: 'in_progress? replace Annotation rows' },
+        { from: 'client', to: 'annotations', label: 'PUT /api/tasks/{id}/annotations', writes: ['box-json'] },
+        { from: 'annotations', to: 'models', label: 'in_progress? replace Annotation rows', reads: ['tasks.assignee_id', 'tasks.status'], writes: ['annotations'] },
         { from: 'annotate-page', to: 'client', label: 'submitTask(task.id)' },
         { from: 'client', to: 'submit-task', label: 'POST /api/tasks/{id}/submit' },
         { from: 'submit-task', to: 'apply-action', label: 'apply_action(task, SUBMIT, annotator)' },
         { from: 'apply-action', to: 'next-status', label: 'in_progress + submit → submitted' },
-        { from: 'submit-task', to: 'models', label: 'commit' },
-        { from: 'models', to: 'postgres', label: "UPDATE tasks SET status = 'submitted'" }
+        { from: 'submit-task', to: 'models', label: 'commit', reads: ['tasks.assignee_id', 'annotations.task_id'], writes: ['tasks.status', 'tasks.updated_at'] },
+        { from: 'models', to: 'postgres', label: "UPDATE tasks SET status = 'submitted'", writes: ['tasks.status', 'tasks.updated_at'] }
       ] },
 
     { id: 'review', name: 'Review: reject, rework, approve',
@@ -385,8 +385,8 @@ window.MODEL = {
         { from: 'reviewer', to: 'review-page', label: 'opens /review' },
         { from: 'review-page', to: 'client', label: 'getReviewQueue()' },
         { from: 'client', to: 'review-queue', label: 'GET /api/reviews/queue' },
-        { from: 'review-queue', to: 'models', label: 'SELECT submitted ORDER BY updated_at' },
-        { from: 'review-page', to: 'minio', label: 'GET thumbnails (presigned URLs)' },
+        { from: 'review-queue', to: 'models', label: 'SELECT submitted ORDER BY updated_at', reads: ['tasks.status', 'tasks.updated_at', 'images', 'annotations', 'reviews.decision', 'reviews.comment'] },
+        { from: 'review-page', to: 'minio', label: 'GET thumbnails (presigned URLs)', reads: ['bucket-thumbnails'] },
         { from: 'review-page', to: 'canvas', label: 'selected task, read-only' },
         { from: 'reviewer', to: 'review-page', label: 'types comment, Reject',
           images: [{ src: 'img/review-queue.svg', kind: 'illustration', illustrative: true,
@@ -396,25 +396,25 @@ window.MODEL = {
         { from: 'client', to: 'review-task', label: 'POST /api/tasks/{id}/reviews' },
         { from: 'review-task', to: 'apply-action', label: 'apply_action(task, REJECT, reviewer)' },
         { from: 'apply-action', to: 'next-status', label: 'submitted + reject → rejected' },
-        { from: 'review-task', to: 'models', label: 'add Review(rejected, comment) · commit' },
+        { from: 'review-task', to: 'models', label: 'add Review(rejected, comment) · commit', writes: ['reviews', 'tasks.status', 'tasks.updated_at'] },
         { from: 'annotate-page', to: 'client', label: 'listMyRejectedTasks()' },
         { from: 'client', to: 'list-tasks', label: 'GET /api/tasks?status=rejected&mine=true' },
-        { from: 'list-tasks', to: 'client', label: 'tasks with last_review.comment', reply: true },
+        { from: 'list-tasks', to: 'client', label: 'tasks with last_review.comment', reads: ['task-json', 'review-json.comment'], reply: true },
         { from: 'annotator', to: 'annotate-page', label: 'reads comment, Fix' },
         { from: 'annotate-page', to: 'client', label: 'reopenTask(id)' },
         { from: 'client', to: 'reopen-task', label: 'POST /api/tasks/{id}/reopen' },
-        { from: 'reopen-task', to: 'apply-action', label: 'apply_action(task, REOPEN, annotator)' },
+        { from: 'reopen-task', to: 'apply-action', label: 'apply_action(task, REOPEN, annotator)', writes: ['tasks.status', 'tasks.updated_at'] },
         { from: 'apply-action', to: 'next-status', label: 'rejected + reopen → in_progress' },
         { from: 'annotator', to: 'canvas', label: 'corrects the boxes' },
-        { from: 'annotate-page', to: 'client', label: 'saveAnnotations() then submitTask()' },
+        { from: 'annotate-page', to: 'client', label: 'saveAnnotations() then submitTask()', writes: ['box-json', 'annotations'] },
         { from: 'client', to: 'submit-task', label: 'POST /api/tasks/{id}/submit' },
-        { from: 'submit-task', to: 'apply-action', label: 'in_progress + submit → submitted' },
+        { from: 'submit-task', to: 'apply-action', label: 'in_progress + submit → submitted', writes: ['tasks.status', 'tasks.updated_at'] },
         { from: 'reviewer', to: 'review-page', label: 'Approve' },
         { from: 'review-page', to: 'client', label: 'reviewTask(id, "approved", "")' },
         { from: 'client', to: 'review-task', label: 'POST /api/tasks/{id}/reviews' },
         { from: 'review-task', to: 'apply-action', label: 'apply_action(task, APPROVE, reviewer)' },
         { from: 'apply-action', to: 'next-status', label: 'submitted + approve → approved (final)' },
-        { from: 'review-task', to: 'models', label: 'add Review(approved) · commit' }
+        { from: 'review-task', to: 'models', label: 'add Review(approved) · commit', writes: ['reviews', 'tasks.status', 'tasks.updated_at'] }
       ] },
 
     { id: 'export', name: 'Export approved tasks (COCO)', color: 'teal',   // a flow colour by hand; the other scenarios get theirs by order
@@ -428,27 +428,384 @@ window.MODEL = {
         { from: 'admin', to: 'admin-page', label: 'Export approved annotations' },
         { from: 'admin-page', to: 'client', label: 'requestExport()' },
         { from: 'client', to: 'request-export', label: 'POST /api/exports' },
-        { from: 'request-export', to: 'models', label: 'add Export(status=queued) · commit' },
+        { from: 'request-export', to: 'models', label: 'add Export(status=queued) · commit', writes: ['exports'] },
         { from: 'request-export', to: 'enqueue-export', label: 'enqueue_export(export.id)' },
-        { from: 'enqueue-export', to: 'redis', label: 'enqueue export_approved (600 s)' },
-        { from: 'request-export', to: 'client', label: '202 · status queued', reply: true },
-        { from: 'redis', to: 'wmain', label: 'job from queue "exports"' },
-        { from: 'wmain', to: 'export-approved', label: 'export_approved(export_id)' },
-        { from: 'export-approved', to: 'postgres', label: "UPDATE exports SET status = 'running'" },
+        { from: 'enqueue-export', to: 'redis', label: 'enqueue export_approved (600 s)', writes: ['job-export'] },
+        { from: 'request-export', to: 'client', label: '202 · status queued', reads: ['export-json'], reply: true },
+        { from: 'redis', to: 'wmain', label: 'job from queue "exports"', reads: ['job-export'] },
+        { from: 'wmain', to: 'export-approved', label: 'export_approved(export_id)', reads: ['job-export.export_id'] },
+        { from: 'export-approved', to: 'postgres', label: "UPDATE exports SET status = 'running'", writes: ['exports.status'] },
         { from: 'export-approved', to: 'approved-boxes', label: 'execute APPROVED_BOXES' },
-        { from: 'export-approved', to: 'postgres', label: "SELECT boxes WHERE status = 'approved'" },
-        { from: 'export-approved', to: 'build-coco', label: 'build_coco(rows)' },
-        { from: 'export-approved', to: 'minio', label: 'PUT exports/export-<id>.coco.json' },
-        { from: 'export-approved', to: 'postgres', label: 'UPDATE exports: done, key, task_count' },
+        { from: 'export-approved', to: 'postgres', label: "SELECT boxes WHERE status = 'approved'", reads: ['tasks.id', 'tasks.image_id', 'tasks.status', 'images.id', 'images.filename', 'images.width', 'images.height', 'annotations.id', 'annotations.task_id', 'annotations.label', 'annotations.x', 'annotations.y', 'annotations.width', 'annotations.height'] },
+        { from: 'export-approved', to: 'build-coco', label: 'build_coco(rows)', writes: ['coco-file', 'coco-image', 'coco-annotation', 'coco-category'] },
+        { from: 'export-approved', to: 'minio', label: 'PUT exports/export-<id>.coco.json', writes: ['bucket-exports'] },
+        { from: 'export-approved', to: 'postgres', label: 'UPDATE exports: done, key, task_count', writes: ['exports.status', 'exports.storage_key', 'exports.task_count', 'exports.finished_at'] },
         { from: 'admin-page', to: 'client', label: 'getExport(id) every 2 s' },
         { from: 'client', to: 'get-export', label: 'GET /api/exports/{id}' },
-        { from: 'get-export', to: 'export-to-dict', label: 'export_to_dict(export)' },
-        { from: 'export-to-dict', to: 'presigned-url', label: 'sign exports/<storage_key>' },
-        { from: 'get-export', to: 'client', label: '200 · done + download_url', reply: true },
+        { from: 'get-export', to: 'export-to-dict', label: 'export_to_dict(export)', reads: ['exports'], writes: ['export-json'] },
+        { from: 'export-to-dict', to: 'presigned-url', label: 'sign exports/<storage_key>', reads: ['exports.storage_key'], writes: ['export-json.download_url'] },
+        { from: 'get-export', to: 'client', label: '200 · done + download_url', reads: ['export-json'], reply: true },
         { from: 'admin', to: 'admin-page', label: 'clicks Download COCO JSON' },
-        { from: 'admin-page', to: 'minio', label: 'GET export file (presigned URL)' }
+        { from: 'admin-page', to: 'minio', label: 'GET export file (presigned URL)', reads: ['bucket-exports', 'coco-file'] }
       ] }
   ],
+
+  // ───────────── Data layer: the data models, where they live, and how their identifiers connect ─────────────
+  schemas: [
+    { id: 'pg', name: 'PostgreSQL schema', kind: 'relational', format: 'sql', in: 'postgres', tech: ['PostgreSQL 16', 'SQLAlchemy 2'],
+      path: 'db/migrations/001_init.sql',
+      desc: 'The system of record: six tables created once by db/migrations/001_init.sql. The API maps them with SQLAlchemy models; the worker uses plain SQL.' },
+    { id: 'buckets', name: 'MinIO buckets', kind: 'object-store', in: 'minio', tech: ['MinIO', 'S3 API'],
+      path: 'docker-compose.yml', line: 70,
+      desc: 'The three buckets minio-init creates (mc mb). An object is found by its key; PostgreSQL keeps the keys, never the bytes.' },
+    { id: 'rq', name: 'RQ job messages', kind: 'queue', in: 'redis', tech: ['RQ', 'Redis 7'],
+      path: 'api/app/queue.py', line: 13,
+      desc: 'The two job types the API enqueues and the worker runs. A job names its function by dotted path and carries one id; the worker reads everything else from PostgreSQL.' },
+    { id: 'coco', name: 'COCO export file', kind: 'json-schema', format: 'json-schema', in: 'minio', tech: ['JSON', 'JSON Schema 2020-12'],
+      path: 'schemas/coco-export.schema.json',
+      desc: 'The JSON file an export produces, stored as an object of the exports bucket (so it lives in MinIO). The worker builds it (build_coco, see "Defined in"); the admin downloads it through a presigned URL.' },
+    { id: 'api-json', name: 'API JSON payloads', kind: 'api', in: 'api', tech: ['FastAPI', 'TypeScript'],
+      path: 'api/app/routes/',
+      desc: 'Plain dicts built by the routers (there are no response models), typed again in web/src/api/client.ts. Only the task and export payloads are drawn: they carry the presigned URLs and nest the other objects.' },
+    { id: 'vocab', name: 'Annotation vocabulary', kind: 'ontology', format: 'owl', in: 'iat', namespace: 'https://example.org/iat#',
+      tech: ['OWL 2', 'SKOS'], path: 'schemas/annotation-vocabulary.ttl', line: 16,
+      desc: 'A small OWL ontology of the domain, aligned with the W3C Web Annotation vocabulary (oa:), schema.org and Dublin Core. A documentation artefact that no service loads, so it sits on the system as a whole.' },
+    { id: 'task-ld', name: 'Task JSON-LD context', kind: 'other', format: 'jsonld-context', in: 'api', namespace: 'https://example.org/iat#',
+      tech: ['JSON-LD'], path: 'schemas/task.context.jsonld', line: 2,
+      desc: 'Turns the task JSON of the API into linked data in the terms of the annotation vocabulary. The API does not serve it yet: a client applies it to a task answer.' }
+  ],
+
+  entities: [
+    // PostgreSQL: db/migrations/001_init.sql, mapped by the SQLAlchemy models in api/app/models.py
+    { id: 'users', schema: 'pg', name: 'users', code: 'models', path: 'db/migrations/001_init.sql', line: 3,
+      desc: 'Accounts. One demo user per role is created on the first API start (seed_demo_users).',
+      fields: [
+        { name: 'id',            type: 'SERIAL', pk: true, line: 4 },
+        { name: 'email',         type: 'TEXT', required: true, unique: true, line: 5, desc: 'The login name.' },
+        { name: 'password_hash', type: 'TEXT', required: true, line: 6, desc: 'bcrypt hash (passlib). Never returned by the API.' },
+        { name: 'role',          type: 'TEXT', required: true, values: ['admin', 'annotator', 'reviewer'], line: 7 }
+      ] },
+    { id: 'images', schema: 'pg', name: 'images', code: 'models', path: 'db/migrations/001_init.sql', line: 10,
+      desc: 'One row per uploaded file. The bytes are in MinIO: storage_key and thumbnail_key are object keys.',
+      fields: [
+        { name: 'id',            type: 'SERIAL', pk: true, line: 11 },
+        { name: 'batch_name',    type: 'TEXT', required: true, line: 12 },
+        { name: 'filename',      type: 'TEXT', required: true, line: 13, desc: 'The name of the uploaded file.' },
+        { name: 'storage_key',   type: 'TEXT', required: true, ref: 'bucket-images.key', refLabel: 'object key', soft: true, line: 14 },
+        { name: 'thumbnail_key', type: 'TEXT', ref: 'bucket-thumbnails.key', refLabel: 'object key', soft: true, line: 15, desc: 'Set by the thumbnail job; NULL until it has run.' },
+        { name: 'width',         type: 'INTEGER', line: 16, desc: 'Pixels, set by the thumbnail job.' },
+        { name: 'height',        type: 'INTEGER', line: 17, desc: 'Pixels, set by the thumbnail job.' },
+        { name: 'uploaded_by',   type: 'INTEGER', required: true, ref: 'users.id', refLabel: 'uploaded by', line: 18 },
+        { name: 'created_at',    type: 'TIMESTAMPTZ', required: true, default: 'now()', line: 19 }
+      ] },
+    { id: 'tasks', schema: 'pg', name: 'tasks', code: 'models', path: 'db/migrations/001_init.sql', line: 23,
+      desc: 'One task per image (image_id is UNIQUE). Its status is the annotation lifecycle; apply_action() is the only code that changes it.',
+      notes: ['tasks_status_idx serves claim_next_task() (pending, oldest first). The review queue orders by updated_at, which no index covers.'],
+      fields: [
+        { name: 'id',          type: 'SERIAL', pk: true, line: 24 },
+        { name: 'image_id',    type: 'INTEGER', required: true, unique: true, ref: 'images.id', onDelete: 'cascade', line: 25 },
+        { name: 'assignee_id', type: 'INTEGER', ref: 'users.id', refLabel: 'assignee', line: 26, desc: 'The annotator who claimed the task; NULL while it is pending.' },
+        { name: 'status',      type: 'TEXT', required: true, default: "'pending'", values: ['pending', 'in_progress', 'submitted', 'approved', 'rejected'], states: 'lifecycle', line: 27 },
+        { name: 'created_at',  type: 'TIMESTAMPTZ', required: true, default: 'now()', line: 29 },
+        { name: 'updated_at',  type: 'TIMESTAMPTZ', required: true, default: 'now()', line: 30, desc: 'Refreshed by the ORM on every UPDATE (onupdate=func.now(), api/app/models.py line 41); the database has no trigger.' }
+      ],
+      indexes: [{ name: 'tasks_status_idx', fields: ['status', 'created_at'] }] },
+    { id: 'annotations', schema: 'pg', name: 'annotations', code: 'models', path: 'db/migrations/001_init.sql', line: 35,
+      desc: 'Labelled bounding boxes, in pixels of the original image. Saving a task replaces all its rows (delete-orphan cascade on Task.annotations).',
+      fields: [
+        { name: 'id',         type: 'SERIAL', pk: true, line: 36 },
+        { name: 'task_id',    type: 'INTEGER', required: true, ref: 'tasks.id', onDelete: 'cascade', line: 37 },
+        { name: 'label',      type: 'TEXT', required: true, line: 38, desc: 'Free text. Non-empty is checked by the API (BoxIn), not by the database.' },
+        { name: 'x',          type: 'REAL', required: true, line: 39 },
+        { name: 'y',          type: 'REAL', required: true, line: 40 },
+        { name: 'width',      type: 'REAL', required: true, line: 41 },
+        { name: 'height',     type: 'REAL', required: true, line: 42 },
+        { name: 'created_at', type: 'TIMESTAMPTZ', required: true, default: 'now()', line: 43 }
+      ],
+      indexes: [{ name: 'annotations_task_idx', fields: ['task_id'] }] },
+    { id: 'reviews', schema: 'pg', name: 'reviews', code: 'models', path: 'db/migrations/001_init.sql', line: 48,
+      desc: 'Review history: a task that is rejected and resubmitted has several rows. The task JSON shows only the latest (last_review).',
+      fields: [
+        { name: 'id',          type: 'SERIAL', pk: true, line: 49 },
+        { name: 'task_id',     type: 'INTEGER', required: true, ref: 'tasks.id', onDelete: 'cascade', line: 50 },
+        { name: 'reviewer_id', type: 'INTEGER', required: true, ref: 'users.id', refLabel: 'reviewer', line: 51 },
+        { name: 'decision',    type: 'TEXT', required: true, values: ['approved', 'rejected'], line: 52 },
+        { name: 'comment',     type: 'TEXT', required: true, default: "''", line: 53, desc: 'Required when rejecting: checked by the API (422), not by the database.' },
+        { name: 'created_at',  type: 'TIMESTAMPTZ', required: true, default: 'now()', line: 54 }
+      ],
+      indexes: [{ name: 'reviews_task_idx', fields: ['task_id', 'created_at'] }] },
+    { id: 'exports', schema: 'pg', name: 'exports', code: 'models', path: 'db/migrations/001_init.sql', line: 59,
+      desc: 'One row per COCO export run. The API inserts it as queued; the worker moves it to running, then done or failed, with plain SQL.',
+      fields: [
+        { name: 'id',           type: 'SERIAL', pk: true, line: 60 },
+        { name: 'requested_by', type: 'INTEGER', required: true, ref: 'users.id', refLabel: 'requested by', line: 61 },
+        { name: 'status',       type: 'TEXT', required: true, default: "'queued'", values: ['queued', 'running', 'done', 'failed'], line: 62 },
+        { name: 'storage_key',  type: 'TEXT', ref: 'bucket-exports.key', refLabel: 'object key', soft: true, line: 64, desc: 'Set when the file is stored; NULL before, and after a failure.' },
+        { name: 'task_count',   type: 'INTEGER', line: 65, desc: 'The number of images in the file (len(coco["images"])): one per approved task, since a task cannot be submitted without a box.' },
+        { name: 'created_at',   type: 'TIMESTAMPTZ', required: true, default: 'now()', line: 66 },
+        { name: 'finished_at',  type: 'TIMESTAMPTZ', line: 67, desc: 'Set together with status done; stays NULL when the export fails.' }
+      ] },
+
+    // MinIO: one entity per bucket; the key layout is its identifier (names in api/app/storage.py and worker/clients.py)
+    { id: 'bucket-images', schema: 'buckets', name: 'images', code: ['minio-init', 'upload-batch', 'upload-image'], path: 'api/app/routes/images.py', line: 41,
+      desc: 'Original uploads, stored by the API before the rows are committed. Read by the thumbnail job and, through presigned URLs, by the browser.',
+      fields: [
+        { name: 'key',          type: '<batch_name>/<uuid hex>-<filename>', pk: true, line: 41, desc: 'Built in upload_batch(); kept in images.storage_key.' },
+        { name: 'Content-Type', type: 'string', values: ['image/jpeg', 'image/png'], line: 14, desc: 'ALLOWED_TYPES; anything else is refused with 415.' },
+        { name: 'body',         type: 'bytes', desc: 'The uploaded file as sent.' }
+      ] },
+    { id: 'bucket-thumbnails', schema: 'buckets', name: 'thumbnails', code: ['minio-init', 'thumb'], path: 'worker/jobs/thumbnail.py', line: 28,
+      desc: 'JPEG thumbnails written by the thumbnail job; the review queue loads them through presigned URLs.',
+      fields: [
+        { name: 'key',          type: '<image_id>.jpg', pk: true, line: 28, desc: 'Kept in images.thumbnail_key.' },
+        { name: 'image_id',     type: 'INTEGER', required: true, ref: 'images.id', refLabel: 'in the key', soft: true, line: 28, desc: 'Key segment: the image it was made from.' },
+        { name: 'Content-Type', type: 'string', values: ['image/jpeg'], line: 30 },
+        { name: 'body',         type: 'JPEG', line: 26, desc: 'At most 320 × 320 px, RGB, quality 85.' }
+      ] },
+    { id: 'bucket-exports', schema: 'buckets', name: 'exports', code: ['minio-init', 'export-approved'], path: 'worker/jobs/export_coco.py', line: 57,
+      desc: 'COCO files written by the export job; the admin downloads them through a presigned URL.',
+      fields: [
+        { name: 'key',          type: 'export-<export_id>.coco.json', pk: true, line: 57, desc: 'Kept in exports.storage_key.' },
+        { name: 'export_id',    type: 'INTEGER', required: true, ref: 'exports.id', refLabel: 'in the key', soft: true, line: 57, desc: 'Key segment: the export run that wrote it.' },
+        { name: 'Content-Type', type: 'string', values: ['application/json'], line: 62 },
+        { name: 'body',         type: 'CocoExport', line: 61, desc: 'json.dumps(coco), UTF-8: the COCO export file.' }
+      ] },
+
+    // RQ: enqueued in api/app/queue.py, consumed by worker/main.py
+    { id: 'job-thumbnail', schema: 'rq', name: 'generate_thumbnail(image_id)', code: ['enqueue-thumbnail', 'thumb'], path: 'api/app/queue.py', line: 18,
+      desc: 'Enqueued once per uploaded image, after the commit, on the queue "thumbnails". No job timeout is set (RQ default).',
+      fields: [
+        { name: 'id',        type: 'string', pk: true, desc: 'RQ job id, returned by enqueue_thumbnail() and not stored anywhere.' },
+        { name: 'origin',    type: 'string', required: true, values: ['thumbnails'], line: 13, desc: 'The queue.' },
+        { name: 'func_name', type: 'string', required: true, values: ['jobs.thumbnail.generate_thumbnail'], line: 18 },
+        { name: 'image_id',  type: 'int', required: true, ref: 'images.id', refLabel: 'job argument', soft: true, line: 18, desc: 'args[0], the only argument.' }
+      ] },
+    { id: 'job-export', schema: 'rq', name: 'export_approved(export_id)', code: ['enqueue-export', 'export-approved'], path: 'api/app/queue.py', line: 23,
+      desc: 'Enqueued by request_export() on the queue "exports".',
+      fields: [
+        { name: 'id',        type: 'string', pk: true, desc: 'RQ job id, returned by enqueue_export() and not stored anywhere.' },
+        { name: 'origin',    type: 'string', required: true, values: ['exports'], line: 14, desc: 'The queue.' },
+        { name: 'func_name', type: 'string', required: true, values: ['jobs.export_coco.export_approved'], line: 23 },
+        { name: 'export_id', type: 'int', required: true, ref: 'exports.id', refLabel: 'job argument', soft: true, line: 23, desc: 'args[0], the only argument.' },
+        { name: 'timeout',   type: 'int', line: 23, desc: 'job_timeout=600: seconds before RQ stops the job.' }
+      ] },
+
+    // COCO export file: built by build_coco() in worker/jobs/export_coco.py, documented by schemas/coco-export.schema.json
+    { id: 'coco-file', schema: 'coco', name: 'CocoExport', code: ['build-coco', 'export-approved'], iri: 'https://example.org/iat/schemas/coco-export.schema.json',
+      path: 'schemas/coco-export.schema.json', line: 4,
+      desc: 'The whole file: three arrays. A subset of the COCO object detection format (no info, licenses or segmentation).',
+      fields: [
+        { name: 'images',      type: 'CocoImage[]', required: true, many: true, line: 10 },
+        { name: 'annotations', type: 'CocoAnnotation[]', required: true, many: true, line: 15 },
+        { name: 'categories',  type: 'CocoCategory[]', required: true, many: true, line: 20 }
+      ] },
+    { id: 'coco-image', schema: 'coco', name: 'CocoImage', code: 'build-coco', iri: 'https://example.org/iat/schemas/coco-export.schema.json#/$defs/CocoImage',
+      path: 'schemas/coco-export.schema.json', line: 27,
+      desc: 'One per approved image, ordered by images.id.',
+      fields: [
+        { name: 'id',        type: 'integer', pk: true, ref: 'images.id', refLabel: 'same id', soft: true, line: 32 },
+        { name: 'file_name', type: 'string', required: true, line: 33, desc: 'images.filename, not the object key.' },
+        { name: 'width',     type: 'integer | null', required: true, line: 34, desc: 'images.width; null while the thumbnail job has not run.' },
+        { name: 'height',    type: 'integer | null', required: true, line: 35, desc: 'images.height; null while the thumbnail job has not run.' }
+      ] },
+    { id: 'coco-annotation', schema: 'coco', name: 'CocoAnnotation', code: 'build-coco', iri: 'https://example.org/iat/schemas/coco-export.schema.json#/$defs/CocoAnnotation',
+      path: 'schemas/coco-export.schema.json', line: 38,
+      desc: 'One per box of an approved task, ordered by image, then by annotation id.',
+      fields: [
+        { name: 'id',          type: 'integer', pk: true, ref: 'annotations.id', refLabel: 'same id', soft: true, line: 43 },
+        { name: 'image_id',    type: 'integer', required: true, ref: 'coco-image.id', soft: true, line: 44 },
+        { name: 'category_id', type: 'integer', required: true, ref: 'coco-category.id', soft: true, line: 45 },
+        { name: 'bbox',        type: 'number[4]', required: true, many: true, line: 46, desc: '[x, y, width, height]: annotations.x, y, width, height.' },
+        { name: 'area',        type: 'number', required: true, line: 58, desc: 'width * height, in square pixels.' },
+        { name: 'iscrowd',     type: 'integer', required: true, line: 59, desc: 'Always 0 ("const": 0).' }
+      ] },
+    { id: 'coco-category', schema: 'coco', name: 'CocoCategory', code: 'build-coco', iri: 'https://example.org/iat/schemas/coco-export.schema.json#/$defs/CocoCategory',
+      path: 'schemas/coco-export.schema.json', line: 62,
+      desc: 'One per distinct label. Ids are given 1, 2, 3 … in order of first appearance in this export, so they are not stable across exports.',
+      fields: [
+        { name: 'id',   type: 'integer', pk: true, line: 67 },
+        { name: 'name', type: 'string', required: true, unique: true, ref: 'annotations.label', refLabel: 'distinct label', soft: true, line: 68 }
+      ] },
+
+    // API JSON: dicts built in api/app/routes/*.py, typed again in web/src/api/client.ts
+    { id: 'task-json', schema: 'api-json', name: 'task', code: ['task-to-dict', 'client'], path: 'api/app/routes/tasks.py', line: 15,
+      desc: 'What every task route returns (task_to_dict). The web app types it as Task.',
+      fields: [
+        { name: 'id',          type: 'int', pk: true, ref: 'tasks.id', soft: true, line: 18 },
+        { name: 'status',      type: 'string', required: true, values: ['pending', 'in_progress', 'submitted', 'approved', 'rejected'], states: 'lifecycle', line: 19 },
+        { name: 'assignee_id', type: 'int | null', required: true, ref: 'users.id', soft: true, line: 20 },
+        { name: 'image',       type: 'image', required: true, line: 21 },
+        { name: 'annotations', type: 'box[]', required: true, many: true, line: 22 },
+        { name: 'last_review', type: 'last_review | null', required: true, line: 26, desc: 'The most recent review only (task.reviews[-1]).' }
+      ] },
+    { id: 'image-json', schema: 'api-json', name: 'image', code: ['image-to-dict', 'client'], path: 'api/app/routes/images.py', line: 17,
+      desc: 'image_to_dict(), also the answer of GET /api/images/{id}. The object keys never leave the API: the browser gets presigned URLs instead.',
+      fields: [
+        { name: 'id',            type: 'int', pk: true, ref: 'images.id', soft: true, line: 19 },
+        { name: 'batch_name',    type: 'string', required: true, line: 20, desc: 'Sent, but missing from the Task type in web/src/api/client.ts.' },
+        { name: 'filename',      type: 'string', required: true, line: 21 },
+        { name: 'width',         type: 'int | null', required: true, line: 22 },
+        { name: 'height',        type: 'int | null', required: true, line: 23 },
+        { name: 'url',           type: 'string', required: true, ref: 'bucket-images', refLabel: 'presigned GET', soft: true, line: 24, desc: 'Signed for 1 h against the public MinIO endpoint.' },
+        { name: 'thumbnail_url', type: 'string | null', required: true, ref: 'bucket-thumbnails', refLabel: 'presigned GET', soft: true, line: 25, desc: 'null until the thumbnail job has run.' }
+      ] },
+    { id: 'box-json', schema: 'api-json', name: 'box', code: ['task-to-dict', 'annotations', 'client'], path: 'api/app/routes/tasks.py', line: 23,
+      desc: 'One annotation in the task JSON. PUT …/annotations takes a list of the same objects without id (BoxIn, api/app/routes/annotations.py line 15).',
+      fields: [
+        { name: 'id',     type: 'int', pk: true, ref: 'annotations.id', soft: true, line: 23, desc: 'Absent in the PUT body.' },
+        { name: 'label',  type: 'string', required: true, line: 23, desc: 'BoxIn: at least one character.' },
+        { name: 'x',      type: 'float', required: true, line: 23, desc: 'BoxIn: ≥ 0.' },
+        { name: 'y',      type: 'float', required: true, line: 23, desc: 'BoxIn: ≥ 0.' },
+        { name: 'width',  type: 'float', required: true, line: 23, desc: 'BoxIn: > 0.' },
+        { name: 'height', type: 'float', required: true, line: 23, desc: 'BoxIn: > 0.' }
+      ] },
+    { id: 'review-json', schema: 'api-json', name: 'last_review', code: ['task-to-dict', 'client'], path: 'api/app/routes/tasks.py', line: 26,
+      desc: 'The latest row of reviews for the task, without its id; null when the task was never reviewed.',
+      fields: [
+        { name: 'decision', type: 'string', required: true, values: ['approved', 'rejected'], line: 27 },
+        { name: 'comment',  type: 'string', required: true, line: 27 }
+      ] },
+    { id: 'export-json', schema: 'api-json', name: 'export', code: ['export-to-dict', 'client'], path: 'api/app/routes/export.py', line: 13,
+      desc: 'export_to_dict(), the answer of POST /api/exports and GET /api/exports/{id}. The web app types it as ExportJob, without the two timestamps.',
+      fields: [
+        { name: 'id',           type: 'int', pk: true, ref: 'exports.id', soft: true, line: 15 },
+        { name: 'status',       type: 'string', required: true, values: ['queued', 'running', 'done', 'failed'], line: 16 },
+        { name: 'task_count',   type: 'int | null', required: true, line: 17 },
+        { name: 'created_at',   type: 'datetime', required: true, line: 18 },
+        { name: 'finished_at',  type: 'datetime | null', required: true, line: 19 },
+        { name: 'download_url', type: 'string | null', required: true, ref: 'bucket-exports', refLabel: 'presigned GET', soft: true, line: 20, desc: 'null until the worker has stored the file.' }
+      ] },
+
+    // Annotation vocabulary: schemas/annotation-vocabulary.ttl (one entity per class; its properties are the fields)
+    { id: 'iat-user', schema: 'vocab', name: 'iat:User', iri: 'https://example.org/iat#User', path: 'schemas/annotation-vocabulary.ttl', line: 23,
+      desc: 'Someone who can sign in; a schema:Person. The role is one of three disjoint subclasses.',
+      fields: [
+        { name: 'iat:email', type: 'xsd:string', iri: 'https://example.org/iat#email', line: 46, desc: 'Sub-property of schema:email.' }
+      ] },
+    { id: 'iat-admin', schema: 'vocab', name: 'iat:Admin', iri: 'https://example.org/iat#Admin', path: 'schemas/annotation-vocabulary.ttl', line: 28,
+      desc: "users.role = 'admin'." },
+    { id: 'iat-annotator', schema: 'vocab', name: 'iat:Annotator', iri: 'https://example.org/iat#Annotator', path: 'schemas/annotation-vocabulary.ttl', line: 33,
+      desc: "users.role = 'annotator'." },
+    { id: 'iat-reviewer', schema: 'vocab', name: 'iat:Reviewer', iri: 'https://example.org/iat#Reviewer', path: 'schemas/annotation-vocabulary.ttl', line: 38,
+      desc: "users.role = 'reviewer'." },
+    { id: 'iat-image', schema: 'vocab', name: 'iat:Image', iri: 'https://example.org/iat#Image', path: 'schemas/annotation-vocabulary.ttl', line: 54,
+      desc: 'An uploaded image; a schema:ImageObject.',
+      fields: [
+        { name: 'iat:batch',      type: 'xsd:string', iri: 'https://example.org/iat#batch', line: 59 },
+        { name: 'iat:fileName',   type: 'xsd:string', iri: 'https://example.org/iat#fileName', line: 64 },
+        { name: 'iat:width',      iri: 'https://example.org/iat#width', line: 74, desc: 'Pixels. No domain or range: boxes use it too.' },
+        { name: 'iat:height',     iri: 'https://example.org/iat#height', line: 77, desc: 'Pixels. No domain or range: boxes use it too.' },
+        { name: 'iat:uploadedBy', type: 'iat:Admin', ref: 'iat-admin', iri: 'https://example.org/iat#uploadedBy', line: 69 },
+        { name: 'iat:created',    type: 'xsd:dateTime', iri: 'https://example.org/iat#created', line: 80, desc: 'Sub-property of dcterms:created.' }
+      ] },
+    { id: 'iat-task', schema: 'vocab', name: 'iat:Task', iri: 'https://example.org/iat#Task', path: 'schemas/annotation-vocabulary.ttl', line: 87,
+      desc: 'The annotation work on one image.',
+      fields: [
+        { name: 'iat:image',    type: 'iat:Image', unique: true, ref: 'iat-image', iri: 'https://example.org/iat#image', line: 91, desc: 'Functional and inverse functional: one task per image.' },
+        { name: 'iat:assignee', type: 'iat:Annotator', ref: 'iat-annotator', iri: 'https://example.org/iat#assignee', line: 96 },
+        { name: 'iat:status',   type: 'iat:TaskStatus', ref: 'iat-task-status', iri: 'https://example.org/iat#status', line: 101 }
+      ] },
+    { id: 'iat-task-status', schema: 'vocab', name: 'iat:TaskStatus', kind: 'enum', iri: 'https://example.org/iat#TaskStatus', path: 'schemas/annotation-vocabulary.ttl', line: 106,
+      desc: 'An enumerated class of five SKOS concepts. skos:notation holds the value stored in tasks.status (iat:inProgress is "in_progress").',
+      values: ['iat:pending', 'iat:inProgress', 'iat:submitted', 'iat:approved', 'iat:rejected'] },
+    { id: 'iat-annotation', schema: 'vocab', name: 'iat:Annotation', iri: 'https://example.org/iat#Annotation', path: 'schemas/annotation-vocabulary.ttl', line: 147,
+      desc: 'A labelled box: an oa:Annotation motivated by oa:classifying, whose body is the label and whose target is the xywh region of the image.',
+      fields: [
+        { name: 'iat:task',    type: 'iat:Task', ref: 'iat-task', iri: 'https://example.org/iat#task', line: 153 },
+        { name: 'iat:label',   type: 'xsd:string', iri: 'https://example.org/iat#label', line: 158 },
+        { name: 'iat:x',       type: 'xsd:double', iri: 'https://example.org/iat#x', line: 163 },
+        { name: 'iat:y',       type: 'xsd:double', iri: 'https://example.org/iat#y', line: 168 },
+        { name: 'iat:width',   iri: 'https://example.org/iat#width', line: 74 },
+        { name: 'iat:height',  iri: 'https://example.org/iat#height', line: 77 },
+        { name: 'iat:created', type: 'xsd:dateTime', iri: 'https://example.org/iat#created', line: 80 }
+      ] },
+    { id: 'iat-review', schema: 'vocab', name: 'iat:Review', iri: 'https://example.org/iat#Review', path: 'schemas/annotation-vocabulary.ttl', line: 175,
+      desc: 'A review decision: an oa:Annotation motivated by oa:assessing, whose target is the task.',
+      fields: [
+        { name: 'iat:reviewOf', type: 'iat:Task', ref: 'iat-task', iri: 'https://example.org/iat#reviewOf', line: 181, desc: 'Sub-property of oa:hasTarget.' },
+        { name: 'iat:reviewer', type: 'iat:Reviewer', ref: 'iat-reviewer', iri: 'https://example.org/iat#reviewer', line: 187, desc: 'Sub-property of dcterms:creator.' },
+        { name: 'iat:decision', type: 'string', values: ['approved', 'rejected'], iri: 'https://example.org/iat#decision', line: 193 },
+        { name: 'iat:comment',  type: 'xsd:string', iri: 'https://example.org/iat#comment', line: 198 },
+        { name: 'iat:created',  type: 'xsd:dateTime', iri: 'https://example.org/iat#created', line: 80 }
+      ] },
+
+    // JSON-LD context: schemas/task.context.jsonld (one field per term; type = what the term expands to)
+    { id: 'task-context', schema: 'task-ld', name: 'task.context.jsonld', kind: 'document', path: 'schemas/task.context.jsonld', line: 2,
+      desc: 'One term per key of the task JSON and of the image, box and last_review inside it. Each status value is a term too, so "in_progress" becomes the individual iat:inProgress.',
+      notes: ['assignee_id is left out on purpose: it is a bare integer, not the IRI of a user, and keys without a term are dropped.', 'The nodes stay untyped (the JSON has no type key); their classes follow from the rdfs:domain of the properties.'],
+      fields: [
+        { name: 'id',            type: 'dcterms:identifier', iri: 'http://purl.org/dc/terms/identifier', line: 8 },
+        { name: 'status',        type: 'iat:status · @vocab', values: ['pending', 'in_progress', 'submitted', 'approved', 'rejected'], iri: 'https://example.org/iat#status', line: 9 },
+        { name: 'image',         type: 'iat:image', iri: 'https://example.org/iat#image', line: 16 },
+        { name: 'batch_name',    type: 'iat:batch', iri: 'https://example.org/iat#batch', line: 17 },
+        { name: 'filename',      type: 'iat:fileName', iri: 'https://example.org/iat#fileName', line: 18 },
+        { name: 'width',         type: 'iat:width', iri: 'https://example.org/iat#width', line: 19 },
+        { name: 'height',        type: 'iat:height', iri: 'https://example.org/iat#height', line: 20 },
+        { name: 'url',           type: 'schema:contentUrl · @id', iri: 'https://schema.org/contentUrl', line: 21 },
+        { name: 'thumbnail_url', type: 'schema:thumbnailUrl · @id', iri: 'https://schema.org/thumbnailUrl', line: 22 },
+        { name: 'annotations',   type: '@reverse iat:task', many: true, iri: 'https://example.org/iat#task', line: 24, desc: 'Each box points at the task.' },
+        { name: 'label',         type: 'iat:label', iri: 'https://example.org/iat#label', line: 25 },
+        { name: 'x',             type: 'iat:x · xsd:double', iri: 'https://example.org/iat#x', line: 26 },
+        { name: 'y',             type: 'iat:y · xsd:double', iri: 'https://example.org/iat#y', line: 27 },
+        { name: 'last_review',   type: '@reverse iat:reviewOf', iri: 'https://example.org/iat#reviewOf', line: 29, desc: 'The review points at the task.' },
+        { name: 'decision',      type: 'iat:decision', iri: 'https://example.org/iat#decision', line: 30 },
+        { name: 'comment',       type: 'iat:comment', iri: 'https://example.org/iat#comment', line: 31 }
+      ] }
+  ],
+
+  relations: [
+    // nesting: objects inside objects, a file inside a bucket
+    { from: 'task-json.image',       to: 'image-json',      kind: 'contains', card: ['1', '1'] },
+    { from: 'task-json.annotations', to: 'box-json',        kind: 'contains', card: ['1', '0..*'] },
+    { from: 'task-json.last_review', to: 'review-json',     kind: 'contains', card: ['1', '0..1'] },
+    { from: 'coco-file.images',      to: 'coco-image',      kind: 'contains', card: ['1', '0..*'] },
+    { from: 'coco-file.annotations', to: 'coco-annotation', kind: 'contains', card: ['1', '0..*'] },
+    { from: 'coco-file.categories',  to: 'coco-category',   kind: 'contains', card: ['1', '0..*'] },
+    { from: 'bucket-exports.body',   to: 'coco-file',       kind: 'contains', label: 'JSON body', card: ['1', '1'] },
+    { from: 'review-json', to: 'reviews', kind: 'maps', label: 'latest row' },
+
+    // ontology: the roles are subclasses of iat:User
+    { from: 'iat-admin',     to: 'iat-user', kind: 'extends' },
+    { from: 'iat-annotator', to: 'iat-user', kind: 'extends' },
+    { from: 'iat-reviewer',  to: 'iat-user', kind: 'extends' },
+
+    // tables ↔ classes
+    { from: 'users',       to: 'iat-user',       kind: 'maps' },
+    { from: 'images',      to: 'iat-image',      kind: 'maps' },
+    { from: 'tasks',       to: 'iat-task',       kind: 'maps' },
+    { from: 'annotations', to: 'iat-annotation', kind: 'maps' },
+    { from: 'reviews',     to: 'iat-review',     kind: 'maps' },
+
+    // columns ↔ properties (a role value ↔ its subclass)
+    { from: 'users.email',           to: 'iat-user.iat:email',          kind: 'maps' },
+    { from: 'users.role',            to: 'iat-admin',                   kind: 'maps', label: "'admin'" },
+    { from: 'users.role',            to: 'iat-annotator',               kind: 'maps', label: "'annotator'" },
+    { from: 'users.role',            to: 'iat-reviewer',                kind: 'maps', label: "'reviewer'" },
+    { from: 'images.uploaded_by',    to: 'iat-image.iat:uploadedBy',    kind: 'maps' },
+    { from: 'tasks.image_id',        to: 'iat-task.iat:image',          kind: 'maps' },
+    { from: 'tasks.assignee_id',     to: 'iat-task.iat:assignee',       kind: 'maps' },
+    { from: 'tasks.status',          to: 'iat-task.iat:status',         kind: 'maps', label: 'skos:notation' },
+    { from: 'annotations.task_id',   to: 'iat-annotation.iat:task',     kind: 'maps' },
+    { from: 'annotations.label',     to: 'iat-annotation.iat:label',    kind: 'maps' },
+    { from: 'reviews.task_id',       to: 'iat-review.iat:reviewOf',     kind: 'maps' },
+    { from: 'reviews.reviewer_id',   to: 'iat-review.iat:reviewer',     kind: 'maps' },
+    { from: 'reviews.decision',      to: 'iat-review.iat:decision',     kind: 'maps' },
+
+    // JSON keys ↔ properties, through the JSON-LD context
+    { from: 'task-json', to: 'task-context', kind: 'maps', label: '@context' },
+    { from: 'task-context.status',      to: 'iat-task.iat:status',        kind: 'maps' },
+    { from: 'task-context.image',       to: 'iat-task.iat:image',         kind: 'maps' },
+    { from: 'task-context.batch_name',  to: 'iat-image.iat:batch',        kind: 'maps' },
+    { from: 'task-context.filename',    to: 'iat-image.iat:fileName',     kind: 'maps' },
+    { from: 'task-context.annotations', to: 'iat-annotation.iat:task',    kind: 'maps', label: '@reverse' },
+    { from: 'task-context.label',       to: 'iat-annotation.iat:label',   kind: 'maps' },
+    { from: 'task-context.x',           to: 'iat-annotation.iat:x',       kind: 'maps' },
+    { from: 'task-context.y',           to: 'iat-annotation.iat:y',       kind: 'maps' },
+    { from: 'task-context.last_review', to: 'iat-review.iat:reviewOf',    kind: 'maps', label: '@reverse' },
+    { from: 'task-context.decision',    to: 'iat-review.iat:decision',    kind: 'maps' },
+    { from: 'task-context.comment',     to: 'iat-review.iat:comment',     kind: 'maps' }
+  ],
+
 
   defaultPins: ['annotator', 'reviewer', 'web', 'apply-action', 'next-status', 'queue', 'postgres', 'redis', 'worker', 'minio']
 };

@@ -13,9 +13,13 @@
 # means, so an OWL reasoner draws no conclusions from them. Their rdfs:range is documentation only; the
 # SHACL shapes (c4-shapes.ttl, "view module") check the values.
 #
-# Ordered lists are rdf:Lists (Turtle: ( "a" "b" )). Where the core has one triple per value (c4:note,
-# c4:technology, c4:inVariant, c4:precondition) and order matters to the page, the list sits next to it,
-# for two values or more.
+# Ordered lists are rdf:Lists (Turtle: ( "a" "b" )). Where the core or the data module has one triple per value
+# (c4:note, c4:technology, c4:inVariant, c4:precondition, c4d:allowedValue, c4d:definedBy, c4d:reads, c4d:writes) and
+# order matters to the page, the list sits next to it, for two values or more.
+#
+# The data module (c4-data.ttl, c4d:) is drawn with the same terms: c4v:order for schemas, entities, relations and
+# indexes, c4v:column and c4v:row for an entity's place in its schema's cluster, c4v:tone for a schema's colour,
+# c4v:dashed for an entity.
 
 @prefix c4v:     <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#> .
 @prefix c4:      <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#> .
@@ -34,7 +38,7 @@
     dcterms:creator "caviri" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
     dcterms:created "2026-11-19"^^xsd:date ;
-    dcterms:modified "2026-11-19"^^xsd:date ;
+    dcterms:modified "2026-11-25"^^xsd:date ;
     owl:versionInfo "0.1.0" ;
     vann:preferredNamespacePrefix "c4v" ;
     vann:preferredNamespaceUri "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#" ;
@@ -66,29 +70,30 @@ c4v:LegendEntry a owl:Class ;
 
 c4v:order a owl:AnnotationProperty ;
     rdfs:label "order"@en ;
-    skos:definition "The position, from 1, of an element, a relationship, a scenario or a variant in the model's list of them, or of an image (schema:ImageObject) among the images of what it shows. The explorer's automatic layout, merged arrow labels, the scenario picker, the default variant and flow colours, and the order of a gallery follow it."@en ;
+    skos:definition "The position, from 1, of an element, a relationship, a scenario, a variant, a schema, an entity or a relation (c4d:) in the model's list of them, of an index among the indexes of its entity, or of an image (schema:ImageObject) among the images of what it shows. The explorer's automatic layout, merged arrow labels, the scenario picker, the default variant and flow colours, the Data view's clusters and cards, and the order of a gallery follow it."@en ;
+    rdfs:comment "Not the order of a scenario's steps or of an entity's fields: that is part of what they are, schema:position in the core and data modules."@en ;
     rdfs:range xsd:positiveInteger ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
 
 c4v:column a owl:AnnotationProperty ;
     rdfs:label "column"@en ;
-    skos:definition "Grid column of an element inside its parent (the first number of `at`). Columns are sorted ordinals, not pixels."@en ;
+    skos:definition "Grid column of an element inside its parent, or of an entity inside its schema's cluster in the Data view (the first number of `at`). Columns are sorted ordinals, not pixels."@en ;
     # no range: a number, an integer in practice (xsd:integer, or xsd:double for 0.5)
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
 
 c4v:row a owl:AnnotationProperty ;
     rdfs:label "row"@en ;
-    skos:definition "Grid row of an element inside its parent (the second number of `at`). Always given together with c4v:column."@en ;
+    skos:definition "Grid row of an element inside its parent, or of an entity inside its schema's cluster (the second number of `at`). Always given together with c4v:column."@en ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
 
 c4v:noteList a owl:AnnotationProperty ;
     rdfs:label "notes in order"@en ;
-    skos:definition "The element's notes (c4:note) as an rdf:List, in the order the panel shows them. Written for two notes or more."@en ;
+    skos:definition "The notes (c4:note) of an element, a schema or an entity as an rdf:List, in the order the panel shows them. Written for two notes or more."@en ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
 
 c4v:technologyList a owl:AnnotationProperty ;
     rdfs:label "technologies in order"@en ;
-    skos:definition "The element's technologies (c4:technology) as an rdf:List, in the order of their chips. Written for two or more."@en ;
+    skos:definition "The technologies (c4:technology) of an element or a schema as an rdf:List, in the order of their chips. Written for two or more."@en ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
 
 c4v:variantList a owl:AnnotationProperty ;
@@ -99,6 +104,26 @@ c4v:variantList a owl:AnnotationProperty ;
 c4v:preconditionList a owl:AnnotationProperty ;
     rdfs:label "preconditions in order"@en ;
     skos:definition "The scenario's preconditions (c4:precondition) as an rdf:List, in the order the panel shows them. Written for two or more."@en ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:valueList a owl:AnnotationProperty ;
+    rdfs:label "allowed values in order"@en ;
+    skos:definition "The allowed values (c4d:allowedValue) of a field or an enumeration as an rdf:List, in the order the Data view lists them. Written for two or more."@en ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:definedByList a owl:AnnotationProperty ;
+    rdfs:label "defined by, in order"@en ;
+    skos:definition "The code elements that define an entity (c4d:definedBy) as an rdf:List, in the order its panel lists them. Written for two or more."@en ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:readList a owl:AnnotationProperty ;
+    rdfs:label "reads in order"@en ;
+    skos:definition "What a step or a relationship reads (c4d:reads) as an rdf:List, in the order of its chips. Written for two or more."@en ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:writeList a owl:AnnotationProperty ;
+    rdfs:label "writes in order"@en ;
+    skos:definition "What a step or a relationship writes (c4d:writes) as an rdf:List, in the order of its chips. Written for two or more."@en ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
 
 #################################################################
@@ -113,7 +138,7 @@ c4v:style a owl:AnnotationProperty ;
 
 c4v:dashed a owl:AnnotationProperty ;
     rdfs:label "dashed"@en ;
-    skos:definition "True for a dashed border or arrow: optional, planned, conditional, asynchronous or indirect. Written only when true."@en ;
+    skos:definition "True for a dashed border or arrow: optional, planned, conditional, asynchronous or indirect; on an entity (c4d:Entity), a dashed card. Written only when true."@en ;
     rdfs:range xsd:boolean ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
 
@@ -125,7 +150,7 @@ c4v:shortName a owl:AnnotationProperty ;
 
 c4v:tone a owl:AnnotationProperty ;
     rdfs:label "tone"@en ;
-    skos:definition "A colour of the palette: teal, orange, green, violet, rose, blue, gold or brown. On a variant, its colour (by default by c4v:order, in that sequence). On a scenario, its flow colour: the colour of its arrows, numbers and current step in the Dynamic view and of its steps painted on the map (the model field `color`). A scenario without one gets the next of blue, gold, violet, teal, brown, rose, orange, green that no scenario names, in scenario order."@en ;
+    skos:definition "A colour of the palette: teal, orange, green, violet, rose, blue, gold or brown. On a variant, its colour (by default by c4v:order, in that sequence). On a scenario, its flow colour: the colour of its arrows, numbers and current step in the Dynamic view and of its steps painted on the map (the model field `color`). On a schema (c4d:Schema), the tint of its cluster in the Data view, instead of its kind's default (the model field `color`). A scenario without one gets the next of blue, gold, violet, teal, brown, rose, orange, green that no scenario names, in scenario order."@en ;
     rdfs:range xsd:string ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
 

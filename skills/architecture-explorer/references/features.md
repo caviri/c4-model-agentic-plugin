@@ -1,6 +1,6 @@
 # Explorer features, layout, extension, and diagram guidance
 
-The explorer is one HTML file made of five script blocks: `model` (the data), `validator`, `core` (layout, edge lifting and routing, no DOM), `rdf` (RDF mapping, no DOM) and `engine` (rendering and interaction, SVG). No build step, no libraries. It runs from `file://`. The scripts in `scripts/` run the `validator`, `core` and `rdf` blocks of a page in Node, so command-line checks see exactly what the browser computes.
+The explorer is one HTML file made of five main script blocks: `model` (the data), `validator`, `core` (layout, edge lifting and routing, and the Data view's layout and lines, no DOM), `rdf` (RDF mapping, no DOM) and `engine` (rendering and interaction, SVG), plus `editor`, `history` and `tools`. No build step, no libraries. It runs from `file://`. The scripts in `scripts/` run the `validator`, `core` and `rdf` blocks of a page in Node, so command-line checks see exactly what the browser computes.
 
 ## What the page does
 
@@ -47,7 +47,7 @@ Pictures on a box, an arrow, a scenario or a step (`images` in data-model.md): s
 
 ### Search
 
-`/` focuses the search box. It matches name, tag, path, sub-line and tech, lists up to 12 hits with their level and ancestry, supports arrow keys and Enter, and reveals the hit: opens its ancestors, selects it, centres the camera.
+`/` focuses the search box. It matches name, tag, path, sub-line and tech, and with a data layer entities (name, id, kind, IRI) and fields (name, type, IRI, or `entity.field`), lists up to 16 hits with their level and ancestry (an entity or field with its schema and where it lives; the Data view lists them first), supports arrow keys and Enter, and reveals the hit: opens its ancestors, selects it, centres the camera.
 
 ### Variant filter
 
@@ -94,19 +94,39 @@ Present only when `MODEL.scenarios` is non-empty; no model fields are needed. An
 - `▦ boxes` goes back to the children as boxes, `− close` or a double-click closes the box, `S` toggles the selected box, and a level button (`1`–`4`) resets every box to boxes.
 - For layout and arrows a box showing its sequence counts as closed: map arrows attach to its border and route around it.
 
+### Data view
+
+A fourth tab, **Data** (`A`), present only when `MODEL.entities` is non-empty (`schemas`, `entities`, `relations` and the `reads` / `writes` of steps and edges: data-model.md, "Data"). It draws the data layer DB-diagram style:
+
+- **Schemas** are frames in the schema's colour (its `color`, else by kind: relational blue, ontology violet, JSON Schema and queue gold, document and API teal, object store brown, other neutral), titled with the kind, the format, the count (`RELATIONAL · SQL · 6 TABLES`), the name and **where it lives** (`in PostgreSQL`: the name of its `in` node).
+- **Entities** are cards: the kind (`TABLE`, `CLASS`, `OBJECT`, `BUCKET`, `MESSAGE`, `ENUM`…) and the name, then one row per field in declaration order: badges (`PK` identifier, `FK` reference, dashed when soft, `UQ` unique), the name, and the type in monospace (`[]` added for `many`, `{5}` when the field lists allowed values). An enum lists its values. A name or type too long for the card (340 px at most) is cut with "…"; the tooltip and the panel show it whole, and the validator warns.
+- **Lines** join rows: a field's `ref` runs from its row to the row it identifies (the target's identifier when only the entity is named, the header when the entity has none), a `relations[]` entry between the rows or headers it names. Ends: crow's foot for many, bar for one, circle for zero (cardinality of a `ref`: `0..*`, or `0..1` when unique, at the field; `1` when required, else `0..1`, at the target; `card` on a relation sets both), a hollow triangle at the class a subclass `extends`, a filled diamond at what `contains`, an open arrow for an `assoc`. Dashed: soft (not enforced by the store; a ref between two schemas is soft unless it says `soft: false`); dotted: `maps` (the same thing in another schema). Labels (`refLabel`, `label`) sit on the line, up to 22 characters.
+- **Layout** (the `core` script's `archData`, so `check-model.mjs` computes the same): inside a schema, cards stand in columns ranked by what they point at, a referenced table left of the tables that reference it (a part right of what contains it, a subclass right of its class), ordered to cross little, rows lined up with the rows they join; columns taller than about the frame's square side wrap; entities joined to nothing in their schema stack to the right. `at: [column, row]` on every entity of a schema places them by hand (some but not all: a warning, and automatic layout). Frames go in centred rows, the first declared first, then each time the schema with the most lines to those already placed, at the row width that lets the whole drawing fit largest in the view. Lines are right-angled, in the gutters, never across a card or a frame's title, on lanes of their own where they run side by side (lines that end at the same row may share one). Laying out 30 entities takes about 10 ms in a browser, 150 about 60 ms.
+- **Pan, zoom, fit, minimap** as on the map: drag, wheel or pinch, `+` `−` `F` and the buttons, a minimap (it folds with the map's, `O`). The first view fits everything, or zooms to what the URL selects, or to `dzoom=`.
+- **Selection**, the map's way: a click on a card keeps it, the cards it joins and the lines between them bright, with the rows those lines end at marked, and fades the rest; Ctrl / ⌘ / Shift + click (or + `Enter` on a focused card) adds a card or takes it out; a double-click zooms to a card and what it joins. A click on a **field row** keeps that field and the fields it references or that reference it. A click on a line selects the line (both ends bright), on a frame's title the schema. `Esc` or a click on empty canvas clears it.
+- **The panel.** An entity: its schema, kind, description and notes; **Location** (the schema, where it lives as buttons that open the map on that box, **Defined in**: its `code` boxes, its IRI); Source link; values; **Fields** (each with its badges, type, default, allowed values, reference and lifecycle; a click selects it); indexes; **Points at** and **Pointed at by** (every line, with its kind, label and cardinality); **Used in**: per scenario, in its flow colour, the steps that read or write it (step number as written in the model, label, `reads` / `writes` and which fields, from → to; a click opens the Dynamic view on that step) and the edges that do. A field: the same for one row, plus its **Lifecycle** when it has `states` (the state box and each state, as buttons to the map). A schema: its location, namespace, format, technology, source, its entities, and the schemas it is joined to with their lines. A line: its ends, kind, cardinality in words, soft or not. Nothing selected: the schemas, the notation, the keys.
+- **Lines drawn always or on demand** (the `lines` buttons, `J`, `#lines=`): `refs` (references and associations), `contains · extends` and `maps`. A kind that is pressed is drawn always; the others only where one of their ends is selected (or its schema, or the line itself), under the pointer, or read or written by a flow on. By default references, contains and extends are drawn always and `maps` lines on demand, which keeps the overview readable when many tables have a class or a JSON-LD term of their own. `J` draws every line, and again goes back to the default. The cards never move when this changes: the lines drawn always get their lanes and labels first, so the others take the outer lanes and leave no gap while hidden. Only lanes and labels are given out again (no new route search), so a toggle costs a few milliseconds.
+- **Keys only** (`K`, the `keys only` button): the cards keep identifiers, references, unique fields and every field a line ends at, and say how many others they hide; for large schemas.
+- **Flows** (`W`, the `flows ▾` menu, `#flows=`): the scenarios on are painted over the data: a ring in the flow's colour around a card a step reads or writes whole, a tint and a bar on a field's row, and chips with the step numbers (`3W` step 3 writes it, `5R` reads it; several flows side by side) at the right end of the row, the type moved left of them and shortened when there is not room for both (the tooltip and the panel keep it whole). With nothing selected what they touch stays bright. The Data view has its own legend (steps with data per flow, `Dynamic ›`, `×`, folding like the map's).
+- **Elsewhere on the page.** A box that a schema lives `in` carries a small data badge with a table glyph and the number of entities, in the schema's colour (a click opens the Data view on that schema); its panel has a **Data** section with its schemas and their entities, and a box whose code defines entities lists them under **Defines or maps**. A Dynamic step that reads or writes data lists it as chips (`W images.thumbnail_key`) in the panel, the sequence-inside panel and a **Data** column of the step table; a chip opens the Data view on that field. Search (`/`) finds entities (name, id, kind, IRI) and fields (name, type, IRI, or `entity.field`); in the Data view they are listed first. `export ▾` → **This view** saves the Data view whole as SVG, PNG or HTML.
+- **Compare mode** (with a history): the history script gives entities, fields, relations and schemas the classes it gives boxes and arrows (`h-add`, `h-del`, `h-chg`): added cards and rows green, changed amber, removed ones as red dashed ghosts (merged into the model by the history script), struck through.
+- For scripts: `ARCH_EXPLORER.api.goTo({ entity, field })`, `goTo({ schema })`, `goTo({ relation: i })` (the i-th entry of `MODEL.relations`); `dataSelection()`, `setKeysOnly(on)`, `dataLayout()` (`{ schemas, entities, fields, lines, behind, crossings, ms }`), `dataCam()`; `counts.schemas` and `counts.entities`.
+
 ### Keyboard
 
 | Key | Action |
 |---|---|
 | `1`–`4` | Open the map to that level |
 | `/` | Search |
-| `F`, `+`, `−` | Fit, zoom in, zoom out |
-| `M`, `B`, `D` | Map, Pinned board, Dynamic |
+| `F`, `+`, `−` | Fit, zoom in, zoom out (the map, or the Data view when it is shown) |
+| `M`, `B`, `D`, `A` | Map, Pinned board, Dynamic, Data (only with entities) |
+| `K` | Keys only (Data view): cards keep identifiers, references, unique and referenced fields |
+| `J` | Every line in the Data view, or back to the default (maps lines on demand) |
 | `P` | Pin or unpin the selected box (every selected box) |
 | Ctrl / ⌘ / Shift + click, or + `Enter` on a focused box | Add the box to the selection, or take it out |
 | `S` | Sequence inside the selected box, or its boxes again (Map) · all scenarios (Dynamic) |
 | `L`, `E`, `T` | Arrow labels, arrow style (right-angled / straight), next colour theme (the `theme ▾` menu lists them all) |
-| `W` | The flows menu (Map): paint scenarios on the map |
+| `W` | The flows menu (Map and Data view): paint scenarios on the map, or what their steps read and write on the data |
 | `I` | Hide or show the details panel (fold or unfold the bottom sheet under 820 px) |
 | `O` | Minimize or restore the minimap |
 | Delete, Ctrl+Z, Ctrl+Y | In edit mode: delete the selected box, undo, redo. Alt+drag connects two boxes. `I` folds the editor sidebar; its outline has its own keys (see "Edit mode") |
@@ -179,13 +199,17 @@ The URL hash mirrors what is on screen and is read at load, so any state can be 
 | `labels=0` | Arrow labels off |
 | `edges=straight` / `edges=orthogonal` | Arrow style, when different from the model's `view.edges` |
 | `theme=paper` | Colour theme for this visit: `auto` or a theme name (see "Colour themes"). Written when it differs from the model's `view.theme` (else `auto`); a theme read from the URL is not saved. |
-| `view=pins` / `view=dynamic` | The other two views (`#pins` and `#dynamic` alone also work) |
+| `view=pins` / `view=dynamic` / `view=data` | The other views (`#pins`, `#dynamic` and `#data` alone also work) |
+| `entity=tasks` or `entity=a,b` · `field=tasks.status` · `schema=pg` · `line=f:images.uploaded_by` | Data view: the entities selected (the last listed is the primary), or one field (`<entity id>.<field name>`), or one schema, or one line (`f:<entity>.<field>` for a field's ref, `r:<i>` for `relations[i]`). Written only while the Data view is shown. |
+| `keys=1` | Data view: keys only |
+| `lines=all`, `lines=refs,maps`, `lines=none` | Data view: the kinds of line drawn always (`refs`, `struct` for contains and extends, `maps`); the others on demand. Written when it differs from the default `refs,struct`. |
+| `dzoom=pg` | Read only: the Data view opens zoomed to that schema or entity instead of fitted (without it, to what `entity` / `field` / `schema` / `line` select) |
 | `scenario=checkout` `at=3` `style=seq` `step=4` | Dynamic view: scenario id, level (`1`–`4`, `map`, `pins`), style (`collab`, `seq`, `list`), step number from 1 |
 | `seq=api:checkout,worker` | Boxes showing the sequence inside, each with a scenario id (default: the first scenario through that box). Their ancestors open. |
 | `seqstep=api:3` | Message picked in that box's sequence, numbered from 1 |
 | `zoom=api` | Read only: fit the camera to that box instead of the whole map |
 | `pins=a,b,c` | Read only: use these pins for this visit |
-| `flows=upload,review` | Map: those scenarios painted on the map ("Flows on the map"), by scenario id |
+| `flows=upload,review` | Map and Data view: those scenarios painted ("Flows on the map", "Data view"), by scenario id |
 | `legend=min` | The flows legend folded to one line (`legend=full` unfolds it, overriding the stored choice) |
 | `panel=closed` | The details panel folded away (the bottom sheet folded under 820 px). `panel=open` overrides the reader's stored choice. |
 | `mm=min` | The minimap minimized to its chip (`mm=full` overrides the stored choice) |
@@ -259,7 +283,7 @@ At 100 % the gaps are a little wider than box size would suggest, the arrow labe
 
 ### Export the diagram on screen
 
-`export ▾` → **This view** saves what is on screen as an **SVG** image, a **PNG** picture (twice the screen resolution, smaller for very large maps) or an **HTML** page with the diagram on its own. The map goes out whole, every box that is drawn and not only the part in the window; the Pinned board and the Dynamic diagrams (collaboration or sequence) as drawn. The step table goes out as HTML only. The file carries the page's CSS with the current colour theme fixed and the reader sizes, so it looks like the screen. SVG and HTML load the web font when opened online; PNG uses the system font.
+`export ▾` → **This view** saves what is on screen as an **SVG** image, a **PNG** picture (twice the screen resolution, smaller for very large maps) or an **HTML** page with the diagram on its own. The map goes out whole, every box that is drawn and not only the part in the window, and so does the Data view (every cluster, card and line); the Pinned board and the Dynamic diagrams (collaboration or sequence) as drawn. The step table goes out as HTML only. The file carries the page's CSS with the current colour theme fixed and the reader sizes, so it looks like the screen. SVG and HTML load the web font when opened online; PNG uses the system font.
 
 ### Edit mode
 
@@ -297,20 +321,20 @@ The **Dynamic** panel lists a scenario's use-case fields (primary actor, goal, t
 
 ### Agent tools (WebMCP)
 
-`<script id="tools">` defines what an AI agent can do with the page, once (`window.ARCH_TOOLS`: name, description, JSON Schema, handler): read the model or its graph (`get_model`, `get_rdf`, `list_elements`, `get_element`, `get_view`), move the view (`open_level`, `focus_element`, `select_elements`, `show_scenario`, `show_flows`, `set_theme`), and with a history `list_versions`, `compare_versions`, `show_version`. When the browser offers [WebMCP](https://webmachinelearning.github.io/webmcp/) (`document.modelContext`, a W3C community draft; Chrome behind a flag or origin trial), the page registers them for an in-browser agent; in edit mode it adds `add_element`, `connect_elements` and `rename_element`, and each of those waits for the reader to click **Apply** in a bar on the page before it changes anything (undoable like any edit). Without WebMCP nothing is registered and nothing changes. The plugin's MCP server (`mcp/`) offers the same tools to ChatGPT and Claude, in its interactive view and, for the ones that only read a model, as server tools. Delete the block to remove them.
+`<script id="tools">` defines what an AI agent can do with the page, once (`window.ARCH_TOOLS`: name, description, JSON Schema, handler): read the model or its graph (`get_model`, `get_rdf`, `list_elements`, `get_element`, `get_view`), move the view (`open_level`, `focus_element`, `select_elements`, `show_scenario`, `show_flows`, `set_theme`), with a data layer (a model with `entities`, the `data` need) `list_schemas`, `get_entity` (fields, lines in and out, the steps and edges that read or write it) and `show_data` (the Data view on an entity, a field or a schema, optionally keys only), and with a history `list_versions`, `compare_versions`, `show_version`. When the browser offers [WebMCP](https://webmachinelearning.github.io/webmcp/) (`document.modelContext`, a W3C community draft; Chrome behind a flag or origin trial), the page registers them for an in-browser agent; in edit mode it adds `add_element`, `connect_elements` and `rename_element`, and each of those waits for the reader to click **Apply** in a bar on the page before it changes anything (undoable like any edit). Without WebMCP nothing is registered and nothing changes. The plugin's MCP server (`mcp/`) offers the same tools to ChatGPT and Claude, in its interactive view and, for the ones that only read a model, as server tools. Delete the block to remove them.
 
 ### Model errors
 
 A broken model never renders half a diagram. Schema errors replace the page with a list (unknown ids, duplicate ids, overlapping `at` cells, missing labels, …). A syntax error in the MODEL block shows "The MODEL block did not load". Warnings (truncated names, missing descriptions, crowded groups, undocumented colours) go to the console and to `check-model.mjs`.
 
-For automated checks the page sets `data-explorer="ready"` or `"error"` on `<html>` and exposes `window.ARCH_EXPLORER` (`ready`, `errors`, `warnings`, `counts`, `layout()`, `rdf`, `viewSvg()` (the SVG that export saves), `teardown()`, and an `api` with `setView`, `setLevel`, `setMode`, `reveal`, `toggle`, `setScenario`, `setDynStyle`, `setDynLevel`, `sourceUrl`, `showSeq`, `showBoxes`, `pickSeqStep`, `select`, `selectedId`, `selectedIds`, `selectIds`, `setTheme`, `setFlows`, `flows`, `flowColors`, `openImages`, `closeImages`, `cam`, `geo`, `core`, `toWorld`), and `history` (with versions embedded: `versions()`, `compare(a, b)`, `show(key, from)`; else null). The engine is `window.archEngine(prev)`: `teardown()` releases everything one run attached, and running it again on a changed `window.MODEL` redraws the page in place (`prev` may carry `cam`, `open` and `select`); edit mode works this way. `window.ARCH_EDIT` is the editor (`active`, `model()`, `modelJs()`, `pageHtml()`, and `apply(fn)`, which changes the working copy the way the panel does).
+For automated checks the page sets `data-explorer="ready"` or `"error"` on `<html>` and exposes `window.ARCH_EXPLORER` (`ready`, `errors`, `warnings`, `counts`, `layout()`, `rdf`, `viewSvg()` (the SVG that export saves), `teardown()`, and an `api` with `setView`, `setLevel`, `setMode`, `reveal`, `toggle`, `setScenario`, `setDynStyle`, `setDynLevel`, `sourceUrl`, `showSeq`, `showBoxes`, `pickSeqStep`, `select`, `selectedId`, `selectedIds`, `selectIds`, `setTheme`, `setFlows`, `flows`, `flowColors`, `openImages`, `closeImages`, `cam`, `geo`, `core`, `toWorld`, `goTo`, and for the Data view `dataSelection`, `setKeysOnly`, `dataLayout`, `dataCam`), and `history` (with versions embedded: `versions()`, `compare(a, b)`, `show(key, from)`; else null). The engine is `window.archEngine(prev)`: `teardown()` releases everything one run attached, and running it again on a changed `window.MODEL` redraws the page in place (`prev` may carry `cam`, `open` and `select`); edit mode works this way. `window.ARCH_EDIT` is the editor (`active`, `model()`, `modelJs()`, `pageHtml()`, and `apply(fn)`, which changes the working copy the way the panel does).
 
 ### Command-line checks
 
 | Script | What it does |
 |---|---|
-| `check-model.mjs index.html` | Syntax of every script, the validator, and a LAYOUT report: for each group of boxes (that box open, the rest closed) the arrows that bend around a box (`bend`), the arrows that could not be routed and still run behind a box (`BEHIND`, a warning), crossings (`cross`), and the number of label collisions: labels that could not be placed clear of other labels, boxes and open-box headers and are drawn as markers (information, not a warning; `--verbose` lists each as `label "…" on A → B  would overlap …`). The report is for the model's arrow style (`view.edges`, default orthogonal); with orthogonal arrows `bend` lines are replaced by `OVERLAP` (two unrelated arrows left on the same line because a gutter is full). `--edges straight` or `--edges orthogonal` reports on the other style, `--verbose` lists everything, `--no-layout` skips it. |
-| `check-model.mjs index.html --root <repo>` | Also checks that every `path` exists in the repository, that directories end in `/`, and that each `line` is inside its file. (Relative image paths are always checked: each must be a file next to the page.) |
+| `check-model.mjs index.html` | Syntax of every script, the validator, and a LAYOUT report: for each group of boxes (that box open, the rest closed) the arrows that bend around a box (`bend`), the arrows that could not be routed and still run behind a box (`BEHIND`, a warning), crossings (`cross`), and the number of label collisions: labels that could not be placed clear of other labels, boxes and open-box headers and are drawn as markers (information, not a warning; `--verbose` lists each as `label "…" on A → B  would overlap …`). The report is for the model's arrow style (`view.edges`, default orthogonal); with orthogonal arrows `bend` lines are replaced by `OVERLAP` (two unrelated arrows left on the same line because a gutter is full). `--edges straight` or `--edges orthogonal` reports on the other style, `--verbose` lists everything, `--no-layout` skips it. With entities, a DATA line: schemas, entities, fields, lines by kind, crossings, and lines of the Data view that still cross a card (`BEHIND`, a warning), with the time the layout took. |
+| `check-model.mjs index.html --root <repo>` | Also checks that every `path` exists in the repository (of nodes, schemas and entities), that directories end in `/`, and that each `line` is inside its file (a field's `line` in its entity's file). (Relative image paths are always checked: each must be a file next to the page.) |
 | `screenshot.mjs index.html [outDir] [state …]` | PNGs of the page in the given URL states with headless Chrome or Edge, after confirming the page booted. Finds the browser itself; `--browser <path>` or `CHROME_PATH` overrides. |
 | `build-explorer.mjs model.js index.html` | Template + model → page, runs the check, writes `architecture.jsonld`, `architecture.ttl` and, when `rete` is available, `architecture.rete`. Given a graph (`.ttl`, `.jsonld`, `.nt`, `.rete`) instead of `model.js`, it recreates the model from it first. Relative images must exist next to the model (or `--images-from <dir>`) and are copied next to the page; `--embed-images` puts them into the page as data URIs (up to 2 MB each) so `index.html` is one file. |
 | `model-from-rdf.mjs graph.ttl model.js` | An RDF graph back to an editable `model.js`. |
@@ -386,6 +410,7 @@ Model-only switches (no engine edits):
 | To | Do |
 |---|---|
 | Remove the Dynamic tab | Omit `scenarios` |
+| Remove the Data tab | Omit `entities` (and `schemas`, `relations`) |
 | Remove the variant filter, dots and chips | Omit `variants` |
 | Remove levels 3 and 4 | Do not add `component` / `code` nodes |
 | Start with an empty Pinned board | Omit `defaultPins` |

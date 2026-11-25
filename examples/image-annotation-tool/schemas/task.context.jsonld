@@ -1,0 +1,33 @@
+{
+  "@context": {
+    "iat": "https://example.org/iat#",
+    "schema": "https://schema.org/",
+    "dcterms": "http://purl.org/dc/terms/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+
+    "id": "dcterms:identifier",
+    "status": { "@id": "iat:status", "@type": "@vocab" },
+    "pending": "iat:pending",
+    "in_progress": "iat:inProgress",
+    "submitted": "iat:submitted",
+    "approved": "iat:approved",
+    "rejected": "iat:rejected",
+
+    "image": "iat:image",
+    "batch_name": "iat:batch",
+    "filename": "iat:fileName",
+    "width": "iat:width",
+    "height": "iat:height",
+    "url": { "@id": "schema:contentUrl", "@type": "@id" },
+    "thumbnail_url": { "@id": "schema:thumbnailUrl", "@type": "@id" },
+
+    "annotations": { "@reverse": "iat:task" },
+    "label": "iat:label",
+    "x": { "@id": "iat:x", "@type": "xsd:double" },
+    "y": { "@id": "iat:y", "@type": "xsd:double" },
+
+    "last_review": { "@reverse": "iat:reviewOf" },
+    "decision": "iat:decision",
+    "comment": "iat:comment"
+  }
+}

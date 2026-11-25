@@ -15,6 +15,7 @@ Files in this skill (`${CLAUDE_PLUGIN_ROOT}/skills/architecture-explorer/`):
 - `references/rdf-graph.md`: the mapping from MODEL to RDF and back, extension terms, SHACL, recreating a page from a graph, and SPARQL queries. Read it when the user cares about the graph, or adds extension terms.
 - `scripts/build-explorer.mjs`, `check-model.mjs`, `screenshot.mjs`: build, validate and screenshot with Node (no dependencies).
 - `scripts/check-roundtrip.mjs`: proves that the model's RDF graph recreates the page (run it before declaring the work done). `scripts/model-from-rdf.mjs`: a graph back to `model.js`.
+- `scripts/import-schema.mjs`: schema files (SQL, JSON Schema, ontologies and the like) in, a MODEL fragment for the data layer out. See "Data layer".
 
 The shared vocabulary is the plugin's ontology, `${CLAUDE_PLUGIN_ROOT}/ontology/`: `c4.ttl` (the architecture: C4 elements, relationships, scenarios and steps, states, use cases), `c4-view.ttl` (how the explorer draws it), `c4-shapes.ttl` (SHACL shapes every exported graph must pass), `EXTENDING.md` (how to add terms of your own), `README.md` (what each term means).
 
@@ -34,6 +35,7 @@ From the project understanding, decide:
 - The edges, each declared once between the most specific elements known. Draw cross-cutting dependencies (auth, ORM) too; arrows route around boxes. See "Cross-cutting hubs" in `features.md`.
 - Lifecycles: if a status field drives the domain, model it as a state machine (`type: 'state'` nodes, `data-model.md` "State machines").
 - Two to four scenarios from the key flows, as ordered steps written in the direction messages travel. Each is also a use case: add `actor` (a `person` node), `goal`, `trigger`, `preconditions` and `outcome` where the code shows them (`data-model.md`, "Use cases"): the role check on the route gives the actor, error answers give preconditions, the last writes give the outcome. Leave a field out rather than guess.
+- Whether the data deserves the Data tab: tables, payloads, files, messages, an ontology, and which steps read and write them. See "Data layer" below.
 - Whether a `variants` dimension exists (runtime modes, editions). Usually not.
 - Whether pictures would help a reader: the screens a user sees, a diagram from the docs. They go on the box they show (a page component, a CLI), on a step (what the user sees at that step) or on a scenario. See "Images" below; a model without images is fine.
 - Whether the user wants facts the model has no field for (deployment, ownership, data classification). Those go into the graph through the `rdf` hook, never as new `c4:` terms (step 2).
@@ -49,6 +51,16 @@ Optional `images` on nodes, edges, scenarios and steps (`data-model.md`, "Images
 3. **Otherwise draw illustrative wireframes**: simple hand-made SVGs from the page's code (its headings, fields and buttons), with `illustrative: true`, `kind: 'illustration'`, a caption that says "illustrative wireframe, not a screenshot", and a visible label inside the picture. Never present a mock-up as a screenshot, and never make one look like real data.
 
 Always: never capture or embed secrets, tokens, personal data or real user content; blur or crop them out, or leave the screen out. Write `alt` text that says what the image shows that matters here ("the review queue: three tasks, Reject disabled until a comment is typed"), not "screenshot of the page". Keep files small (PNG or SVG, under about 500 KB); the build copies `img/` next to the page, or `--embed-images` puts them inside it.
+
+### Data layer
+
+Optional `schemas`, `entities` and `relations`, plus `reads` / `writes` on steps and edges (`data-model.md`, "Data: schemas, entities, relations"). They give the page a Data tab: the tables, JSON payloads and files, object-store keys, queue messages, ontology classes and JSON-LD terms, drawn as cards whose lines join specific fields, each placed in the store or container it lives in and linked to the steps that use it. Add them when the data is part of what the reader must understand: the tables carry the domain rules, identifiers cross stores (an object key in a column, an id in a job or an export file), the project publishes a file format, an API others consume, an ontology or a JSON-LD context. Leave them out when the data is incidental; the brief's "Data model" section and the user's answers (explore-project, questions) say which schemas matter.
+
+1. **Find the definitions.** The brief lists them with paths: migrations or DDL, ORM models, Prisma, JSON Schema and OpenAPI files, Pydantic / Zod / TypeScript types, GraphQL SDL, protobuf / Avro, `.ttl` / `.owl` / SHACL files and JSON-LD contexts, plus the formats that exist only in code: object keys built in an f-string, job arguments, the dict a serialiser returns.
+2. **Import what has a schema file.** Run `node "${CLAUDE_PLUGIN_ROOT}/skills/architecture-explorer/scripts/import-schema.mjs" --help` for the formats it reads and its options; give it one or more files and it prints a MODEL fragment (`schemas`, `entities`, `relations`) to merge into `model.js`. Write by hand what has no file (buckets, queue messages, plain-dict payloads), from the code that builds them, with `path` and `line` on each entity and field. Follow "Modelling each kind of source" in `data-model.md`.
+3. **Tie it to the map.** `in` on every schema (the store, container or component it lives in), `code` on entities (the ORM model, the serialiser, the job that writes the file, a message's producer and consumer), `states` on a status column whose values are a lifecycle's states, soft `ref`s for identifiers that cross stores, `maps` between a table and its ontology class or a JSON key and its property.
+4. **Link the flows.** For every scenario step that touches data, add `reads` / `writes` with exactly the entities and fields its SQL statement, S3 call, enqueue or serialiser uses: read the statement, not the step label (`data-model.md`, "`reads` and `writes`"). Add them to a few edges for relationships no scenario shows (login reads `users`).
+5. **Keep it readable and safe.** One schema per store or format; internal tables (migration bookkeeping, sessions, caches) only if the user wants them; sensitive columns (password hashes, tokens, personal data) as the user decided: keep the column with its type and say what it holds, or leave it out. Only types, constraints and allowed values go in the model, never sample values or real data.
 
 ### 2. Write the model
 
@@ -86,6 +98,7 @@ Without Node: copy the template to `index.html` and replace the text between the
 - [ ] The build ends with `OK` and 0 errors, with no placeholder warning and no `BEHIND` line.
 - [ ] `PATHS` line present (you passed `--root`), so every `path` exists and every `line` is inside its file. Spot-check that a few `line` values point at the named symbol.
 - [ ] Each scenario's steps follow the real call order in the code, and its use-case fields (actor, goal, trigger, preconditions, outcome) are backed by code or docs you read.
+- [ ] Data layer, if there is one: every schema has `in`; every entity and field `line` points at its definition (the build's `PATHS` check covers nodes, so spot-check these by hand); for three steps, the `reads` / `writes` match the statement the code runs.
 - [ ] `architecture.jsonld` and `architecture.ttl` exist next to `index.html`.
 - [ ] The RDF graph recreates the page. Run, before declaring the work done:
 
@@ -104,8 +117,10 @@ Without Node: copy the template to `index.html` and replace the text between the
     "level=2" "open=<container-id>&zoom=<container-id>" "open=<lifecycle-id>&zoom=<lifecycle-id>" \
     "view=dynamic&scenario=<scenario-id>&style=seq&at=3" "view=pins" \
     "level=2&seq=<container-id>:<scenario-id>&zoom=<container-id>" "level=2&flows=<scenario-id>,<scenario-id>" \
-    "sel=<id of a box with images>"
+    "sel=<id of a box with images>" "view=data"
   ```
+
+  The last one is the Data tab, for a model with a data layer (features.md describes its other URL states).
 
   The last state draws the scenario inside the container on the map. Check that its lifelines are that container's components; if they are not, the scenario's steps name the container instead of its parts.
 
@@ -119,7 +134,7 @@ Delete the `screenshots` folder afterwards unless the user wants it. If you coul
 
 ### 5. Report
 
-Tell the user where the files are (`index.html`, `model.js`, `img/` if there are images, `architecture.jsonld`, `architecture.ttl`, and `architecture.rete` if it was built), where each image came from (reused, captured, or drawn as an illustrative wireframe), how to open the page (double-click; no server needed), what the model covers (counts per level, lifecycles, scenarios and which have use-case fields), the round-trip and SHACL results, and what was left out or could not be confirmed.
+Tell the user where the files are (`index.html`, `model.js`, `img/` if there are images, `architecture.jsonld`, `architecture.ttl`, and `architecture.rete` if it was built), where each image came from (reused, captured, or drawn as an illustrative wireframe), how to open the page (double-click; no server needed), what the model covers (counts per level, lifecycles, scenarios and which have use-case fields, schemas and entities with the steps that read or write them), the round-trip and SHACL results, and what was left out or could not be confirmed.
 
 ## Rules
 

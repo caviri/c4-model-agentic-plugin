@@ -36,6 +36,11 @@ file that the admin downloads.
 - `api/` - FastAPI service: auth, images, tasks, annotations, reviews, exports
 - `worker/` - RQ worker: thumbnails for uploaded images, COCO export
 - `db/migrations/` - PostgreSQL schema
+- `schemas/` - data documentation that no service loads:
+  `coco-export.schema.json` (JSON Schema 2020-12 of the export file the worker writes),
+  `annotation-vocabulary.ttl` (a small OWL vocabulary of the domain, aligned with the
+  W3C Web Annotation vocabulary and schema.org) and `task.context.jsonld` (a JSON-LD
+  context that maps the API's task JSON to that vocabulary)
 - PostgreSQL, Redis and MinIO come straight from public images
 
 ## Starting it

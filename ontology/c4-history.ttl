@@ -14,8 +14,9 @@
 #     triple added or removed is the object of an RDF 1.2 reifier: r rdf:reifies <<( s p o )>>, typed
 #     c4h:Addition or c4h:Removal, carrying the version and the activity that caused it and the agent it
 #     is attributed to. The reified triple is not asserted there: a removed triple stays removed. Next to
-#     the reifiers, one c4h:ElementChange per box, arrow, scenario or variant summarises the same change for
-#     people: added, removed, or modified with the fields that changed.
+#     the reifiers, one c4h:ElementChange per box, arrow, scenario or variant (and, for the data module, c4d:,
+#     per schema, entity, field and relation) summarises the same change for people: added, removed, or
+#     modified with the fields that changed.
 #   - A blame graph links each triple of one version to the version and author that introduced it.
 #
 # Design rules, the same as the core module's:
@@ -216,7 +217,7 @@ c4h:Removal a owl:Class ;
 c4h:ElementChange a owl:Class ;
     rdfs:subClassOf prov:Entity ;
     rdfs:label "Element change"@en ;
-    skos:definition "A summary, for people, of how one box, state, arrow, transition, scenario, variant or model setting changed in a changeset. Abstract: one of c4h:ElementAddition, c4h:ElementRemoval, c4h:ElementModification."@en ;
+    skos:definition "A summary, for people, of how one box, state, arrow, transition, scenario, variant, schema, entity, field, data relation or model setting changed in a changeset. Abstract: one of c4h:ElementAddition, c4h:ElementRemoval, c4h:ElementModification."@en ;
     rdfs:comment "c4h:element (the element's IRI in the version graphs), c4h:elementKind, c4h:elementKey, and for a modification c4h:changedField and c4h:changedProperty."@en ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-history> .
 
@@ -358,7 +359,7 @@ c4h:changedIn a owl:ObjectProperty ;
 
 c4h:element a owl:ObjectProperty ;
     rdfs:label "element"@en ;
-    skos:definition "The resource an element change is about, by its IRI in the version graphs: an element, a relationship, a scenario, a variant, or the model for a model setting."@en ;
+    skos:definition "The resource an element change is about, by its IRI in the version graphs: an element, a relationship, a scenario, a variant, a schema, an entity, a field or a relation of the data module (c4d:), or the model for a model setting."@en ;
     rdfs:domain c4h:ElementChange ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-history> .
 
@@ -558,25 +559,25 @@ c4h:fromSide a owl:DatatypeProperty ;
 
 c4h:elementKind a owl:DatatypeProperty ;
     rdfs:label "element kind"@en ;
-    skos:definition "What an element change is about: box, state, arrow, transition, scenario, variant or setting."@en ;
+    skos:definition "What an element change is about: box, state, arrow, transition, scenario, variant, schema, entity, field, relation (the data module, c4d:) or setting. A field change is reported next to the change of its entity (an entity whose fields changed is modified, with the changed field fields)."@en ;
     rdfs:domain c4h:ElementChange ; rdfs:range xsd:string ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-history> .
 
 c4h:elementKey a owl:DatatypeProperty ;
     rdfs:label "element key"@en ;
-    skos:definition "The element's key in the model: a node or scenario id, \"from→to\" (plus \" #k\" for the k-th edge between the same two nodes) for an edge, or a field path such as project.intro for a setting."@en ;
+    skos:definition "The element's key in the model: a node, scenario, schema or entity id, \"from→to\" (plus \" #k\" for the k-th edge between the same two nodes) for an edge, <entity>.<field> for a field, \"from→to (kind)\" (plus \" #k\") for a data relation, or a field path such as project.intro for a setting."@en ;
     rdfs:domain c4h:ElementChange ; rdfs:range xsd:string ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-history> .
 
 c4h:changedField a owl:DatatypeProperty ;
     rdfs:label "changed field"@en ;
-    skos:definition "Name of a model field that differs between the two versions, such as desc, name, parent or steps."@en ;
+    skos:definition "Name of a model field that differs between the two versions, such as desc, name, parent, steps or (an entity) fields; on a field change, a property of the field such as type, required or ref."@en ;
     rdfs:domain c4h:ElementChange ; rdfs:range xsd:string ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-history> .
 
 c4h:possibleRenameOf a owl:DatatypeProperty ;
     rdfs:label "possible rename of"@en ;
-    skos:definition "On an element addition: the id of a removed element of the same type, name and parent, which this one most likely replaces under a new id."@en ;
+    skos:definition "On an element addition: the id of a removed element of the same type, name and parent (for an entity: of the same schema, with the same field names or the same name), which this one most likely replaces under a new id."@en ;
     rdfs:domain c4h:ElementAddition ; rdfs:range xsd:string ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-history> .
 

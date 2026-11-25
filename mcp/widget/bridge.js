@@ -58,6 +58,7 @@
       if (si >= 0) api.setScenario(si);
       if (v.style) api.setDynStyle(v.style);
       if (Array.isArray(v.flows) && v.flows.length && api.setFlows && !(v.tab && v.tab !== 'map') && si < 0) api.setFlows(v.flows);   // flows painted on the map
+      if (v.entity && api.goTo) { var dot = String(v.entity).indexOf('.'); api.goTo(dot < 0 ? { entity: v.entity } : { entity: v.entity.slice(0, dot), field: v.entity.slice(dot + 1) }); }   // the Data view
     } catch (e) { if (window.console) console.warn('[c4-widget] could not apply the view', v, e); }
   }
   function showError(title, text) {

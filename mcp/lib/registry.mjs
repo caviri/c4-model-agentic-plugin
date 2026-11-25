@@ -30,9 +30,10 @@ function compiled() {
   return cache;
 }
 
-/** the registry tools the server offers: they read a model (and may use SPARQL) */
+/** the registry tools the server offers: they read a model (and may use SPARQL; "data" = the model has entities,
+    which the registry checks on each call against the model passed in) */
 export function serverRegistryTools() {
-  return compiled().defs.filter((d) => d.server !== false && d.needs.every((n) => n === 'model' || n === 'sparql'));
+  return compiled().defs.filter((d) => d.server !== false && d.needs.every((n) => n === 'model' || n === 'sparql' || n === 'data'));
 }
 export function registryInfo() { const c = compiled(); return { from: c.from, version: c.version, tools: c.defs.map((d) => d.name) }; }
 

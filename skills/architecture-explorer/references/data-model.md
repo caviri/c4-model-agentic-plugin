@@ -24,6 +24,9 @@ The page validates the model at boot. Errors replace the page with a list of wha
 | `nodes` | yes | Every box on the map, at every level |
 | `edges` | no, but expected | Arrows, the "Uses / Used by" lists, pinned-board arrows, automatic layout |
 | `scenarios` | no | The Dynamic tab (hidden when absent or empty) |
+| `schemas` | no | Data models and where each lives (a database, a bucket, a queue, an API, an ontology): the clusters of the Data tab. See "Data: schemas, entities, relations" |
+| `entities` | no | Tables, classes, objects, buckets, messages with their fields: the cards of the Data tab (hidden when absent or empty) |
+| `relations` | no | Links between entities and fields that are not a field's `ref`: nesting, inheritance, the same thing in two schemas |
 | `variants` | no | The filter group in the toolbar, the dots on each box, coloured chips (hidden when absent) |
 | `source` | no | "Source" links in the details panel |
 | `view` | no | What is open when the page loads, the arrow style, the default colour theme |
@@ -32,7 +35,7 @@ The page validates the model at boot. Errors replace the page with a list of wha
 | `legend` | no | Override legend labels, name hand-picked colours |
 | `rdf` | no | Base IRI, vocabulary and extension prefixes of the RDF export (see rdf-graph.md) |
 
-Everything in the model goes into the page's RDF graph (Turtle, JSON-LD, `.rete`), in the terms of the plugin's ontology (`${CLAUDE_PLUGIN_ROOT}/ontology/c4.ttl` and `c4-view.ttl`), and a page can be recreated from that graph alone. Fields not listed in this guide are not exported.
+Everything in the model goes into the page's RDF graph (Turtle, JSON-LD, `.rete`), in the terms of the plugin's ontology (`${CLAUDE_PLUGIN_ROOT}/ontology/c4.ttl` and `c4-view.ttl`, plus `c4-data.ttl` for the data layer), and a page can be recreated from that graph alone. Fields not listed in this guide are not exported.
 
 ## `project`
 
@@ -125,6 +128,7 @@ Always declare an edge between the most specific elements you know (code to code
 | `dashed` | no | `true` for asynchronous, optional or indirect relationships. Edges limited to some variants are dashed automatically. |
 | `variants` | no | Array of variant ids in which the relationship exists. Omit for "all". |
 | `images` | no | Pictures of the relationship (a message format, a protocol diagram), as on nodes. The panel of either end box shows them. |
+| `reads`, `writes` | no | What the relationship reads and writes in general, without a scenario: arrays of `'<entity id>'` or `'<entity id>.<field name>'`. See "`reads` and `writes`". |
 | `rdf` | no | Extension terms for the RDF graph, as on nodes. |
 
 An edge between a box and its own ancestor or descendant is never drawn (warning). The one exception is a state pointing at itself, drawn as a loop.
@@ -190,6 +194,7 @@ Each step:
 | `reply` | no | `true` for a return/response message; drawn dashed, and ignored when ordering participants. |
 | `variants` | no | Array of variant ids in which this step happens. Selecting a variant in the toolbar removes the other steps. |
 | `images` | no | What the user sees at this step: a screenshot of that screen, or a wireframe marked `illustrative`. The Dynamic panel shows them while the step is current (and so does the panel of the sequence inside a box). |
+| `reads`, `writes` | no | The entities and fields this step reads and writes: arrays of `'<entity id>'` or `'<entity id>.<field name>'`. Shown with the step and gathered per entity in the Data tab. See "`reads` and `writes`". |
 
 Steps do not need a matching entry in `edges`, but a call that appears in a scenario normally deserves one.
 
@@ -212,6 +217,101 @@ The five use-case fields are optional and shown as a short list under the scenar
 Every scenario has a colour of its own, its **flow colour**: the Dynamic view draws its arrows, step numbers and current step in it, the map's flows overlay paints its steps in it (features.md, "Flows on the map"), and the scenario picker, the panel and the history's change lists show it as a swatch. Set it with `color` (a tone) or leave it out: scenarios without one take, in order, the next of `blue`, `gold`, `violet`, `teal`, `brown`, `rose`, `orange`, `green` that no scenario names, so the same model always gets the same colours and four or five flows never repeat. The compare-mode colours (green, rose, orange) come last, so they rarely meet a flow. A step that exists only in some variants keeps its variant's tone.
 
 The same scenarios also draw the **sequence inside a box** on the map (the `⇅ sequence` button of an open box; see features.md). Nothing extra goes in the model. A box offers it as soon as some step crosses its border or runs between two of its children.
+
+## Data: schemas, entities, relations
+
+Optional. The data the system keeps and passes around (tables, payloads and files, ontology classes, JSON-LD terms, object keys, queue messages), drawn in the Data tab DB-diagram style: a cluster per schema, a card per entity with a row per field, lines between rows. A schema lives `in` a node of the map, an entity names the `code` that defines it, a column can point at its lifecycle (`states`), and steps and edges say what they `reads` and `writes`. The tab appears only when `entities` is non-empty. The graph writes all of it in the terms of `ontology/c4-data.ttl` (`c4d:`, rdf-graph.md).
+
+From the example project (`examples/image-annotation-tool`), shortened:
+
+```js
+schemas: [
+  { id: 'pg', name: 'PostgreSQL schema', kind: 'relational', format: 'sql', in: 'postgres', path: 'db/migrations/001_init.sql', desc: '…' }
+],
+entities: [
+  { id: 'tasks', schema: 'pg', name: 'tasks', code: 'models', path: 'db/migrations/001_init.sql', line: 23, desc: '…',
+    fields: [
+      { name: 'id', type: 'SERIAL', pk: true, line: 24 },
+      { name: 'image_id', type: 'INTEGER', required: true, unique: true, ref: 'images.id', onDelete: 'cascade', line: 25 },
+      { name: 'status', type: 'TEXT', required: true, default: "'pending'", values: ['pending', 'in_progress', 'submitted', 'approved', 'rejected'], states: 'lifecycle' }
+    ],
+    indexes: [{ name: 'tasks_status_idx', fields: ['status', 'created_at'] }] },
+  { id: 'images', schema: 'pg', name: 'images', code: 'models', desc: '…', fields: [
+    { name: 'id', type: 'SERIAL', pk: true },
+    { name: 'storage_key', type: 'TEXT', required: true, ref: 'bucket-images.key', refLabel: 'object key', soft: true } ] }   // a key in MinIO
+],
+relations: [{ from: 'tasks', to: 'iat-task', kind: 'maps' }],   // the table and the ontology class it stores
+// on a scenario step
+{ from: 'thumb', to: 'postgres', label: 'UPDATE images: thumbnail_key, w, h', writes: ['images.thumbnail_key', 'images.width', 'images.height'] }
+```
+
+A **reference** is `'<entity id>'` or `'<entity id>.<field name>'`, split at the first `.`: entity ids have none, field names may (`bbox.0`), never first. Entity ids are a namespace of their own (the table `images` and the component `images` coexist); prefix them when two schemas share a name (`bucket-images`, `coco-image`). A reference that names nothing is an error.
+
+### `schemas[]`
+
+| Field | Required | Notes |
+|---|---|---|
+| `id`, `name` | yes | `id` unique, without `.`. `name`: `PostgreSQL schema`, `COCO export file`. |
+| `kind` | yes | `relational` · `document` · `json-schema` · `ontology` · `object-store` · `queue` · `api` · `other`. Sets the colour, the wording and the default entity kind. |
+| `in` | strongly recommended | Node id of where it lives: a store; a container or component for payloads and in-process formats; the system for documentation nothing loads. Missing is a warning. |
+| `desc` | recommended | One to three sentences. |
+| `format` | no | `sql`, `json-schema`, `openapi`, `owl`, `rdfs`, `shacl`, `jsonld-context`, `prisma`, `graphql`, `protobuf`, `avro`, `orm`, `other` (a free string). |
+| `namespace` | no | Ontologies and JSON-LD contexts: the namespace IRI. |
+| `path`, `line`, `url`, `tech`, `color`, `notes`, `images`, `rdf` | no | As on nodes; `color` is a tone. |
+
+### `entities[]`
+
+| Field | Required | Notes |
+|---|---|---|
+| `id`, `schema`, `name` | yes | `id` unique, without `.`; `schema` a schema id; `name` as written in the source (`tasks`, `iat:Annotation`, `CocoImage`), about 39 characters show. |
+| `kind` | no | `table` · `view` · `class` · `object` · `enum` · `collection` · `document` · `bucket` · `message` · `type`. Default from the schema: relational → table, ontology → class, json-schema / api / document → object, object-store → bucket, queue → message, other → type. |
+| `fields` | expected | In source order (below). An `enum` has `values` instead. |
+| `indexes` | no | `[{ name, fields: ['status', 'created_at'], unique }]`. |
+| `code` | no | Node id(s) of the code that defines or maps it (ORM model, serialiser, producer and consumer): "Defined in". |
+| `iri` | no | The class IRI, or a JSON Schema `$id` (`…#/$defs/CocoImage`). |
+| `desc`, `path`, `line`, `url`, `at`, `dashed`, `notes`, `images`, `rdf` | no | As on nodes; `path` / `line` is the definition (the `CREATE TABLE`, the line building an object key); `at` is inside the schema's cluster. |
+
+### `fields[]`
+
+| Field | Notes |
+|---|---|
+| `name` | Required, unique in its entity. |
+| `type` | As written: `TIMESTAMPTZ`, `integer \| null`, `CocoImage[]`, `xsd:dateTime`, a key layout `<image_id>.jpg`. Name and type share about 37 characters on a row. |
+| `pk`, `required`, `unique`, `many` | Part of the identifier (primary key, `@id`, object key; implies `required`) · `NOT NULL`, JSON `required` (present: nullable goes in `type`), `sh:minCount 1` · `UNIQUE` · holds a list. |
+| `default`, `values` | As written (`now()`, `"'pending'"`) · allowed values (`CHECK … IN`, `enum`, `sh:in`, `Literal[…]`). |
+| `ref` | Holds the identifier of that entity (its `pk` field, or its header if it has none) or the value of that field. The line starts at this row. |
+| `refLabel`, `soft`, `onDelete` | Line label, 22 characters show · `true` when nothing enforces the reference (drawn dashed; the default across two schemas) · `cascade`, `set null`, `restrict`, `no action`, `set default`. |
+| `states` | Node id of the box owning the `state` nodes its values are (`tasks.status` → `lifecycle`). |
+| `iri`, `desc`, `line` | Property IRI (ontology, JSON-LD) · `line` in the entity's `path`. |
+
+Cardinality of a `ref` line: `0..1` on the field's side when `unique`, else `0..*`; `1` on the target's side when the field is `required` or `pk`, else `0..1`.
+
+### `relations[]`
+
+`{ from, to, kind, label, card, soft, desc, rdf }`, with references as `from` and `to`. `kind`: `ref` (the default: a composite key, a many-to-many) · `contains` (nesting, the file inside a bucket) · `extends` (child → parent: subclass, `allOf`) · `maps` (the same thing in another schema; dotted, no direction) · `assoc` (a named association with no row of its own). `card`: `[from side, to side]`, each `1`, `0..1`, `0..*`, `1..*` or `*`. `label`: 22 characters show.
+
+### `reads` and `writes`
+
+On scenario steps and on edges: arrays of references; `writes` covers insert, update and delete. Name the whole entity for an `INSERT`, a `DELETE`, a full row load or an object PUT / GET, and fields for what a statement names (the `SELECT` list and `WHERE`, the `SET`). Put them on the step that touches the data: the ORM or SQL call, the S3 call, the enqueue and the dequeue, the serialiser that builds a payload (it writes the payload), the signing of a URL (reads the key, writes the URL field), a request carrying a modelled body (writes it), a reply carrying one (reads it). When a scenario folds the database work into a handler step, put it on that step; lazy loads a serialiser triggers are reads. On edges, for relationships no scenario shows (`login → models` reads `users.email`, `users.password_hash`, `users.role`).
+
+### Modelling each kind of source
+
+- **SQL migrations, ORM models, Prisma.** `kind: 'relational'`, `format: 'sql'` (`prisma`, `orm` when that is the only definition), `in` the database. A `table` per table (`view` for views), columns in order with `type`, `pk` (each part of a composite key), `required`, `unique`, `default`, `values` from `CHECK`; `ref` with `onDelete` per `REFERENCES` (a composite foreign key: a `ref` relation with `card`); `indexes` from `CREATE INDEX`, not the implicit ones; `code` the ORM model. The migration is what holds: say in `desc` what only the ORM does (`onupdate`). A status column gets `states`; a shared enum type is an entity `kind: 'enum'`. Prisma: `@relation(fields, references, onDelete)` goes on the scalar field. dbt: the tests give `required`, `unique`, `values`, `ref`.
+- **JSON Schema, OpenAPI, Pydantic, Zod, TypeScript, dict serialisers.** A file format: `kind: 'json-schema'`, `in` where the files live; payloads: `kind: 'api'` (`format: 'openapi'` with a spec), `in` what serves them, `code` the serialiser and the client types. An entity per object schema or model, `iri` its `$id`; properties with `required`, nullable written in `type`, arrays as `many` with an item type, `enum` / `const` / `Literal` as `values`. Nesting: a `contains` relation from the field to the nested entity; `allOf` or a base model: `extends`; an id from another store, or into the same document: soft `ref`. Draw only payloads that add something (nesting, ids crossing stores, URLs).
+- **OWL, RDFS, SHACL.** `kind: 'ontology'`, `format: 'owl'`, `'rdfs'` or `'shacl'`, `namespace`, `in` where the graph is loaded (the system when nothing loads it). A `class` per class, `name` prefixed (`iat:Annotation`) with `iri`; fields are the properties with that `rdfs:domain` (or the shape's `sh:path`), named prefixed, `type` the range. An object property: `ref` to the range class (ending at its header), or `assoc` when it has no domain; `rdfs:subClassOf`: `extends`; `owl:oneOf` or a SKOS scheme: `kind: 'enum'`. SHACL: `sh:minCount 1` → `required`, `sh:maxCount` above 1 → `many`, `sh:in` → `values`, `sh:class` → `ref`.
+- **JSON-LD context.** `kind: 'other'`, `format: 'jsonld-context'`, `namespace`, `in` the container whose JSON it annotates. One entity per context (`kind: 'document'`, the file name) with a field per term: `name` the key, `type` what it expands to (`iat:status · @vocab`, `@reverse iat:task`), `iri`; prefixes are not fields. `maps` from the payload entity to the context (`label: '@context'`) and from each term to its property; keys it drops go in `notes`.
+- **Object store** (S3, MinIO, GCS, a directory layout). `kind: 'object-store'`, `in` the store, a `bucket` per bucket with `path` / `line` where the key is built. Fields: `key` (`pk`, `type` the layout as built: `<batch_name>/<uuid hex>-<filename>`), the key segments that carry an id (soft `ref`, `refLabel: 'in the key'`), `Content-Type` with `values`, `body` (`contains` the entity of its file format). The column holding a key: soft `ref` to `<bucket>.key`, `refLabel: 'object key'`; a presigned URL in a payload: soft `ref` to the bucket.
+- **Queues and topics** (RQ, Celery, BullMQ, Kafka; protobuf, Avro). `kind: 'queue'` (`format: 'protobuf'` or `'avro'` with a schema file), `in` the broker. A `message` per job or event type, named as written (`generate_thumbnail(image_id)`), `code` the producer and the consumer; fields: the queue or topic (with `values`), the function or event name, the arguments (an id: soft `ref`). An Avro union with null is not `required`; protobuf `repeated` is `many`.
+- **Document stores, GraphQL.** Like JSON Schema: `collection` entities, embedded documents as `contains`, ids as soft `ref`; GraphQL `!` → `required`, `[T]` → `many`, `implements` → `extends`.
+
+### `ref`, `relations`, `soft` or `maps`?
+
+- **`ref`** when one field holds the identifier or the value of another: a foreign key, an object key, an id copied into a file, a job or a URL, an IRI-valued property.
+- **`relations`** when no single field does: a composite key, nesting, inheritance, the same thing in two schemas, an association without a row.
+- **`soft: true`** when nothing enforces it (across stores, inside JSON; the default across schemas, but write it). Hard only for what the store checks (`REFERENCES`).
+- **`maps`** for the same thing described twice: a table and its class, a column and its property, a JSON-LD term and its property, an API object and its row. Not "holds the id of": `coco-image.id` refs `images.id`, `tasks.status` maps `iat:status`. Map the identifiers, keys and the fields a reader looks for, not every timestamp.
+
+**Importing.** `scripts/import-schema.mjs` takes one or more schema files and prints a MODEL fragment (`schemas`, `entities`, `relations`); `node scripts/import-schema.mjs --help` lists its formats and options. Then add by hand what no file says: `in`, `code`, `states`, soft refs across stores, `maps`, and the steps' `reads` and `writes` (SKILL.md, "Data layer").
 
 ## `variants`
 
@@ -374,9 +474,24 @@ window.MODEL = {
       { from: 'place', to: 'psp', label: 'charge card' },
       { from: 'psp', to: 'place', label: 'payment id', reply: true },
       { from: 'place', to: 'repo', label: 'save order' },
-      { from: 'repo', to: 'db', label: 'INSERT' },
+      { from: 'repo', to: 'db', label: 'INSERT', reads: ['customers.id'], writes: ['orders'] },
       { from: 'api', to: 'bi', label: 'publish OrderPlaced', variants: ['cloud'] }
     ] }
+  ],
+  schemas: [
+    { id: 'orders-sql', name: 'Orders schema', kind: 'relational', format: 'sql', in: 'db', path: 'db/schema.sql',
+      desc: 'Tables of the orders database.' }
+  ],
+  entities: [
+    { id: 'customers', schema: 'orders-sql', name: 'customers', code: 'repo', desc: 'People who have ordered.',
+      fields: [{ name: 'id', type: 'BIGINT', pk: true }, { name: 'email', type: 'TEXT', required: true, unique: true }] },
+    { id: 'orders', schema: 'orders-sql', name: 'orders', code: 'repo', desc: 'One row per placed order.',
+      fields: [
+        { name: 'id', type: 'BIGINT', pk: true },
+        { name: 'customer_id', type: 'BIGINT', required: true, ref: 'customers.id', onDelete: 'restrict' },
+        { name: 'payment_id', type: 'TEXT', desc: 'The id the payment provider returned.' },
+        { name: 'total', type: 'NUMERIC(10,2)', required: true }
+      ] }
   ],
   defaultPins: ['shopper', 'psp', 'api', 'db', 'place']
 };

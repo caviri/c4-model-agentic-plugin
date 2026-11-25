@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// RDF graph → MODEL: the inverse of the explorer's RDF export, so a page can be recreated from its graph alone.
+// RDF graph → MODEL: the inverse of the explorer's RDF export, so a page can be recreated from its graph alone (the map, the
+// lifecycles, the scenarios and the Data view: schemas, entities, fields, relations, what steps read and write).
 // The mapping is archRdf.fromTriples() in the template's <script id="rdf"> block, the same code that writes the graph.
 // Usage: node model-from-rdf.mjs <graph.(nt|nq|ttl|jsonld|rete)> <model.js> [--template path/to/explorer.html]
 //   .nt / .nq      read natively (N-Quads: graph names are ignored)
@@ -101,6 +102,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const { model, triples, via } = await modelFromRdf(graph, { template });
     writeFileSync(out, modelJs(model));
     console.log('READ     ' + graph + '  (' + triples + ' triples, ' + via + ')');
-    console.log('WROTE    ' + out + '  (' + (model.nodes || []).length + ' nodes, ' + (model.edges || []).length + ' edges, ' + (model.scenarios || []).length + ' scenarios)');
+    console.log('WROTE    ' + out + '  (' + (model.nodes || []).length + ' nodes, ' + (model.edges || []).length + ' edges, ' + (model.scenarios || []).length + ' scenarios' +
+      (model.entities || model.schemas ? ', ' + (model.schemas || []).length + ' schemas, ' + (model.entities || []).length + ' entities, ' + (model.relations || []).length + ' relations' : '') + ')');
   } catch (e) { console.error('Cannot recreate the model: ' + e.message); process.exit(2); }
 }

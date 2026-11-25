@@ -2,6 +2,7 @@
   "@context": {
     "c4": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#",
     "c4v": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#",
+    "c4d": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#",
     "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
     "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
     "xsd": "http://www.w3.org/2001/XMLSchema#",
@@ -154,7 +155,101 @@
       "@type": "@id"
     },
     "prefix": "sh:prefix",
-    "namespace": "sh:namespace"
+    "namespace": "sh:namespace",
+    "schemaKind": "c4d:schemaKind",
+    "livesIn": {
+      "@id": "c4d:livesIn",
+      "@type": "@id"
+    },
+    "format": "c4d:format",
+    "dataNamespace": "c4d:namespace",
+    "hasEntity": {
+      "@id": "c4d:hasEntity",
+      "@type": "@id"
+    },
+    "inSchema": {
+      "@id": "c4d:inSchema",
+      "@type": "@id"
+    },
+    "entityKind": "c4d:entityKind",
+    "definedBy": {
+      "@id": "c4d:definedBy",
+      "@type": "@id"
+    },
+    "represents": "c4d:represents",
+    "allowedValue": "c4d:allowedValue",
+    "hasIndex": {
+      "@id": "c4d:hasIndex",
+      "@type": "@id"
+    },
+    "indexFields": {
+      "@id": "c4d:indexFields",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "hasField": {
+      "@id": "c4d:hasField",
+      "@type": "@id"
+    },
+    "inEntity": {
+      "@id": "c4d:inEntity",
+      "@type": "@id"
+    },
+    "declaredType": "c4d:declaredType",
+    "isPrimaryKey": "c4d:isPrimaryKey",
+    "isRequired": "c4d:isRequired",
+    "isUnique": "c4d:isUnique",
+    "isMultiValued": "c4d:isMultiValued",
+    "defaultValue": "c4d:defaultValue",
+    "references": {
+      "@id": "c4d:references",
+      "@type": "@id"
+    },
+    "referenceLabel": "c4d:referenceLabel",
+    "isSoft": "c4d:isSoft",
+    "onDelete": "c4d:onDelete",
+    "holdsStateOf": {
+      "@id": "c4d:holdsStateOf",
+      "@type": "@id"
+    },
+    "from": {
+      "@id": "c4d:from",
+      "@type": "@id"
+    },
+    "to": {
+      "@id": "c4d:to",
+      "@type": "@id"
+    },
+    "relationKind": "c4d:relationKind",
+    "fromCardinality": "c4d:fromCardinality",
+    "toCardinality": "c4d:toCardinality",
+    "reads": {
+      "@id": "c4d:reads",
+      "@type": "@id"
+    },
+    "writes": {
+      "@id": "c4d:writes",
+      "@type": "@id"
+    },
+    "valueList": {
+      "@id": "c4v:valueList",
+      "@container": "@list"
+    },
+    "definedByList": {
+      "@id": "c4v:definedByList",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "readList": {
+      "@id": "c4v:readList",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "writeList": {
+      "@id": "c4v:writeList",
+      "@type": "@id",
+      "@container": "@list"
+    }
   },
   "@graph": [
     {
@@ -162,11 +257,12 @@
       "@type": "c4:Model",
       "title": "Image Annotation Tool architecture",
       "name": "Image Annotation Tool",
-      "description": "Humans draw labelled bounding boxes on images; every task is reviewed before it can be exported as COCO JSON. Start at the API service, then open \"Task lifecycle\" to see the statuses a task moves through. The Dynamic tab walks through upload, annotate, review and export.",
+      "description": "Humans draw labelled bounding boxes on images; every task is reviewed before it can be exported as COCO JSON. Start at the API service, then open \"Task lifecycle\" to see the statuses a task moves through. The Dynamic tab walks through upload, annotate, review and export; the Data tab shows the tables, buckets, job messages, the COCO file and the domain vocabulary, how their identifiers connect, and which step reads or writes what.",
       "identifier": "image-annotation-tool",
       "conformsTo": [
         "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4",
-        "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view"
+        "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view",
+        "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data"
       ],
       "subtitle": "examples/image-annotation-tool",
       "toolbarTitle": "Architecture map",
@@ -1952,7 +2048,8 @@
       "target": "urn:architecture:image-annotation-tool:minio",
       "name": "GET presigned URLs",
       "order": 22,
-      "dashed": true
+      "dashed": true,
+      "reads": "urn:architecture:image-annotation-tool:entity:bucket-images"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:rel:23",
@@ -1968,7 +2065,8 @@
       "source": "urn:architecture:image-annotation-tool:get-current-user",
       "target": "urn:architecture:image-annotation-tool:models",
       "name": "loads User by token sub",
-      "order": 24
+      "order": 24,
+      "reads": "urn:architecture:image-annotation-tool:entity:users"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:rel:25",
@@ -1976,7 +2074,17 @@
       "source": "urn:architecture:image-annotation-tool:login",
       "target": "urn:architecture:image-annotation-tool:models",
       "name": "SELECT user by email",
-      "order": 25
+      "order": 25,
+      "reads": [
+        "urn:architecture:image-annotation-tool:field:users.email",
+        "urn:architecture:image-annotation-tool:field:users.password_hash",
+        "urn:architecture:image-annotation-tool:field:users.role"
+      ],
+      "readList": [
+        "urn:architecture:image-annotation-tool:field:users.email",
+        "urn:architecture:image-annotation-tool:field:users.password_hash",
+        "urn:architecture:image-annotation-tool:field:users.role"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:rel:26",
@@ -1984,7 +2092,9 @@
       "source": "urn:architecture:image-annotation-tool:seed",
       "target": "urn:architecture:image-annotation-tool:models",
       "name": "inserts demo users",
-      "order": 26
+      "order": 26,
+      "reads": "urn:architecture:image-annotation-tool:entity:users",
+      "writes": "urn:architecture:image-annotation-tool:entity:users"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:rel:27",
@@ -2127,7 +2237,17 @@
       "source": "urn:architecture:image-annotation-tool:list-tasks",
       "target": "urn:architecture:image-annotation-tool:models",
       "name": "SELECT tasks",
-      "order": 42
+      "order": 42,
+      "reads": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+        "urn:architecture:image-annotation-tool:field:tasks.created_at"
+      ],
+      "readList": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+        "urn:architecture:image-annotation-tool:field:tasks.created_at"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:rel:43",
@@ -2256,7 +2376,8 @@
       "target": "urn:architecture:image-annotation-tool:redis",
       "name": "enqueue \"thumbnails\"",
       "order": 58,
-      "dashed": true
+      "dashed": true,
+      "writes": "urn:architecture:image-annotation-tool:entity:job-thumbnail"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:rel:59",
@@ -2265,7 +2386,8 @@
       "target": "urn:architecture:image-annotation-tool:redis",
       "name": "enqueue \"exports\"",
       "order": 59,
-      "dashed": true
+      "dashed": true,
+      "writes": "urn:architecture:image-annotation-tool:entity:job-export"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:rel:60",
@@ -2411,7 +2533,15 @@
       "position": 4,
       "source": "urn:architecture:image-annotation-tool:upload-batch",
       "target": "urn:architecture:image-annotation-tool:require-role",
-      "name": "require_role(\"admin\")"
+      "name": "require_role(\"admin\")",
+      "reads": [
+        "urn:architecture:image-annotation-tool:field:users.id",
+        "urn:architecture:image-annotation-tool:field:users.role"
+      ],
+      "readList": [
+        "urn:architecture:image-annotation-tool:field:users.id",
+        "urn:architecture:image-annotation-tool:field:users.role"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:upload:5",
@@ -2429,7 +2559,8 @@
       "position": 6,
       "source": "urn:architecture:image-annotation-tool:upload-image",
       "target": "urn:architecture:image-annotation-tool:minio",
-      "name": "PUT images/<batch>/<uuid>-<name>"
+      "name": "PUT images/<batch>/<uuid>-<name>",
+      "writes": "urn:architecture:image-annotation-tool:entity:bucket-images"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:upload:7",
@@ -2438,7 +2569,23 @@
       "position": 7,
       "source": "urn:architecture:image-annotation-tool:upload-batch",
       "target": "urn:architecture:image-annotation-tool:models",
-      "name": "add Image, flush, add Task(pending)"
+      "name": "add Image, flush, add Task(pending)",
+      "writes": [
+        "urn:architecture:image-annotation-tool:field:images.batch_name",
+        "urn:architecture:image-annotation-tool:field:images.filename",
+        "urn:architecture:image-annotation-tool:field:images.storage_key",
+        "urn:architecture:image-annotation-tool:field:images.uploaded_by",
+        "urn:architecture:image-annotation-tool:field:tasks.image_id",
+        "urn:architecture:image-annotation-tool:field:tasks.status"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:field:images.batch_name",
+        "urn:architecture:image-annotation-tool:field:images.filename",
+        "urn:architecture:image-annotation-tool:field:images.storage_key",
+        "urn:architecture:image-annotation-tool:field:images.uploaded_by",
+        "urn:architecture:image-annotation-tool:field:tasks.image_id",
+        "urn:architecture:image-annotation-tool:field:tasks.status"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:upload:8",
@@ -2447,7 +2594,15 @@
       "position": 8,
       "source": "urn:architecture:image-annotation-tool:models",
       "target": "urn:architecture:image-annotation-tool:postgres",
-      "name": "INSERT images, tasks · COMMIT"
+      "name": "INSERT images, tasks · COMMIT",
+      "writes": [
+        "urn:architecture:image-annotation-tool:entity:images",
+        "urn:architecture:image-annotation-tool:entity:tasks"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:entity:images",
+        "urn:architecture:image-annotation-tool:entity:tasks"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:upload:9",
@@ -2465,7 +2620,8 @@
       "position": 10,
       "source": "urn:architecture:image-annotation-tool:enqueue-thumbnail",
       "target": "urn:architecture:image-annotation-tool:redis",
-      "name": "enqueue generate_thumbnail"
+      "name": "enqueue generate_thumbnail",
+      "writes": "urn:architecture:image-annotation-tool:entity:job-thumbnail"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:upload:11",
@@ -2475,7 +2631,8 @@
       "source": "urn:architecture:image-annotation-tool:upload-batch",
       "target": "urn:architecture:image-annotation-tool:client",
       "name": "201 · image_ids",
-      "isReply": true
+      "isReply": true,
+      "reads": "urn:architecture:image-annotation-tool:field:images.id"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:upload:12",
@@ -2484,7 +2641,8 @@
       "position": 12,
       "source": "urn:architecture:image-annotation-tool:redis",
       "target": "urn:architecture:image-annotation-tool:wmain",
-      "name": "job from queue \"thumbnails\""
+      "name": "job from queue \"thumbnails\"",
+      "reads": "urn:architecture:image-annotation-tool:entity:job-thumbnail"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:upload:13",
@@ -2493,7 +2651,8 @@
       "position": 13,
       "source": "urn:architecture:image-annotation-tool:wmain",
       "target": "urn:architecture:image-annotation-tool:thumb",
-      "name": "generate_thumbnail(image_id)"
+      "name": "generate_thumbnail(image_id)",
+      "reads": "urn:architecture:image-annotation-tool:field:job-thumbnail.image_id"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:upload:14",
@@ -2502,7 +2661,15 @@
       "position": 14,
       "source": "urn:architecture:image-annotation-tool:thumb",
       "target": "urn:architecture:image-annotation-tool:postgres",
-      "name": "SELECT storage_key"
+      "name": "SELECT storage_key",
+      "reads": [
+        "urn:architecture:image-annotation-tool:field:images.id",
+        "urn:architecture:image-annotation-tool:field:images.storage_key"
+      ],
+      "readList": [
+        "urn:architecture:image-annotation-tool:field:images.id",
+        "urn:architecture:image-annotation-tool:field:images.storage_key"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:upload:15",
@@ -2511,7 +2678,8 @@
       "position": 15,
       "source": "urn:architecture:image-annotation-tool:thumb",
       "target": "urn:architecture:image-annotation-tool:minio",
-      "name": "GET original from images"
+      "name": "GET original from images",
+      "reads": "urn:architecture:image-annotation-tool:entity:bucket-images"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:upload:16",
@@ -2520,7 +2688,8 @@
       "position": 16,
       "source": "urn:architecture:image-annotation-tool:thumb",
       "target": "urn:architecture:image-annotation-tool:minio",
-      "name": "PUT thumbnails/<id>.jpg (≤ 320 px)"
+      "name": "PUT thumbnails/<id>.jpg (≤ 320 px)",
+      "writes": "urn:architecture:image-annotation-tool:entity:bucket-thumbnails"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:upload:17",
@@ -2529,7 +2698,17 @@
       "position": 17,
       "source": "urn:architecture:image-annotation-tool:thumb",
       "target": "urn:architecture:image-annotation-tool:postgres",
-      "name": "UPDATE images: thumbnail_key, w, h"
+      "name": "UPDATE images: thumbnail_key, w, h",
+      "writes": [
+        "urn:architecture:image-annotation-tool:field:images.thumbnail_key",
+        "urn:architecture:image-annotation-tool:field:images.width",
+        "urn:architecture:image-annotation-tool:field:images.height"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:field:images.thumbnail_key",
+        "urn:architecture:image-annotation-tool:field:images.width",
+        "urn:architecture:image-annotation-tool:field:images.height"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:scenario:annotate",
@@ -2612,7 +2791,17 @@
       "position": 4,
       "source": "urn:architecture:image-annotation-tool:claim-next",
       "target": "urn:architecture:image-annotation-tool:models",
-      "name": "no open task → oldest pending, SKIP LOCKED"
+      "name": "no open task → oldest pending, SKIP LOCKED",
+      "reads": [
+        "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.created_at"
+      ],
+      "readList": [
+        "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.created_at"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:annotate:5",
@@ -2639,7 +2828,17 @@
       "position": 7,
       "source": "urn:architecture:image-annotation-tool:claim-next",
       "target": "urn:architecture:image-annotation-tool:models",
-      "name": "set assignee_id · commit"
+      "name": "set assignee_id · commit",
+      "writes": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:annotate:8",
@@ -2648,7 +2847,24 @@
       "position": 8,
       "source": "urn:architecture:image-annotation-tool:claim-next",
       "target": "urn:architecture:image-annotation-tool:task-to-dict",
-      "name": "task_to_dict(task)"
+      "name": "task_to_dict(task)",
+      "reads": [
+        "urn:architecture:image-annotation-tool:field:tasks.id",
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+        "urn:architecture:image-annotation-tool:entity:annotations",
+        "urn:architecture:image-annotation-tool:field:reviews.decision",
+        "urn:architecture:image-annotation-tool:field:reviews.comment"
+      ],
+      "readList": [
+        "urn:architecture:image-annotation-tool:field:tasks.id",
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+        "urn:architecture:image-annotation-tool:entity:annotations",
+        "urn:architecture:image-annotation-tool:field:reviews.decision",
+        "urn:architecture:image-annotation-tool:field:reviews.comment"
+      ],
+      "writes": "urn:architecture:image-annotation-tool:entity:task-json"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:annotate:9",
@@ -2657,7 +2873,9 @@
       "position": 9,
       "source": "urn:architecture:image-annotation-tool:task-to-dict",
       "target": "urn:architecture:image-annotation-tool:image-to-dict",
-      "name": "image_to_dict(task.image)"
+      "name": "image_to_dict(task.image)",
+      "reads": "urn:architecture:image-annotation-tool:entity:images",
+      "writes": "urn:architecture:image-annotation-tool:entity:image-json"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:annotate:10",
@@ -2666,7 +2884,23 @@
       "position": 10,
       "source": "urn:architecture:image-annotation-tool:image-to-dict",
       "target": "urn:architecture:image-annotation-tool:presigned-url",
-      "name": "sign image + thumbnail URLs"
+      "name": "sign image + thumbnail URLs",
+      "reads": [
+        "urn:architecture:image-annotation-tool:field:images.storage_key",
+        "urn:architecture:image-annotation-tool:field:images.thumbnail_key"
+      ],
+      "readList": [
+        "urn:architecture:image-annotation-tool:field:images.storage_key",
+        "urn:architecture:image-annotation-tool:field:images.thumbnail_key"
+      ],
+      "writes": [
+        "urn:architecture:image-annotation-tool:field:image-json.url",
+        "urn:architecture:image-annotation-tool:field:image-json.thumbnail_url"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:field:image-json.url",
+        "urn:architecture:image-annotation-tool:field:image-json.thumbnail_url"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:annotate:11",
@@ -2676,7 +2910,8 @@
       "source": "urn:architecture:image-annotation-tool:claim-next",
       "target": "urn:architecture:image-annotation-tool:client",
       "name": "200 · task with image.url",
-      "isReply": true
+      "isReply": true,
+      "reads": "urn:architecture:image-annotation-tool:entity:task-json"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:annotate:12",
@@ -2694,7 +2929,8 @@
       "position": 13,
       "source": "urn:architecture:image-annotation-tool:canvas",
       "target": "urn:architecture:image-annotation-tool:minio",
-      "name": "GET image (presigned URL)"
+      "name": "GET image (presigned URL)",
+      "reads": "urn:architecture:image-annotation-tool:entity:bucket-images"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:annotate:14",
@@ -2744,7 +2980,8 @@
       "position": 17,
       "source": "urn:architecture:image-annotation-tool:client",
       "target": "urn:architecture:image-annotation-tool:annotations",
-      "name": "PUT /api/tasks/{id}/annotations"
+      "name": "PUT /api/tasks/{id}/annotations",
+      "writes": "urn:architecture:image-annotation-tool:entity:box-json"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:annotate:18",
@@ -2753,7 +2990,16 @@
       "position": 18,
       "source": "urn:architecture:image-annotation-tool:annotations",
       "target": "urn:architecture:image-annotation-tool:models",
-      "name": "in_progress? replace Annotation rows"
+      "name": "in_progress? replace Annotation rows",
+      "reads": [
+        "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+        "urn:architecture:image-annotation-tool:field:tasks.status"
+      ],
+      "readList": [
+        "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+        "urn:architecture:image-annotation-tool:field:tasks.status"
+      ],
+      "writes": "urn:architecture:image-annotation-tool:entity:annotations"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:annotate:19",
@@ -2798,7 +3044,23 @@
       "position": 23,
       "source": "urn:architecture:image-annotation-tool:submit-task",
       "target": "urn:architecture:image-annotation-tool:models",
-      "name": "commit"
+      "name": "commit",
+      "reads": [
+        "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+        "urn:architecture:image-annotation-tool:field:annotations.task_id"
+      ],
+      "readList": [
+        "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+        "urn:architecture:image-annotation-tool:field:annotations.task_id"
+      ],
+      "writes": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:annotate:24",
@@ -2807,7 +3069,15 @@
       "position": 24,
       "source": "urn:architecture:image-annotation-tool:models",
       "target": "urn:architecture:image-annotation-tool:postgres",
-      "name": "UPDATE tasks SET status = 'submitted'"
+      "name": "UPDATE tasks SET status = 'submitted'",
+      "writes": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:scenario:review",
@@ -2884,7 +3154,23 @@
       "position": 4,
       "source": "urn:architecture:image-annotation-tool:review-queue",
       "target": "urn:architecture:image-annotation-tool:models",
-      "name": "SELECT submitted ORDER BY updated_at"
+      "name": "SELECT submitted ORDER BY updated_at",
+      "reads": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at",
+        "urn:architecture:image-annotation-tool:entity:images",
+        "urn:architecture:image-annotation-tool:entity:annotations",
+        "urn:architecture:image-annotation-tool:field:reviews.decision",
+        "urn:architecture:image-annotation-tool:field:reviews.comment"
+      ],
+      "readList": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at",
+        "urn:architecture:image-annotation-tool:entity:images",
+        "urn:architecture:image-annotation-tool:entity:annotations",
+        "urn:architecture:image-annotation-tool:field:reviews.decision",
+        "urn:architecture:image-annotation-tool:field:reviews.comment"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:review:5",
@@ -2893,7 +3179,8 @@
       "position": 5,
       "source": "urn:architecture:image-annotation-tool:review-page",
       "target": "urn:architecture:image-annotation-tool:minio",
-      "name": "GET thumbnails (presigned URLs)"
+      "name": "GET thumbnails (presigned URLs)",
+      "reads": "urn:architecture:image-annotation-tool:entity:bucket-thumbnails"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:review:6",
@@ -2970,7 +3257,17 @@
       "position": 12,
       "source": "urn:architecture:image-annotation-tool:review-task",
       "target": "urn:architecture:image-annotation-tool:models",
-      "name": "add Review(rejected, comment) · commit"
+      "name": "add Review(rejected, comment) · commit",
+      "writes": [
+        "urn:architecture:image-annotation-tool:entity:reviews",
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:entity:reviews",
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:review:13",
@@ -2998,7 +3295,15 @@
       "source": "urn:architecture:image-annotation-tool:list-tasks",
       "target": "urn:architecture:image-annotation-tool:client",
       "name": "tasks with last_review.comment",
-      "isReply": true
+      "isReply": true,
+      "reads": [
+        "urn:architecture:image-annotation-tool:entity:task-json",
+        "urn:architecture:image-annotation-tool:field:review-json.comment"
+      ],
+      "readList": [
+        "urn:architecture:image-annotation-tool:entity:task-json",
+        "urn:architecture:image-annotation-tool:field:review-json.comment"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:review:16",
@@ -3034,7 +3339,15 @@
       "position": 19,
       "source": "urn:architecture:image-annotation-tool:reopen-task",
       "target": "urn:architecture:image-annotation-tool:apply-action",
-      "name": "apply_action(task, REOPEN, annotator)"
+      "name": "apply_action(task, REOPEN, annotator)",
+      "writes": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:review:20",
@@ -3061,7 +3374,15 @@
       "position": 22,
       "source": "urn:architecture:image-annotation-tool:annotate-page",
       "target": "urn:architecture:image-annotation-tool:client",
-      "name": "saveAnnotations() then submitTask()"
+      "name": "saveAnnotations() then submitTask()",
+      "writes": [
+        "urn:architecture:image-annotation-tool:entity:box-json",
+        "urn:architecture:image-annotation-tool:entity:annotations"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:entity:box-json",
+        "urn:architecture:image-annotation-tool:entity:annotations"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:review:23",
@@ -3079,7 +3400,15 @@
       "position": 24,
       "source": "urn:architecture:image-annotation-tool:submit-task",
       "target": "urn:architecture:image-annotation-tool:apply-action",
-      "name": "in_progress + submit → submitted"
+      "name": "in_progress + submit → submitted",
+      "writes": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:review:25",
@@ -3133,7 +3462,17 @@
       "position": 30,
       "source": "urn:architecture:image-annotation-tool:review-task",
       "target": "urn:architecture:image-annotation-tool:models",
-      "name": "add Review(approved) · commit"
+      "name": "add Review(approved) · commit",
+      "writes": [
+        "urn:architecture:image-annotation-tool:entity:reviews",
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:entity:reviews",
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:scenario:export",
@@ -3208,7 +3547,8 @@
       "position": 4,
       "source": "urn:architecture:image-annotation-tool:request-export",
       "target": "urn:architecture:image-annotation-tool:models",
-      "name": "add Export(status=queued) · commit"
+      "name": "add Export(status=queued) · commit",
+      "writes": "urn:architecture:image-annotation-tool:entity:exports"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:export:5",
@@ -3226,7 +3566,8 @@
       "position": 6,
       "source": "urn:architecture:image-annotation-tool:enqueue-export",
       "target": "urn:architecture:image-annotation-tool:redis",
-      "name": "enqueue export_approved (600 s)"
+      "name": "enqueue export_approved (600 s)",
+      "writes": "urn:architecture:image-annotation-tool:entity:job-export"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:export:7",
@@ -3236,7 +3577,8 @@
       "source": "urn:architecture:image-annotation-tool:request-export",
       "target": "urn:architecture:image-annotation-tool:client",
       "name": "202 · status queued",
-      "isReply": true
+      "isReply": true,
+      "reads": "urn:architecture:image-annotation-tool:entity:export-json"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:export:8",
@@ -3245,7 +3587,8 @@
       "position": 8,
       "source": "urn:architecture:image-annotation-tool:redis",
       "target": "urn:architecture:image-annotation-tool:wmain",
-      "name": "job from queue \"exports\""
+      "name": "job from queue \"exports\"",
+      "reads": "urn:architecture:image-annotation-tool:entity:job-export"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:export:9",
@@ -3254,7 +3597,8 @@
       "position": 9,
       "source": "urn:architecture:image-annotation-tool:wmain",
       "target": "urn:architecture:image-annotation-tool:export-approved",
-      "name": "export_approved(export_id)"
+      "name": "export_approved(export_id)",
+      "reads": "urn:architecture:image-annotation-tool:field:job-export.export_id"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:export:10",
@@ -3263,7 +3607,8 @@
       "position": 10,
       "source": "urn:architecture:image-annotation-tool:export-approved",
       "target": "urn:architecture:image-annotation-tool:postgres",
-      "name": "UPDATE exports SET status = 'running'"
+      "name": "UPDATE exports SET status = 'running'",
+      "writes": "urn:architecture:image-annotation-tool:field:exports.status"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:export:11",
@@ -3281,7 +3626,39 @@
       "position": 12,
       "source": "urn:architecture:image-annotation-tool:export-approved",
       "target": "urn:architecture:image-annotation-tool:postgres",
-      "name": "SELECT boxes WHERE status = 'approved'"
+      "name": "SELECT boxes WHERE status = 'approved'",
+      "reads": [
+        "urn:architecture:image-annotation-tool:field:tasks.id",
+        "urn:architecture:image-annotation-tool:field:tasks.image_id",
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:images.id",
+        "urn:architecture:image-annotation-tool:field:images.filename",
+        "urn:architecture:image-annotation-tool:field:images.width",
+        "urn:architecture:image-annotation-tool:field:images.height",
+        "urn:architecture:image-annotation-tool:field:annotations.id",
+        "urn:architecture:image-annotation-tool:field:annotations.task_id",
+        "urn:architecture:image-annotation-tool:field:annotations.label",
+        "urn:architecture:image-annotation-tool:field:annotations.x",
+        "urn:architecture:image-annotation-tool:field:annotations.y",
+        "urn:architecture:image-annotation-tool:field:annotations.width",
+        "urn:architecture:image-annotation-tool:field:annotations.height"
+      ],
+      "readList": [
+        "urn:architecture:image-annotation-tool:field:tasks.id",
+        "urn:architecture:image-annotation-tool:field:tasks.image_id",
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:images.id",
+        "urn:architecture:image-annotation-tool:field:images.filename",
+        "urn:architecture:image-annotation-tool:field:images.width",
+        "urn:architecture:image-annotation-tool:field:images.height",
+        "urn:architecture:image-annotation-tool:field:annotations.id",
+        "urn:architecture:image-annotation-tool:field:annotations.task_id",
+        "urn:architecture:image-annotation-tool:field:annotations.label",
+        "urn:architecture:image-annotation-tool:field:annotations.x",
+        "urn:architecture:image-annotation-tool:field:annotations.y",
+        "urn:architecture:image-annotation-tool:field:annotations.width",
+        "urn:architecture:image-annotation-tool:field:annotations.height"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:export:13",
@@ -3290,7 +3667,19 @@
       "position": 13,
       "source": "urn:architecture:image-annotation-tool:export-approved",
       "target": "urn:architecture:image-annotation-tool:build-coco",
-      "name": "build_coco(rows)"
+      "name": "build_coco(rows)",
+      "writes": [
+        "urn:architecture:image-annotation-tool:entity:coco-file",
+        "urn:architecture:image-annotation-tool:entity:coco-image",
+        "urn:architecture:image-annotation-tool:entity:coco-annotation",
+        "urn:architecture:image-annotation-tool:entity:coco-category"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:entity:coco-file",
+        "urn:architecture:image-annotation-tool:entity:coco-image",
+        "urn:architecture:image-annotation-tool:entity:coco-annotation",
+        "urn:architecture:image-annotation-tool:entity:coco-category"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:export:14",
@@ -3299,7 +3688,8 @@
       "position": 14,
       "source": "urn:architecture:image-annotation-tool:export-approved",
       "target": "urn:architecture:image-annotation-tool:minio",
-      "name": "PUT exports/export-<id>.coco.json"
+      "name": "PUT exports/export-<id>.coco.json",
+      "writes": "urn:architecture:image-annotation-tool:entity:bucket-exports"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:export:15",
@@ -3308,7 +3698,19 @@
       "position": 15,
       "source": "urn:architecture:image-annotation-tool:export-approved",
       "target": "urn:architecture:image-annotation-tool:postgres",
-      "name": "UPDATE exports: done, key, task_count"
+      "name": "UPDATE exports: done, key, task_count",
+      "writes": [
+        "urn:architecture:image-annotation-tool:field:exports.status",
+        "urn:architecture:image-annotation-tool:field:exports.storage_key",
+        "urn:architecture:image-annotation-tool:field:exports.task_count",
+        "urn:architecture:image-annotation-tool:field:exports.finished_at"
+      ],
+      "writeList": [
+        "urn:architecture:image-annotation-tool:field:exports.status",
+        "urn:architecture:image-annotation-tool:field:exports.storage_key",
+        "urn:architecture:image-annotation-tool:field:exports.task_count",
+        "urn:architecture:image-annotation-tool:field:exports.finished_at"
+      ]
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:export:16",
@@ -3335,7 +3737,9 @@
       "position": 18,
       "source": "urn:architecture:image-annotation-tool:get-export",
       "target": "urn:architecture:image-annotation-tool:export-to-dict",
-      "name": "export_to_dict(export)"
+      "name": "export_to_dict(export)",
+      "reads": "urn:architecture:image-annotation-tool:entity:exports",
+      "writes": "urn:architecture:image-annotation-tool:entity:export-json"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:export:19",
@@ -3344,7 +3748,9 @@
       "position": 19,
       "source": "urn:architecture:image-annotation-tool:export-to-dict",
       "target": "urn:architecture:image-annotation-tool:presigned-url",
-      "name": "sign exports/<storage_key>"
+      "name": "sign exports/<storage_key>",
+      "reads": "urn:architecture:image-annotation-tool:field:exports.storage_key",
+      "writes": "urn:architecture:image-annotation-tool:field:export-json.download_url"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:export:20",
@@ -3354,7 +3760,8 @@
       "source": "urn:architecture:image-annotation-tool:get-export",
       "target": "urn:architecture:image-annotation-tool:client",
       "name": "200 · done + download_url",
-      "isReply": true
+      "isReply": true,
+      "reads": "urn:architecture:image-annotation-tool:entity:export-json"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:step:export:21",
@@ -3372,7 +3779,3510 @@
       "position": 22,
       "source": "urn:architecture:image-annotation-tool:admin-page",
       "target": "urn:architecture:image-annotation-tool:minio",
-      "name": "GET export file (presigned URL)"
+      "name": "GET export file (presigned URL)",
+      "reads": [
+        "urn:architecture:image-annotation-tool:entity:bucket-exports",
+        "urn:architecture:image-annotation-tool:entity:coco-file"
+      ],
+      "readList": [
+        "urn:architecture:image-annotation-tool:entity:bucket-exports",
+        "urn:architecture:image-annotation-tool:entity:coco-file"
+      ]
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:dataschema:pg",
+      "@type": "c4d:Schema",
+      "name": "PostgreSQL schema",
+      "identifier": "pg",
+      "schemaKind": "relational",
+      "description": "The system of record: six tables created once by db/migrations/001_init.sql. The API maps them with SQLAlchemy models; the worker uses plain SQL.",
+      "livesIn": "urn:architecture:image-annotation-tool:postgres",
+      "format": "sql",
+      "path": "db/migrations/001_init.sql",
+      "technology": [
+        "PostgreSQL 16",
+        "SQLAlchemy 2"
+      ],
+      "technologyList": [
+        "PostgreSQL 16",
+        "SQLAlchemy 2"
+      ],
+      "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
+      "order": 1,
+      "hasEntity": [
+        "urn:architecture:image-annotation-tool:entity:users",
+        "urn:architecture:image-annotation-tool:entity:images",
+        "urn:architecture:image-annotation-tool:entity:tasks",
+        "urn:architecture:image-annotation-tool:entity:annotations",
+        "urn:architecture:image-annotation-tool:entity:reviews",
+        "urn:architecture:image-annotation-tool:entity:exports"
+      ]
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:dataschema:buckets",
+      "@type": "c4d:Schema",
+      "name": "MinIO buckets",
+      "identifier": "buckets",
+      "schemaKind": "object-store",
+      "description": "The three buckets minio-init creates (mc mb). An object is found by its key; PostgreSQL keeps the keys, never the bytes.",
+      "livesIn": "urn:architecture:image-annotation-tool:minio",
+      "path": "docker-compose.yml",
+      "line": 70,
+      "technology": [
+        "MinIO",
+        "S3 API"
+      ],
+      "technologyList": [
+        "MinIO",
+        "S3 API"
+      ],
+      "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
+      "order": 2,
+      "hasEntity": [
+        "urn:architecture:image-annotation-tool:entity:bucket-images",
+        "urn:architecture:image-annotation-tool:entity:bucket-thumbnails",
+        "urn:architecture:image-annotation-tool:entity:bucket-exports"
+      ]
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:dataschema:rq",
+      "@type": "c4d:Schema",
+      "name": "RQ job messages",
+      "identifier": "rq",
+      "schemaKind": "queue",
+      "description": "The two job types the API enqueues and the worker runs. A job names its function by dotted path and carries one id; the worker reads everything else from PostgreSQL.",
+      "livesIn": "urn:architecture:image-annotation-tool:redis",
+      "path": "api/app/queue.py",
+      "line": 13,
+      "technology": [
+        "RQ",
+        "Redis 7"
+      ],
+      "technologyList": [
+        "RQ",
+        "Redis 7"
+      ],
+      "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
+      "order": 3,
+      "hasEntity": [
+        "urn:architecture:image-annotation-tool:entity:job-thumbnail",
+        "urn:architecture:image-annotation-tool:entity:job-export"
+      ]
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:dataschema:coco",
+      "@type": "c4d:Schema",
+      "name": "COCO export file",
+      "identifier": "coco",
+      "schemaKind": "json-schema",
+      "description": "The JSON file an export produces, stored as an object of the exports bucket (so it lives in MinIO). The worker builds it (build_coco, see \"Defined in\"); the admin downloads it through a presigned URL.",
+      "livesIn": "urn:architecture:image-annotation-tool:minio",
+      "format": "json-schema",
+      "path": "schemas/coco-export.schema.json",
+      "technology": [
+        "JSON",
+        "JSON Schema 2020-12"
+      ],
+      "technologyList": [
+        "JSON",
+        "JSON Schema 2020-12"
+      ],
+      "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
+      "order": 4,
+      "hasEntity": [
+        "urn:architecture:image-annotation-tool:entity:coco-file",
+        "urn:architecture:image-annotation-tool:entity:coco-image",
+        "urn:architecture:image-annotation-tool:entity:coco-annotation",
+        "urn:architecture:image-annotation-tool:entity:coco-category"
+      ]
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:dataschema:api-json",
+      "@type": "c4d:Schema",
+      "name": "API JSON payloads",
+      "identifier": "api-json",
+      "schemaKind": "api",
+      "description": "Plain dicts built by the routers (there are no response models), typed again in web/src/api/client.ts. Only the task and export payloads are drawn: they carry the presigned URLs and nest the other objects.",
+      "livesIn": "urn:architecture:image-annotation-tool:api",
+      "path": "api/app/routes/",
+      "technology": [
+        "FastAPI",
+        "TypeScript"
+      ],
+      "technologyList": [
+        "FastAPI",
+        "TypeScript"
+      ],
+      "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
+      "order": 5,
+      "hasEntity": [
+        "urn:architecture:image-annotation-tool:entity:task-json",
+        "urn:architecture:image-annotation-tool:entity:image-json",
+        "urn:architecture:image-annotation-tool:entity:box-json",
+        "urn:architecture:image-annotation-tool:entity:review-json",
+        "urn:architecture:image-annotation-tool:entity:export-json"
+      ]
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:dataschema:vocab",
+      "@type": "c4d:Schema",
+      "name": "Annotation vocabulary",
+      "identifier": "vocab",
+      "schemaKind": "ontology",
+      "description": "A small OWL ontology of the domain, aligned with the W3C Web Annotation vocabulary (oa:), schema.org and Dublin Core. A documentation artefact that no service loads, so it sits on the system as a whole.",
+      "livesIn": "urn:architecture:image-annotation-tool:iat",
+      "format": "owl",
+      "path": "schemas/annotation-vocabulary.ttl",
+      "line": 16,
+      "technology": [
+        "OWL 2",
+        "SKOS"
+      ],
+      "technologyList": [
+        "OWL 2",
+        "SKOS"
+      ],
+      "dataNamespace": {
+        "@value": "https://example.org/iat#",
+        "@type": "xsd:anyURI"
+      },
+      "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
+      "order": 6,
+      "hasEntity": [
+        "urn:architecture:image-annotation-tool:entity:iat-user",
+        "urn:architecture:image-annotation-tool:entity:iat-admin",
+        "urn:architecture:image-annotation-tool:entity:iat-annotator",
+        "urn:architecture:image-annotation-tool:entity:iat-reviewer",
+        "urn:architecture:image-annotation-tool:entity:iat-image",
+        "urn:architecture:image-annotation-tool:entity:iat-task",
+        "urn:architecture:image-annotation-tool:entity:iat-task-status",
+        "urn:architecture:image-annotation-tool:entity:iat-annotation",
+        "urn:architecture:image-annotation-tool:entity:iat-review"
+      ]
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:dataschema:task-ld",
+      "@type": "c4d:Schema",
+      "name": "Task JSON-LD context",
+      "identifier": "task-ld",
+      "schemaKind": "other",
+      "description": "Turns the task JSON of the API into linked data in the terms of the annotation vocabulary. The API does not serve it yet: a client applies it to a task answer.",
+      "livesIn": "urn:architecture:image-annotation-tool:api",
+      "format": "jsonld-context",
+      "path": "schemas/task.context.jsonld",
+      "line": 2,
+      "technology": "JSON-LD",
+      "dataNamespace": {
+        "@value": "https://example.org/iat#",
+        "@type": "xsd:anyURI"
+      },
+      "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
+      "order": 7,
+      "hasEntity": "urn:architecture:image-annotation-tool:entity:task-context"
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:users",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity",
+        "c4d:Table"
+      ],
+      "name": "users",
+      "identifier": "users",
+      "description": "Accounts. One demo user per role is created on the first API start (seed_demo_users).",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:pg",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:users.id",
+        "urn:architecture:image-annotation-tool:field:users.email",
+        "urn:architecture:image-annotation-tool:field:users.password_hash",
+        "urn:architecture:image-annotation-tool:field:users.role"
+      ],
+      "definedBy": "urn:architecture:image-annotation-tool:models",
+      "path": "db/migrations/001_init.sql",
+      "line": 3,
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:users.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:users",
+      "position": 1,
+      "name": "id",
+      "declaredType": "SERIAL",
+      "isPrimaryKey": true,
+      "line": 4
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:users.email",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:users",
+      "position": 2,
+      "name": "email",
+      "declaredType": "TEXT",
+      "isRequired": true,
+      "isUnique": true,
+      "description": "The login name.",
+      "line": 5
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:users.password_hash",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:users",
+      "position": 3,
+      "name": "password_hash",
+      "declaredType": "TEXT",
+      "isRequired": true,
+      "description": "bcrypt hash (passlib). Never returned by the API.",
+      "line": 6
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:users.role",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:users",
+      "position": 4,
+      "name": "role",
+      "declaredType": "TEXT",
+      "isRequired": true,
+      "allowedValue": [
+        "admin",
+        "annotator",
+        "reviewer"
+      ],
+      "valueList": [
+        "admin",
+        "annotator",
+        "reviewer"
+      ],
+      "line": 7
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:images",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity",
+        "c4d:Table"
+      ],
+      "name": "images",
+      "identifier": "images",
+      "description": "One row per uploaded file. The bytes are in MinIO: storage_key and thumbnail_key are object keys.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:pg",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:images.id",
+        "urn:architecture:image-annotation-tool:field:images.batch_name",
+        "urn:architecture:image-annotation-tool:field:images.filename",
+        "urn:architecture:image-annotation-tool:field:images.storage_key",
+        "urn:architecture:image-annotation-tool:field:images.thumbnail_key",
+        "urn:architecture:image-annotation-tool:field:images.width",
+        "urn:architecture:image-annotation-tool:field:images.height",
+        "urn:architecture:image-annotation-tool:field:images.uploaded_by",
+        "urn:architecture:image-annotation-tool:field:images.created_at"
+      ],
+      "definedBy": "urn:architecture:image-annotation-tool:models",
+      "path": "db/migrations/001_init.sql",
+      "line": 10,
+      "order": 2
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:images.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:images",
+      "position": 1,
+      "name": "id",
+      "declaredType": "SERIAL",
+      "isPrimaryKey": true,
+      "line": 11
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:images.batch_name",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:images",
+      "position": 2,
+      "name": "batch_name",
+      "declaredType": "TEXT",
+      "isRequired": true,
+      "line": 12
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:images.filename",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:images",
+      "position": 3,
+      "name": "filename",
+      "declaredType": "TEXT",
+      "isRequired": true,
+      "description": "The name of the uploaded file.",
+      "line": 13
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:images.storage_key",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:images",
+      "position": 4,
+      "name": "storage_key",
+      "declaredType": "TEXT",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:field:bucket-images.key",
+      "referenceLabel": "object key",
+      "isSoft": true,
+      "line": 14
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:images.thumbnail_key",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:images",
+      "position": 5,
+      "name": "thumbnail_key",
+      "declaredType": "TEXT",
+      "references": "urn:architecture:image-annotation-tool:field:bucket-thumbnails.key",
+      "referenceLabel": "object key",
+      "isSoft": true,
+      "description": "Set by the thumbnail job; NULL until it has run.",
+      "line": 15
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:images.width",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:images",
+      "position": 6,
+      "name": "width",
+      "declaredType": "INTEGER",
+      "description": "Pixels, set by the thumbnail job.",
+      "line": 16
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:images.height",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:images",
+      "position": 7,
+      "name": "height",
+      "declaredType": "INTEGER",
+      "description": "Pixels, set by the thumbnail job.",
+      "line": 17
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:images.uploaded_by",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:images",
+      "position": 8,
+      "name": "uploaded_by",
+      "declaredType": "INTEGER",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:field:users.id",
+      "referenceLabel": "uploaded by",
+      "line": 18
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:images.created_at",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:images",
+      "position": 9,
+      "name": "created_at",
+      "declaredType": "TIMESTAMPTZ",
+      "isRequired": true,
+      "defaultValue": "now()",
+      "line": 19
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:tasks",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity",
+        "c4d:Table"
+      ],
+      "name": "tasks",
+      "identifier": "tasks",
+      "description": "One task per image (image_id is UNIQUE). Its status is the annotation lifecycle; apply_action() is the only code that changes it.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:pg",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:tasks.id",
+        "urn:architecture:image-annotation-tool:field:tasks.image_id",
+        "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.created_at",
+        "urn:architecture:image-annotation-tool:field:tasks.updated_at"
+      ],
+      "hasIndex": "urn:architecture:image-annotation-tool:index:tasks:1",
+      "definedBy": "urn:architecture:image-annotation-tool:models",
+      "path": "db/migrations/001_init.sql",
+      "line": 23,
+      "order": 3,
+      "note": "tasks_status_idx serves claim_next_task() (pending, oldest first). The review queue orders by updated_at, which no index covers."
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:tasks.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:tasks",
+      "position": 1,
+      "name": "id",
+      "declaredType": "SERIAL",
+      "isPrimaryKey": true,
+      "line": 24
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:tasks.image_id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:tasks",
+      "position": 2,
+      "name": "image_id",
+      "declaredType": "INTEGER",
+      "isRequired": true,
+      "isUnique": true,
+      "references": "urn:architecture:image-annotation-tool:field:images.id",
+      "onDelete": "cascade",
+      "line": 25
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:tasks",
+      "position": 3,
+      "name": "assignee_id",
+      "declaredType": "INTEGER",
+      "references": "urn:architecture:image-annotation-tool:field:users.id",
+      "referenceLabel": "assignee",
+      "description": "The annotator who claimed the task; NULL while it is pending.",
+      "line": 26
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:tasks.status",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:tasks",
+      "position": 4,
+      "name": "status",
+      "declaredType": "TEXT",
+      "isRequired": true,
+      "defaultValue": "'pending'",
+      "allowedValue": [
+        "pending",
+        "in_progress",
+        "submitted",
+        "approved",
+        "rejected"
+      ],
+      "valueList": [
+        "pending",
+        "in_progress",
+        "submitted",
+        "approved",
+        "rejected"
+      ],
+      "holdsStateOf": "urn:architecture:image-annotation-tool:lifecycle",
+      "line": 27
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:tasks.created_at",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:tasks",
+      "position": 5,
+      "name": "created_at",
+      "declaredType": "TIMESTAMPTZ",
+      "isRequired": true,
+      "defaultValue": "now()",
+      "line": 29
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:tasks.updated_at",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:tasks",
+      "position": 6,
+      "name": "updated_at",
+      "declaredType": "TIMESTAMPTZ",
+      "isRequired": true,
+      "defaultValue": "now()",
+      "description": "Refreshed by the ORM on every UPDATE (onupdate=func.now(), api/app/models.py line 41); the database has no trigger.",
+      "line": 30
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:index:tasks:1",
+      "@type": "c4d:Index",
+      "name": "tasks_status_idx",
+      "indexFields": [
+        "urn:architecture:image-annotation-tool:field:tasks.status",
+        "urn:architecture:image-annotation-tool:field:tasks.created_at"
+      ],
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:annotations",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity",
+        "c4d:Table"
+      ],
+      "name": "annotations",
+      "identifier": "annotations",
+      "description": "Labelled bounding boxes, in pixels of the original image. Saving a task replaces all its rows (delete-orphan cascade on Task.annotations).",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:pg",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:annotations.id",
+        "urn:architecture:image-annotation-tool:field:annotations.task_id",
+        "urn:architecture:image-annotation-tool:field:annotations.label",
+        "urn:architecture:image-annotation-tool:field:annotations.x",
+        "urn:architecture:image-annotation-tool:field:annotations.y",
+        "urn:architecture:image-annotation-tool:field:annotations.width",
+        "urn:architecture:image-annotation-tool:field:annotations.height",
+        "urn:architecture:image-annotation-tool:field:annotations.created_at"
+      ],
+      "hasIndex": "urn:architecture:image-annotation-tool:index:annotations:1",
+      "definedBy": "urn:architecture:image-annotation-tool:models",
+      "path": "db/migrations/001_init.sql",
+      "line": 35,
+      "order": 4
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:annotations.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:annotations",
+      "position": 1,
+      "name": "id",
+      "declaredType": "SERIAL",
+      "isPrimaryKey": true,
+      "line": 36
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:annotations.task_id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:annotations",
+      "position": 2,
+      "name": "task_id",
+      "declaredType": "INTEGER",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:field:tasks.id",
+      "onDelete": "cascade",
+      "line": 37
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:annotations.label",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:annotations",
+      "position": 3,
+      "name": "label",
+      "declaredType": "TEXT",
+      "isRequired": true,
+      "description": "Free text. Non-empty is checked by the API (BoxIn), not by the database.",
+      "line": 38
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:annotations.x",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:annotations",
+      "position": 4,
+      "name": "x",
+      "declaredType": "REAL",
+      "isRequired": true,
+      "line": 39
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:annotations.y",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:annotations",
+      "position": 5,
+      "name": "y",
+      "declaredType": "REAL",
+      "isRequired": true,
+      "line": 40
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:annotations.width",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:annotations",
+      "position": 6,
+      "name": "width",
+      "declaredType": "REAL",
+      "isRequired": true,
+      "line": 41
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:annotations.height",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:annotations",
+      "position": 7,
+      "name": "height",
+      "declaredType": "REAL",
+      "isRequired": true,
+      "line": 42
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:annotations.created_at",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:annotations",
+      "position": 8,
+      "name": "created_at",
+      "declaredType": "TIMESTAMPTZ",
+      "isRequired": true,
+      "defaultValue": "now()",
+      "line": 43
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:index:annotations:1",
+      "@type": "c4d:Index",
+      "name": "annotations_task_idx",
+      "indexFields": [
+        "urn:architecture:image-annotation-tool:field:annotations.task_id"
+      ],
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:reviews",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity",
+        "c4d:Table"
+      ],
+      "name": "reviews",
+      "identifier": "reviews",
+      "description": "Review history: a task that is rejected and resubmitted has several rows. The task JSON shows only the latest (last_review).",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:pg",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:reviews.id",
+        "urn:architecture:image-annotation-tool:field:reviews.task_id",
+        "urn:architecture:image-annotation-tool:field:reviews.reviewer_id",
+        "urn:architecture:image-annotation-tool:field:reviews.decision",
+        "urn:architecture:image-annotation-tool:field:reviews.comment",
+        "urn:architecture:image-annotation-tool:field:reviews.created_at"
+      ],
+      "hasIndex": "urn:architecture:image-annotation-tool:index:reviews:1",
+      "definedBy": "urn:architecture:image-annotation-tool:models",
+      "path": "db/migrations/001_init.sql",
+      "line": 48,
+      "order": 5
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:reviews.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:reviews",
+      "position": 1,
+      "name": "id",
+      "declaredType": "SERIAL",
+      "isPrimaryKey": true,
+      "line": 49
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:reviews.task_id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:reviews",
+      "position": 2,
+      "name": "task_id",
+      "declaredType": "INTEGER",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:field:tasks.id",
+      "onDelete": "cascade",
+      "line": 50
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:reviews.reviewer_id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:reviews",
+      "position": 3,
+      "name": "reviewer_id",
+      "declaredType": "INTEGER",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:field:users.id",
+      "referenceLabel": "reviewer",
+      "line": 51
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:reviews.decision",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:reviews",
+      "position": 4,
+      "name": "decision",
+      "declaredType": "TEXT",
+      "isRequired": true,
+      "allowedValue": [
+        "approved",
+        "rejected"
+      ],
+      "valueList": [
+        "approved",
+        "rejected"
+      ],
+      "line": 52
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:reviews.comment",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:reviews",
+      "position": 5,
+      "name": "comment",
+      "declaredType": "TEXT",
+      "isRequired": true,
+      "defaultValue": "''",
+      "description": "Required when rejecting: checked by the API (422), not by the database.",
+      "line": 53
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:reviews.created_at",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:reviews",
+      "position": 6,
+      "name": "created_at",
+      "declaredType": "TIMESTAMPTZ",
+      "isRequired": true,
+      "defaultValue": "now()",
+      "line": 54
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:index:reviews:1",
+      "@type": "c4d:Index",
+      "name": "reviews_task_idx",
+      "indexFields": [
+        "urn:architecture:image-annotation-tool:field:reviews.task_id",
+        "urn:architecture:image-annotation-tool:field:reviews.created_at"
+      ],
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:exports",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity",
+        "c4d:Table"
+      ],
+      "name": "exports",
+      "identifier": "exports",
+      "description": "One row per COCO export run. The API inserts it as queued; the worker moves it to running, then done or failed, with plain SQL.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:pg",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:exports.id",
+        "urn:architecture:image-annotation-tool:field:exports.requested_by",
+        "urn:architecture:image-annotation-tool:field:exports.status",
+        "urn:architecture:image-annotation-tool:field:exports.storage_key",
+        "urn:architecture:image-annotation-tool:field:exports.task_count",
+        "urn:architecture:image-annotation-tool:field:exports.created_at",
+        "urn:architecture:image-annotation-tool:field:exports.finished_at"
+      ],
+      "definedBy": "urn:architecture:image-annotation-tool:models",
+      "path": "db/migrations/001_init.sql",
+      "line": 59,
+      "order": 6
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:exports.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:exports",
+      "position": 1,
+      "name": "id",
+      "declaredType": "SERIAL",
+      "isPrimaryKey": true,
+      "line": 60
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:exports.requested_by",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:exports",
+      "position": 2,
+      "name": "requested_by",
+      "declaredType": "INTEGER",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:field:users.id",
+      "referenceLabel": "requested by",
+      "line": 61
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:exports.status",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:exports",
+      "position": 3,
+      "name": "status",
+      "declaredType": "TEXT",
+      "isRequired": true,
+      "defaultValue": "'queued'",
+      "allowedValue": [
+        "queued",
+        "running",
+        "done",
+        "failed"
+      ],
+      "valueList": [
+        "queued",
+        "running",
+        "done",
+        "failed"
+      ],
+      "line": 62
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:exports.storage_key",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:exports",
+      "position": 4,
+      "name": "storage_key",
+      "declaredType": "TEXT",
+      "references": "urn:architecture:image-annotation-tool:field:bucket-exports.key",
+      "referenceLabel": "object key",
+      "isSoft": true,
+      "description": "Set when the file is stored; NULL before, and after a failure.",
+      "line": 64
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:exports.task_count",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:exports",
+      "position": 5,
+      "name": "task_count",
+      "declaredType": "INTEGER",
+      "description": "The number of images in the file (len(coco[\"images\"])): one per approved task, since a task cannot be submitted without a box.",
+      "line": 65
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:exports.created_at",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:exports",
+      "position": 6,
+      "name": "created_at",
+      "declaredType": "TIMESTAMPTZ",
+      "isRequired": true,
+      "defaultValue": "now()",
+      "line": 66
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:exports.finished_at",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:exports",
+      "position": 7,
+      "name": "finished_at",
+      "declaredType": "TIMESTAMPTZ",
+      "description": "Set together with status done; stays NULL when the export fails.",
+      "line": 67
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:bucket-images",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "images",
+      "identifier": "bucket-images",
+      "description": "Original uploads, stored by the API before the rows are committed. Read by the thumbnail job and, through presigned URLs, by the browser.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:buckets",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:bucket-images.key",
+        "urn:architecture:image-annotation-tool:field:bucket-images.Content-Type",
+        "urn:architecture:image-annotation-tool:field:bucket-images.body"
+      ],
+      "definedBy": [
+        "urn:architecture:image-annotation-tool:minio-init",
+        "urn:architecture:image-annotation-tool:upload-batch",
+        "urn:architecture:image-annotation-tool:upload-image"
+      ],
+      "definedByList": [
+        "urn:architecture:image-annotation-tool:minio-init",
+        "urn:architecture:image-annotation-tool:upload-batch",
+        "urn:architecture:image-annotation-tool:upload-image"
+      ],
+      "path": "api/app/routes/images.py",
+      "line": 41,
+      "order": 7
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:bucket-images.key",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:bucket-images",
+      "position": 1,
+      "name": "key",
+      "declaredType": "<batch_name>/<uuid hex>-<filename>",
+      "isPrimaryKey": true,
+      "description": "Built in upload_batch(); kept in images.storage_key.",
+      "line": 41
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:bucket-images.Content-Type",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:bucket-images",
+      "position": 2,
+      "name": "Content-Type",
+      "declaredType": "string",
+      "allowedValue": [
+        "image/jpeg",
+        "image/png"
+      ],
+      "valueList": [
+        "image/jpeg",
+        "image/png"
+      ],
+      "description": "ALLOWED_TYPES; anything else is refused with 415.",
+      "line": 14
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:bucket-images.body",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:bucket-images",
+      "position": 3,
+      "name": "body",
+      "declaredType": "bytes",
+      "description": "The uploaded file as sent."
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:bucket-thumbnails",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "thumbnails",
+      "identifier": "bucket-thumbnails",
+      "description": "JPEG thumbnails written by the thumbnail job; the review queue loads them through presigned URLs.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:buckets",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:bucket-thumbnails.key",
+        "urn:architecture:image-annotation-tool:field:bucket-thumbnails.image_id",
+        "urn:architecture:image-annotation-tool:field:bucket-thumbnails.Content-Type",
+        "urn:architecture:image-annotation-tool:field:bucket-thumbnails.body"
+      ],
+      "definedBy": [
+        "urn:architecture:image-annotation-tool:minio-init",
+        "urn:architecture:image-annotation-tool:thumb"
+      ],
+      "definedByList": [
+        "urn:architecture:image-annotation-tool:minio-init",
+        "urn:architecture:image-annotation-tool:thumb"
+      ],
+      "path": "worker/jobs/thumbnail.py",
+      "line": 28,
+      "order": 8
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:bucket-thumbnails.key",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:bucket-thumbnails",
+      "position": 1,
+      "name": "key",
+      "declaredType": "<image_id>.jpg",
+      "isPrimaryKey": true,
+      "description": "Kept in images.thumbnail_key.",
+      "line": 28
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:bucket-thumbnails.image_id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:bucket-thumbnails",
+      "position": 2,
+      "name": "image_id",
+      "declaredType": "INTEGER",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:field:images.id",
+      "referenceLabel": "in the key",
+      "isSoft": true,
+      "description": "Key segment: the image it was made from.",
+      "line": 28
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:bucket-thumbnails.Content-Type",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:bucket-thumbnails",
+      "position": 3,
+      "name": "Content-Type",
+      "declaredType": "string",
+      "allowedValue": "image/jpeg",
+      "line": 30
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:bucket-thumbnails.body",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:bucket-thumbnails",
+      "position": 4,
+      "name": "body",
+      "declaredType": "JPEG",
+      "description": "At most 320 × 320 px, RGB, quality 85.",
+      "line": 26
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:bucket-exports",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "exports",
+      "identifier": "bucket-exports",
+      "description": "COCO files written by the export job; the admin downloads them through a presigned URL.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:buckets",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:bucket-exports.key",
+        "urn:architecture:image-annotation-tool:field:bucket-exports.export_id",
+        "urn:architecture:image-annotation-tool:field:bucket-exports.Content-Type",
+        "urn:architecture:image-annotation-tool:field:bucket-exports.body"
+      ],
+      "definedBy": [
+        "urn:architecture:image-annotation-tool:minio-init",
+        "urn:architecture:image-annotation-tool:export-approved"
+      ],
+      "definedByList": [
+        "urn:architecture:image-annotation-tool:minio-init",
+        "urn:architecture:image-annotation-tool:export-approved"
+      ],
+      "path": "worker/jobs/export_coco.py",
+      "line": 57,
+      "order": 9
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:bucket-exports.key",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:bucket-exports",
+      "position": 1,
+      "name": "key",
+      "declaredType": "export-<export_id>.coco.json",
+      "isPrimaryKey": true,
+      "description": "Kept in exports.storage_key.",
+      "line": 57
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:bucket-exports.export_id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:bucket-exports",
+      "position": 2,
+      "name": "export_id",
+      "declaredType": "INTEGER",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:field:exports.id",
+      "referenceLabel": "in the key",
+      "isSoft": true,
+      "description": "Key segment: the export run that wrote it.",
+      "line": 57
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:bucket-exports.Content-Type",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:bucket-exports",
+      "position": 3,
+      "name": "Content-Type",
+      "declaredType": "string",
+      "allowedValue": "application/json",
+      "line": 62
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:bucket-exports.body",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:bucket-exports",
+      "position": 4,
+      "name": "body",
+      "declaredType": "CocoExport",
+      "description": "json.dumps(coco), UTF-8: the COCO export file.",
+      "line": 61
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:job-thumbnail",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "generate_thumbnail(image_id)",
+      "identifier": "job-thumbnail",
+      "description": "Enqueued once per uploaded image, after the commit, on the queue \"thumbnails\". No job timeout is set (RQ default).",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:rq",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:job-thumbnail.id",
+        "urn:architecture:image-annotation-tool:field:job-thumbnail.origin",
+        "urn:architecture:image-annotation-tool:field:job-thumbnail.func_name",
+        "urn:architecture:image-annotation-tool:field:job-thumbnail.image_id"
+      ],
+      "definedBy": [
+        "urn:architecture:image-annotation-tool:enqueue-thumbnail",
+        "urn:architecture:image-annotation-tool:thumb"
+      ],
+      "definedByList": [
+        "urn:architecture:image-annotation-tool:enqueue-thumbnail",
+        "urn:architecture:image-annotation-tool:thumb"
+      ],
+      "path": "api/app/queue.py",
+      "line": 18,
+      "order": 10
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:job-thumbnail.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:job-thumbnail",
+      "position": 1,
+      "name": "id",
+      "declaredType": "string",
+      "isPrimaryKey": true,
+      "description": "RQ job id, returned by enqueue_thumbnail() and not stored anywhere."
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:job-thumbnail.origin",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:job-thumbnail",
+      "position": 2,
+      "name": "origin",
+      "declaredType": "string",
+      "isRequired": true,
+      "allowedValue": "thumbnails",
+      "description": "The queue.",
+      "line": 13
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:job-thumbnail.func_name",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:job-thumbnail",
+      "position": 3,
+      "name": "func_name",
+      "declaredType": "string",
+      "isRequired": true,
+      "allowedValue": "jobs.thumbnail.generate_thumbnail",
+      "line": 18
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:job-thumbnail.image_id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:job-thumbnail",
+      "position": 4,
+      "name": "image_id",
+      "declaredType": "int",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:field:images.id",
+      "referenceLabel": "job argument",
+      "isSoft": true,
+      "description": "args[0], the only argument.",
+      "line": 18
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:job-export",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "export_approved(export_id)",
+      "identifier": "job-export",
+      "description": "Enqueued by request_export() on the queue \"exports\".",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:rq",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:job-export.id",
+        "urn:architecture:image-annotation-tool:field:job-export.origin",
+        "urn:architecture:image-annotation-tool:field:job-export.func_name",
+        "urn:architecture:image-annotation-tool:field:job-export.export_id",
+        "urn:architecture:image-annotation-tool:field:job-export.timeout"
+      ],
+      "definedBy": [
+        "urn:architecture:image-annotation-tool:enqueue-export",
+        "urn:architecture:image-annotation-tool:export-approved"
+      ],
+      "definedByList": [
+        "urn:architecture:image-annotation-tool:enqueue-export",
+        "urn:architecture:image-annotation-tool:export-approved"
+      ],
+      "path": "api/app/queue.py",
+      "line": 23,
+      "order": 11
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:job-export.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:job-export",
+      "position": 1,
+      "name": "id",
+      "declaredType": "string",
+      "isPrimaryKey": true,
+      "description": "RQ job id, returned by enqueue_export() and not stored anywhere."
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:job-export.origin",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:job-export",
+      "position": 2,
+      "name": "origin",
+      "declaredType": "string",
+      "isRequired": true,
+      "allowedValue": "exports",
+      "description": "The queue.",
+      "line": 14
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:job-export.func_name",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:job-export",
+      "position": 3,
+      "name": "func_name",
+      "declaredType": "string",
+      "isRequired": true,
+      "allowedValue": "jobs.export_coco.export_approved",
+      "line": 23
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:job-export.export_id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:job-export",
+      "position": 4,
+      "name": "export_id",
+      "declaredType": "int",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:field:exports.id",
+      "referenceLabel": "job argument",
+      "isSoft": true,
+      "description": "args[0], the only argument.",
+      "line": 23
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:job-export.timeout",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:job-export",
+      "position": 5,
+      "name": "timeout",
+      "declaredType": "int",
+      "description": "job_timeout=600: seconds before RQ stops the job.",
+      "line": 23
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:coco-file",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "CocoExport",
+      "identifier": "coco-file",
+      "description": "The whole file: three arrays. A subset of the COCO object detection format (no info, licenses or segmentation).",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:coco",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:coco-file.images",
+        "urn:architecture:image-annotation-tool:field:coco-file.annotations",
+        "urn:architecture:image-annotation-tool:field:coco-file.categories"
+      ],
+      "definedBy": [
+        "urn:architecture:image-annotation-tool:build-coco",
+        "urn:architecture:image-annotation-tool:export-approved"
+      ],
+      "definedByList": [
+        "urn:architecture:image-annotation-tool:build-coco",
+        "urn:architecture:image-annotation-tool:export-approved"
+      ],
+      "represents": {
+        "@id": "https://example.org/iat/schemas/coco-export.schema.json"
+      },
+      "path": "schemas/coco-export.schema.json",
+      "line": 4,
+      "order": 12
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-file.images",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-file",
+      "position": 1,
+      "name": "images",
+      "declaredType": "CocoImage[]",
+      "isRequired": true,
+      "isMultiValued": true,
+      "line": 10
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-file.annotations",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-file",
+      "position": 2,
+      "name": "annotations",
+      "declaredType": "CocoAnnotation[]",
+      "isRequired": true,
+      "isMultiValued": true,
+      "line": 15
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-file.categories",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-file",
+      "position": 3,
+      "name": "categories",
+      "declaredType": "CocoCategory[]",
+      "isRequired": true,
+      "isMultiValued": true,
+      "line": 20
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:coco-image",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "CocoImage",
+      "identifier": "coco-image",
+      "description": "One per approved image, ordered by images.id.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:coco",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:coco-image.id",
+        "urn:architecture:image-annotation-tool:field:coco-image.file_name",
+        "urn:architecture:image-annotation-tool:field:coco-image.width",
+        "urn:architecture:image-annotation-tool:field:coco-image.height"
+      ],
+      "definedBy": "urn:architecture:image-annotation-tool:build-coco",
+      "represents": {
+        "@id": "https://example.org/iat/schemas/coco-export.schema.json#/$defs/CocoImage"
+      },
+      "path": "schemas/coco-export.schema.json",
+      "line": 27,
+      "order": 13
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-image.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-image",
+      "position": 1,
+      "name": "id",
+      "declaredType": "integer",
+      "isPrimaryKey": true,
+      "references": "urn:architecture:image-annotation-tool:field:images.id",
+      "referenceLabel": "same id",
+      "isSoft": true,
+      "line": 32
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-image.file_name",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-image",
+      "position": 2,
+      "name": "file_name",
+      "declaredType": "string",
+      "isRequired": true,
+      "description": "images.filename, not the object key.",
+      "line": 33
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-image.width",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-image",
+      "position": 3,
+      "name": "width",
+      "declaredType": "integer | null",
+      "isRequired": true,
+      "description": "images.width; null while the thumbnail job has not run.",
+      "line": 34
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-image.height",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-image",
+      "position": 4,
+      "name": "height",
+      "declaredType": "integer | null",
+      "isRequired": true,
+      "description": "images.height; null while the thumbnail job has not run.",
+      "line": 35
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:coco-annotation",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "CocoAnnotation",
+      "identifier": "coco-annotation",
+      "description": "One per box of an approved task, ordered by image, then by annotation id.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:coco",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:coco-annotation.id",
+        "urn:architecture:image-annotation-tool:field:coco-annotation.image_id",
+        "urn:architecture:image-annotation-tool:field:coco-annotation.category_id",
+        "urn:architecture:image-annotation-tool:field:coco-annotation.bbox",
+        "urn:architecture:image-annotation-tool:field:coco-annotation.area",
+        "urn:architecture:image-annotation-tool:field:coco-annotation.iscrowd"
+      ],
+      "definedBy": "urn:architecture:image-annotation-tool:build-coco",
+      "represents": {
+        "@id": "https://example.org/iat/schemas/coco-export.schema.json#/$defs/CocoAnnotation"
+      },
+      "path": "schemas/coco-export.schema.json",
+      "line": 38,
+      "order": 14
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-annotation.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-annotation",
+      "position": 1,
+      "name": "id",
+      "declaredType": "integer",
+      "isPrimaryKey": true,
+      "references": "urn:architecture:image-annotation-tool:field:annotations.id",
+      "referenceLabel": "same id",
+      "isSoft": true,
+      "line": 43
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-annotation.image_id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-annotation",
+      "position": 2,
+      "name": "image_id",
+      "declaredType": "integer",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:field:coco-image.id",
+      "isSoft": true,
+      "line": 44
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-annotation.category_id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-annotation",
+      "position": 3,
+      "name": "category_id",
+      "declaredType": "integer",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:field:coco-category.id",
+      "isSoft": true,
+      "line": 45
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-annotation.bbox",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-annotation",
+      "position": 4,
+      "name": "bbox",
+      "declaredType": "number[4]",
+      "isRequired": true,
+      "isMultiValued": true,
+      "description": "[x, y, width, height]: annotations.x, y, width, height.",
+      "line": 46
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-annotation.area",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-annotation",
+      "position": 5,
+      "name": "area",
+      "declaredType": "number",
+      "isRequired": true,
+      "description": "width * height, in square pixels.",
+      "line": 58
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-annotation.iscrowd",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-annotation",
+      "position": 6,
+      "name": "iscrowd",
+      "declaredType": "integer",
+      "isRequired": true,
+      "description": "Always 0 (\"const\": 0).",
+      "line": 59
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:coco-category",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "CocoCategory",
+      "identifier": "coco-category",
+      "description": "One per distinct label. Ids are given 1, 2, 3 … in order of first appearance in this export, so they are not stable across exports.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:coco",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:coco-category.id",
+        "urn:architecture:image-annotation-tool:field:coco-category.name"
+      ],
+      "definedBy": "urn:architecture:image-annotation-tool:build-coco",
+      "represents": {
+        "@id": "https://example.org/iat/schemas/coco-export.schema.json#/$defs/CocoCategory"
+      },
+      "path": "schemas/coco-export.schema.json",
+      "line": 62,
+      "order": 15
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-category.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-category",
+      "position": 1,
+      "name": "id",
+      "declaredType": "integer",
+      "isPrimaryKey": true,
+      "line": 67
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:coco-category.name",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:coco-category",
+      "position": 2,
+      "name": "name",
+      "declaredType": "string",
+      "isRequired": true,
+      "isUnique": true,
+      "references": "urn:architecture:image-annotation-tool:field:annotations.label",
+      "referenceLabel": "distinct label",
+      "isSoft": true,
+      "line": 68
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:task-json",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "task",
+      "identifier": "task-json",
+      "description": "What every task route returns (task_to_dict). The web app types it as Task.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:api-json",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:task-json.id",
+        "urn:architecture:image-annotation-tool:field:task-json.status",
+        "urn:architecture:image-annotation-tool:field:task-json.assignee_id",
+        "urn:architecture:image-annotation-tool:field:task-json.image",
+        "urn:architecture:image-annotation-tool:field:task-json.annotations",
+        "urn:architecture:image-annotation-tool:field:task-json.last_review"
+      ],
+      "definedBy": [
+        "urn:architecture:image-annotation-tool:task-to-dict",
+        "urn:architecture:image-annotation-tool:client"
+      ],
+      "definedByList": [
+        "urn:architecture:image-annotation-tool:task-to-dict",
+        "urn:architecture:image-annotation-tool:client"
+      ],
+      "path": "api/app/routes/tasks.py",
+      "line": 15,
+      "order": 16
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-json.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-json",
+      "position": 1,
+      "name": "id",
+      "declaredType": "int",
+      "isPrimaryKey": true,
+      "references": "urn:architecture:image-annotation-tool:field:tasks.id",
+      "isSoft": true,
+      "line": 18
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-json.status",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-json",
+      "position": 2,
+      "name": "status",
+      "declaredType": "string",
+      "isRequired": true,
+      "allowedValue": [
+        "pending",
+        "in_progress",
+        "submitted",
+        "approved",
+        "rejected"
+      ],
+      "valueList": [
+        "pending",
+        "in_progress",
+        "submitted",
+        "approved",
+        "rejected"
+      ],
+      "holdsStateOf": "urn:architecture:image-annotation-tool:lifecycle",
+      "line": 19
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-json.assignee_id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-json",
+      "position": 3,
+      "name": "assignee_id",
+      "declaredType": "int | null",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:field:users.id",
+      "isSoft": true,
+      "line": 20
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-json.image",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-json",
+      "position": 4,
+      "name": "image",
+      "declaredType": "image",
+      "isRequired": true,
+      "line": 21
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-json.annotations",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-json",
+      "position": 5,
+      "name": "annotations",
+      "declaredType": "box[]",
+      "isRequired": true,
+      "isMultiValued": true,
+      "line": 22
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-json.last_review",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-json",
+      "position": 6,
+      "name": "last_review",
+      "declaredType": "last_review | null",
+      "isRequired": true,
+      "description": "The most recent review only (task.reviews[-1]).",
+      "line": 26
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:image-json",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "image",
+      "identifier": "image-json",
+      "description": "image_to_dict(), also the answer of GET /api/images/{id}. The object keys never leave the API: the browser gets presigned URLs instead.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:api-json",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:image-json.id",
+        "urn:architecture:image-annotation-tool:field:image-json.batch_name",
+        "urn:architecture:image-annotation-tool:field:image-json.filename",
+        "urn:architecture:image-annotation-tool:field:image-json.width",
+        "urn:architecture:image-annotation-tool:field:image-json.height",
+        "urn:architecture:image-annotation-tool:field:image-json.url",
+        "urn:architecture:image-annotation-tool:field:image-json.thumbnail_url"
+      ],
+      "definedBy": [
+        "urn:architecture:image-annotation-tool:image-to-dict",
+        "urn:architecture:image-annotation-tool:client"
+      ],
+      "definedByList": [
+        "urn:architecture:image-annotation-tool:image-to-dict",
+        "urn:architecture:image-annotation-tool:client"
+      ],
+      "path": "api/app/routes/images.py",
+      "line": 17,
+      "order": 17
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:image-json.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:image-json",
+      "position": 1,
+      "name": "id",
+      "declaredType": "int",
+      "isPrimaryKey": true,
+      "references": "urn:architecture:image-annotation-tool:field:images.id",
+      "isSoft": true,
+      "line": 19
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:image-json.batch_name",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:image-json",
+      "position": 2,
+      "name": "batch_name",
+      "declaredType": "string",
+      "isRequired": true,
+      "description": "Sent, but missing from the Task type in web/src/api/client.ts.",
+      "line": 20
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:image-json.filename",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:image-json",
+      "position": 3,
+      "name": "filename",
+      "declaredType": "string",
+      "isRequired": true,
+      "line": 21
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:image-json.width",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:image-json",
+      "position": 4,
+      "name": "width",
+      "declaredType": "int | null",
+      "isRequired": true,
+      "line": 22
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:image-json.height",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:image-json",
+      "position": 5,
+      "name": "height",
+      "declaredType": "int | null",
+      "isRequired": true,
+      "line": 23
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:image-json.url",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:image-json",
+      "position": 6,
+      "name": "url",
+      "declaredType": "string",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:entity:bucket-images",
+      "referenceLabel": "presigned GET",
+      "isSoft": true,
+      "description": "Signed for 1 h against the public MinIO endpoint.",
+      "line": 24
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:image-json.thumbnail_url",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:image-json",
+      "position": 7,
+      "name": "thumbnail_url",
+      "declaredType": "string | null",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:entity:bucket-thumbnails",
+      "referenceLabel": "presigned GET",
+      "isSoft": true,
+      "description": "null until the thumbnail job has run.",
+      "line": 25
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:box-json",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "box",
+      "identifier": "box-json",
+      "description": "One annotation in the task JSON. PUT …/annotations takes a list of the same objects without id (BoxIn, api/app/routes/annotations.py line 15).",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:api-json",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:box-json.id",
+        "urn:architecture:image-annotation-tool:field:box-json.label",
+        "urn:architecture:image-annotation-tool:field:box-json.x",
+        "urn:architecture:image-annotation-tool:field:box-json.y",
+        "urn:architecture:image-annotation-tool:field:box-json.width",
+        "urn:architecture:image-annotation-tool:field:box-json.height"
+      ],
+      "definedBy": [
+        "urn:architecture:image-annotation-tool:task-to-dict",
+        "urn:architecture:image-annotation-tool:annotations",
+        "urn:architecture:image-annotation-tool:client"
+      ],
+      "definedByList": [
+        "urn:architecture:image-annotation-tool:task-to-dict",
+        "urn:architecture:image-annotation-tool:annotations",
+        "urn:architecture:image-annotation-tool:client"
+      ],
+      "path": "api/app/routes/tasks.py",
+      "line": 23,
+      "order": 18
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:box-json.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:box-json",
+      "position": 1,
+      "name": "id",
+      "declaredType": "int",
+      "isPrimaryKey": true,
+      "references": "urn:architecture:image-annotation-tool:field:annotations.id",
+      "isSoft": true,
+      "description": "Absent in the PUT body.",
+      "line": 23
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:box-json.label",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:box-json",
+      "position": 2,
+      "name": "label",
+      "declaredType": "string",
+      "isRequired": true,
+      "description": "BoxIn: at least one character.",
+      "line": 23
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:box-json.x",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:box-json",
+      "position": 3,
+      "name": "x",
+      "declaredType": "float",
+      "isRequired": true,
+      "description": "BoxIn: ≥ 0.",
+      "line": 23
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:box-json.y",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:box-json",
+      "position": 4,
+      "name": "y",
+      "declaredType": "float",
+      "isRequired": true,
+      "description": "BoxIn: ≥ 0.",
+      "line": 23
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:box-json.width",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:box-json",
+      "position": 5,
+      "name": "width",
+      "declaredType": "float",
+      "isRequired": true,
+      "description": "BoxIn: > 0.",
+      "line": 23
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:box-json.height",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:box-json",
+      "position": 6,
+      "name": "height",
+      "declaredType": "float",
+      "isRequired": true,
+      "description": "BoxIn: > 0.",
+      "line": 23
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:review-json",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "last_review",
+      "identifier": "review-json",
+      "description": "The latest row of reviews for the task, without its id; null when the task was never reviewed.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:api-json",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:review-json.decision",
+        "urn:architecture:image-annotation-tool:field:review-json.comment"
+      ],
+      "definedBy": [
+        "urn:architecture:image-annotation-tool:task-to-dict",
+        "urn:architecture:image-annotation-tool:client"
+      ],
+      "definedByList": [
+        "urn:architecture:image-annotation-tool:task-to-dict",
+        "urn:architecture:image-annotation-tool:client"
+      ],
+      "path": "api/app/routes/tasks.py",
+      "line": 26,
+      "order": 19
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:review-json.decision",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:review-json",
+      "position": 1,
+      "name": "decision",
+      "declaredType": "string",
+      "isRequired": true,
+      "allowedValue": [
+        "approved",
+        "rejected"
+      ],
+      "valueList": [
+        "approved",
+        "rejected"
+      ],
+      "line": 27
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:review-json.comment",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:review-json",
+      "position": 2,
+      "name": "comment",
+      "declaredType": "string",
+      "isRequired": true,
+      "line": 27
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:export-json",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "export",
+      "identifier": "export-json",
+      "description": "export_to_dict(), the answer of POST /api/exports and GET /api/exports/{id}. The web app types it as ExportJob, without the two timestamps.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:api-json",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:export-json.id",
+        "urn:architecture:image-annotation-tool:field:export-json.status",
+        "urn:architecture:image-annotation-tool:field:export-json.task_count",
+        "urn:architecture:image-annotation-tool:field:export-json.created_at",
+        "urn:architecture:image-annotation-tool:field:export-json.finished_at",
+        "urn:architecture:image-annotation-tool:field:export-json.download_url"
+      ],
+      "definedBy": [
+        "urn:architecture:image-annotation-tool:export-to-dict",
+        "urn:architecture:image-annotation-tool:client"
+      ],
+      "definedByList": [
+        "urn:architecture:image-annotation-tool:export-to-dict",
+        "urn:architecture:image-annotation-tool:client"
+      ],
+      "path": "api/app/routes/export.py",
+      "line": 13,
+      "order": 20
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:export-json.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:export-json",
+      "position": 1,
+      "name": "id",
+      "declaredType": "int",
+      "isPrimaryKey": true,
+      "references": "urn:architecture:image-annotation-tool:field:exports.id",
+      "isSoft": true,
+      "line": 15
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:export-json.status",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:export-json",
+      "position": 2,
+      "name": "status",
+      "declaredType": "string",
+      "isRequired": true,
+      "allowedValue": [
+        "queued",
+        "running",
+        "done",
+        "failed"
+      ],
+      "valueList": [
+        "queued",
+        "running",
+        "done",
+        "failed"
+      ],
+      "line": 16
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:export-json.task_count",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:export-json",
+      "position": 3,
+      "name": "task_count",
+      "declaredType": "int | null",
+      "isRequired": true,
+      "line": 17
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:export-json.created_at",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:export-json",
+      "position": 4,
+      "name": "created_at",
+      "declaredType": "datetime",
+      "isRequired": true,
+      "line": 18
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:export-json.finished_at",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:export-json",
+      "position": 5,
+      "name": "finished_at",
+      "declaredType": "datetime | null",
+      "isRequired": true,
+      "line": 19
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:export-json.download_url",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:export-json",
+      "position": 6,
+      "name": "download_url",
+      "declaredType": "string | null",
+      "isRequired": true,
+      "references": "urn:architecture:image-annotation-tool:entity:bucket-exports",
+      "referenceLabel": "presigned GET",
+      "isSoft": true,
+      "description": "null until the worker has stored the file.",
+      "line": 20
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:iat-user",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "iat:User",
+      "identifier": "iat-user",
+      "description": "Someone who can sign in; a schema:Person. The role is one of three disjoint subclasses.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:vocab",
+      "hasField": "urn:architecture:image-annotation-tool:field:iat-user.iat%3Aemail",
+      "represents": {
+        "@id": "https://example.org/iat#User"
+      },
+      "path": "schemas/annotation-vocabulary.ttl",
+      "line": 23,
+      "order": 21
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-user.iat%3Aemail",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-user",
+      "position": 1,
+      "name": "iat:email",
+      "declaredType": "xsd:string",
+      "represents": {
+        "@id": "https://example.org/iat#email"
+      },
+      "description": "Sub-property of schema:email.",
+      "line": 46
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:iat-admin",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "iat:Admin",
+      "identifier": "iat-admin",
+      "description": "users.role = 'admin'.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:vocab",
+      "represents": {
+        "@id": "https://example.org/iat#Admin"
+      },
+      "path": "schemas/annotation-vocabulary.ttl",
+      "line": 28,
+      "order": 22
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:iat-annotator",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "iat:Annotator",
+      "identifier": "iat-annotator",
+      "description": "users.role = 'annotator'.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:vocab",
+      "represents": {
+        "@id": "https://example.org/iat#Annotator"
+      },
+      "path": "schemas/annotation-vocabulary.ttl",
+      "line": 33,
+      "order": 23
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:iat-reviewer",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "iat:Reviewer",
+      "identifier": "iat-reviewer",
+      "description": "users.role = 'reviewer'.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:vocab",
+      "represents": {
+        "@id": "https://example.org/iat#Reviewer"
+      },
+      "path": "schemas/annotation-vocabulary.ttl",
+      "line": 38,
+      "order": 24
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:iat-image",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "iat:Image",
+      "identifier": "iat-image",
+      "description": "An uploaded image; a schema:ImageObject.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:vocab",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:iat-image.iat%3Abatch",
+        "urn:architecture:image-annotation-tool:field:iat-image.iat%3AfileName",
+        "urn:architecture:image-annotation-tool:field:iat-image.iat%3Awidth",
+        "urn:architecture:image-annotation-tool:field:iat-image.iat%3Aheight",
+        "urn:architecture:image-annotation-tool:field:iat-image.iat%3AuploadedBy",
+        "urn:architecture:image-annotation-tool:field:iat-image.iat%3Acreated"
+      ],
+      "represents": {
+        "@id": "https://example.org/iat#Image"
+      },
+      "path": "schemas/annotation-vocabulary.ttl",
+      "line": 54,
+      "order": 25
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-image.iat%3Abatch",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-image",
+      "position": 1,
+      "name": "iat:batch",
+      "declaredType": "xsd:string",
+      "represents": {
+        "@id": "https://example.org/iat#batch"
+      },
+      "line": 59
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-image.iat%3AfileName",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-image",
+      "position": 2,
+      "name": "iat:fileName",
+      "declaredType": "xsd:string",
+      "represents": {
+        "@id": "https://example.org/iat#fileName"
+      },
+      "line": 64
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-image.iat%3Awidth",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-image",
+      "position": 3,
+      "name": "iat:width",
+      "represents": {
+        "@id": "https://example.org/iat#width"
+      },
+      "description": "Pixels. No domain or range: boxes use it too.",
+      "line": 74
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-image.iat%3Aheight",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-image",
+      "position": 4,
+      "name": "iat:height",
+      "represents": {
+        "@id": "https://example.org/iat#height"
+      },
+      "description": "Pixels. No domain or range: boxes use it too.",
+      "line": 77
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-image.iat%3AuploadedBy",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-image",
+      "position": 5,
+      "name": "iat:uploadedBy",
+      "declaredType": "iat:Admin",
+      "references": "urn:architecture:image-annotation-tool:entity:iat-admin",
+      "represents": {
+        "@id": "https://example.org/iat#uploadedBy"
+      },
+      "line": 69
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-image.iat%3Acreated",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-image",
+      "position": 6,
+      "name": "iat:created",
+      "declaredType": "xsd:dateTime",
+      "represents": {
+        "@id": "https://example.org/iat#created"
+      },
+      "description": "Sub-property of dcterms:created.",
+      "line": 80
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:iat-task",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "iat:Task",
+      "identifier": "iat-task",
+      "description": "The annotation work on one image.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:vocab",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:iat-task.iat%3Aimage",
+        "urn:architecture:image-annotation-tool:field:iat-task.iat%3Aassignee",
+        "urn:architecture:image-annotation-tool:field:iat-task.iat%3Astatus"
+      ],
+      "represents": {
+        "@id": "https://example.org/iat#Task"
+      },
+      "path": "schemas/annotation-vocabulary.ttl",
+      "line": 87,
+      "order": 26
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-task.iat%3Aimage",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-task",
+      "position": 1,
+      "name": "iat:image",
+      "declaredType": "iat:Image",
+      "isUnique": true,
+      "references": "urn:architecture:image-annotation-tool:entity:iat-image",
+      "represents": {
+        "@id": "https://example.org/iat#image"
+      },
+      "description": "Functional and inverse functional: one task per image.",
+      "line": 91
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-task.iat%3Aassignee",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-task",
+      "position": 2,
+      "name": "iat:assignee",
+      "declaredType": "iat:Annotator",
+      "references": "urn:architecture:image-annotation-tool:entity:iat-annotator",
+      "represents": {
+        "@id": "https://example.org/iat#assignee"
+      },
+      "line": 96
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-task.iat%3Astatus",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-task",
+      "position": 3,
+      "name": "iat:status",
+      "declaredType": "iat:TaskStatus",
+      "references": "urn:architecture:image-annotation-tool:entity:iat-task-status",
+      "represents": {
+        "@id": "https://example.org/iat#status"
+      },
+      "line": 101
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:iat-task-status",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity",
+        "c4d:Enumeration"
+      ],
+      "name": "iat:TaskStatus",
+      "identifier": "iat-task-status",
+      "entityKind": "enum",
+      "description": "An enumerated class of five SKOS concepts. skos:notation holds the value stored in tasks.status (iat:inProgress is \"in_progress\").",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:vocab",
+      "allowedValue": [
+        "iat:pending",
+        "iat:inProgress",
+        "iat:submitted",
+        "iat:approved",
+        "iat:rejected"
+      ],
+      "valueList": [
+        "iat:pending",
+        "iat:inProgress",
+        "iat:submitted",
+        "iat:approved",
+        "iat:rejected"
+      ],
+      "represents": {
+        "@id": "https://example.org/iat#TaskStatus"
+      },
+      "path": "schemas/annotation-vocabulary.ttl",
+      "line": 106,
+      "order": 27
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:iat-annotation",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "iat:Annotation",
+      "identifier": "iat-annotation",
+      "description": "A labelled box: an oa:Annotation motivated by oa:classifying, whose body is the label and whose target is the xywh region of the image.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:vocab",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Atask",
+        "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Alabel",
+        "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Ax",
+        "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Ay",
+        "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Awidth",
+        "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Aheight",
+        "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Acreated"
+      ],
+      "represents": {
+        "@id": "https://example.org/iat#Annotation"
+      },
+      "path": "schemas/annotation-vocabulary.ttl",
+      "line": 147,
+      "order": 28
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Atask",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-annotation",
+      "position": 1,
+      "name": "iat:task",
+      "declaredType": "iat:Task",
+      "references": "urn:architecture:image-annotation-tool:entity:iat-task",
+      "represents": {
+        "@id": "https://example.org/iat#task"
+      },
+      "line": 153
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Alabel",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-annotation",
+      "position": 2,
+      "name": "iat:label",
+      "declaredType": "xsd:string",
+      "represents": {
+        "@id": "https://example.org/iat#label"
+      },
+      "line": 158
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Ax",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-annotation",
+      "position": 3,
+      "name": "iat:x",
+      "declaredType": "xsd:double",
+      "represents": {
+        "@id": "https://example.org/iat#x"
+      },
+      "line": 163
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Ay",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-annotation",
+      "position": 4,
+      "name": "iat:y",
+      "declaredType": "xsd:double",
+      "represents": {
+        "@id": "https://example.org/iat#y"
+      },
+      "line": 168
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Awidth",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-annotation",
+      "position": 5,
+      "name": "iat:width",
+      "represents": {
+        "@id": "https://example.org/iat#width"
+      },
+      "line": 74
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Aheight",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-annotation",
+      "position": 6,
+      "name": "iat:height",
+      "represents": {
+        "@id": "https://example.org/iat#height"
+      },
+      "line": 77
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Acreated",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-annotation",
+      "position": 7,
+      "name": "iat:created",
+      "declaredType": "xsd:dateTime",
+      "represents": {
+        "@id": "https://example.org/iat#created"
+      },
+      "line": 80
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:iat-review",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "iat:Review",
+      "identifier": "iat-review",
+      "description": "A review decision: an oa:Annotation motivated by oa:assessing, whose target is the task.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:vocab",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:iat-review.iat%3AreviewOf",
+        "urn:architecture:image-annotation-tool:field:iat-review.iat%3Areviewer",
+        "urn:architecture:image-annotation-tool:field:iat-review.iat%3Adecision",
+        "urn:architecture:image-annotation-tool:field:iat-review.iat%3Acomment",
+        "urn:architecture:image-annotation-tool:field:iat-review.iat%3Acreated"
+      ],
+      "represents": {
+        "@id": "https://example.org/iat#Review"
+      },
+      "path": "schemas/annotation-vocabulary.ttl",
+      "line": 175,
+      "order": 29
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-review.iat%3AreviewOf",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-review",
+      "position": 1,
+      "name": "iat:reviewOf",
+      "declaredType": "iat:Task",
+      "references": "urn:architecture:image-annotation-tool:entity:iat-task",
+      "represents": {
+        "@id": "https://example.org/iat#reviewOf"
+      },
+      "description": "Sub-property of oa:hasTarget.",
+      "line": 181
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-review.iat%3Areviewer",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-review",
+      "position": 2,
+      "name": "iat:reviewer",
+      "declaredType": "iat:Reviewer",
+      "references": "urn:architecture:image-annotation-tool:entity:iat-reviewer",
+      "represents": {
+        "@id": "https://example.org/iat#reviewer"
+      },
+      "description": "Sub-property of dcterms:creator.",
+      "line": 187
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-review.iat%3Adecision",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-review",
+      "position": 3,
+      "name": "iat:decision",
+      "declaredType": "string",
+      "allowedValue": [
+        "approved",
+        "rejected"
+      ],
+      "valueList": [
+        "approved",
+        "rejected"
+      ],
+      "represents": {
+        "@id": "https://example.org/iat#decision"
+      },
+      "line": 193
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-review.iat%3Acomment",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-review",
+      "position": 4,
+      "name": "iat:comment",
+      "declaredType": "xsd:string",
+      "represents": {
+        "@id": "https://example.org/iat#comment"
+      },
+      "line": 198
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:iat-review.iat%3Acreated",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:iat-review",
+      "position": 5,
+      "name": "iat:created",
+      "declaredType": "xsd:dateTime",
+      "represents": {
+        "@id": "https://example.org/iat#created"
+      },
+      "line": 80
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:entity:task-context",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "task.context.jsonld",
+      "identifier": "task-context",
+      "entityKind": "document",
+      "description": "One term per key of the task JSON and of the image, box and last_review inside it. Each status value is a term too, so \"in_progress\" becomes the individual iat:inProgress.",
+      "inSchema": "urn:architecture:image-annotation-tool:dataschema:task-ld",
+      "hasField": [
+        "urn:architecture:image-annotation-tool:field:task-context.id",
+        "urn:architecture:image-annotation-tool:field:task-context.status",
+        "urn:architecture:image-annotation-tool:field:task-context.image",
+        "urn:architecture:image-annotation-tool:field:task-context.batch_name",
+        "urn:architecture:image-annotation-tool:field:task-context.filename",
+        "urn:architecture:image-annotation-tool:field:task-context.width",
+        "urn:architecture:image-annotation-tool:field:task-context.height",
+        "urn:architecture:image-annotation-tool:field:task-context.url",
+        "urn:architecture:image-annotation-tool:field:task-context.thumbnail_url",
+        "urn:architecture:image-annotation-tool:field:task-context.annotations",
+        "urn:architecture:image-annotation-tool:field:task-context.label",
+        "urn:architecture:image-annotation-tool:field:task-context.x",
+        "urn:architecture:image-annotation-tool:field:task-context.y",
+        "urn:architecture:image-annotation-tool:field:task-context.last_review",
+        "urn:architecture:image-annotation-tool:field:task-context.decision",
+        "urn:architecture:image-annotation-tool:field:task-context.comment"
+      ],
+      "path": "schemas/task.context.jsonld",
+      "line": 2,
+      "order": 30,
+      "note": [
+        "assignee_id is left out on purpose: it is a bare integer, not the IRI of a user, and keys without a term are dropped.",
+        "The nodes stay untyped (the JSON has no type key); their classes follow from the rdfs:domain of the properties."
+      ],
+      "noteList": [
+        "assignee_id is left out on purpose: it is a bare integer, not the IRI of a user, and keys without a term are dropped.",
+        "The nodes stay untyped (the JSON has no type key); their classes follow from the rdfs:domain of the properties."
+      ]
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.id",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 1,
+      "name": "id",
+      "declaredType": "dcterms:identifier",
+      "represents": {
+        "@id": "dcterms:identifier"
+      },
+      "line": 8
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.status",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 2,
+      "name": "status",
+      "declaredType": "iat:status · @vocab",
+      "allowedValue": [
+        "pending",
+        "in_progress",
+        "submitted",
+        "approved",
+        "rejected"
+      ],
+      "valueList": [
+        "pending",
+        "in_progress",
+        "submitted",
+        "approved",
+        "rejected"
+      ],
+      "represents": {
+        "@id": "https://example.org/iat#status"
+      },
+      "line": 9
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.image",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 3,
+      "name": "image",
+      "declaredType": "iat:image",
+      "represents": {
+        "@id": "https://example.org/iat#image"
+      },
+      "line": 16
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.batch_name",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 4,
+      "name": "batch_name",
+      "declaredType": "iat:batch",
+      "represents": {
+        "@id": "https://example.org/iat#batch"
+      },
+      "line": 17
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.filename",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 5,
+      "name": "filename",
+      "declaredType": "iat:fileName",
+      "represents": {
+        "@id": "https://example.org/iat#fileName"
+      },
+      "line": 18
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.width",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 6,
+      "name": "width",
+      "declaredType": "iat:width",
+      "represents": {
+        "@id": "https://example.org/iat#width"
+      },
+      "line": 19
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.height",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 7,
+      "name": "height",
+      "declaredType": "iat:height",
+      "represents": {
+        "@id": "https://example.org/iat#height"
+      },
+      "line": 20
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.url",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 8,
+      "name": "url",
+      "declaredType": "schema:contentUrl · @id",
+      "represents": {
+        "@id": "schema:contentUrl"
+      },
+      "line": 21
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.thumbnail_url",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 9,
+      "name": "thumbnail_url",
+      "declaredType": "schema:thumbnailUrl · @id",
+      "represents": {
+        "@id": "schema:thumbnailUrl"
+      },
+      "line": 22
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.annotations",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 10,
+      "name": "annotations",
+      "declaredType": "@reverse iat:task",
+      "isMultiValued": true,
+      "represents": {
+        "@id": "https://example.org/iat#task"
+      },
+      "description": "Each box points at the task.",
+      "line": 24
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.label",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 11,
+      "name": "label",
+      "declaredType": "iat:label",
+      "represents": {
+        "@id": "https://example.org/iat#label"
+      },
+      "line": 25
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.x",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 12,
+      "name": "x",
+      "declaredType": "iat:x · xsd:double",
+      "represents": {
+        "@id": "https://example.org/iat#x"
+      },
+      "line": 26
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.y",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 13,
+      "name": "y",
+      "declaredType": "iat:y · xsd:double",
+      "represents": {
+        "@id": "https://example.org/iat#y"
+      },
+      "line": 27
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.last_review",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 14,
+      "name": "last_review",
+      "declaredType": "@reverse iat:reviewOf",
+      "represents": {
+        "@id": "https://example.org/iat#reviewOf"
+      },
+      "description": "The review points at the task.",
+      "line": 29
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.decision",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 15,
+      "name": "decision",
+      "declaredType": "iat:decision",
+      "represents": {
+        "@id": "https://example.org/iat#decision"
+      },
+      "line": 30
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:field:task-context.comment",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:image-annotation-tool:entity:task-context",
+      "position": 16,
+      "name": "comment",
+      "declaredType": "iat:comment",
+      "represents": {
+        "@id": "https://example.org/iat#comment"
+      },
+      "line": 31
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:1",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-json.image",
+      "to": "urn:architecture:image-annotation-tool:entity:image-json",
+      "relationKind": "contains",
+      "fromCardinality": "1",
+      "toCardinality": "1",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:2",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-json.annotations",
+      "to": "urn:architecture:image-annotation-tool:entity:box-json",
+      "relationKind": "contains",
+      "fromCardinality": "1",
+      "toCardinality": "0..*",
+      "order": 2
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:3",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-json.last_review",
+      "to": "urn:architecture:image-annotation-tool:entity:review-json",
+      "relationKind": "contains",
+      "fromCardinality": "1",
+      "toCardinality": "0..1",
+      "order": 3
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:4",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:coco-file.images",
+      "to": "urn:architecture:image-annotation-tool:entity:coco-image",
+      "relationKind": "contains",
+      "fromCardinality": "1",
+      "toCardinality": "0..*",
+      "order": 4
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:5",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:coco-file.annotations",
+      "to": "urn:architecture:image-annotation-tool:entity:coco-annotation",
+      "relationKind": "contains",
+      "fromCardinality": "1",
+      "toCardinality": "0..*",
+      "order": 5
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:6",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:coco-file.categories",
+      "to": "urn:architecture:image-annotation-tool:entity:coco-category",
+      "relationKind": "contains",
+      "fromCardinality": "1",
+      "toCardinality": "0..*",
+      "order": 6
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:7",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:bucket-exports.body",
+      "to": "urn:architecture:image-annotation-tool:entity:coco-file",
+      "relationKind": "contains",
+      "name": "JSON body",
+      "fromCardinality": "1",
+      "toCardinality": "1",
+      "order": 7
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:8",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:entity:review-json",
+      "to": "urn:architecture:image-annotation-tool:entity:reviews",
+      "relationKind": "maps",
+      "name": "latest row",
+      "order": 8
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:9",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:entity:iat-admin",
+      "to": "urn:architecture:image-annotation-tool:entity:iat-user",
+      "relationKind": "extends",
+      "order": 9
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:10",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:entity:iat-annotator",
+      "to": "urn:architecture:image-annotation-tool:entity:iat-user",
+      "relationKind": "extends",
+      "order": 10
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:11",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:entity:iat-reviewer",
+      "to": "urn:architecture:image-annotation-tool:entity:iat-user",
+      "relationKind": "extends",
+      "order": 11
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:12",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:entity:users",
+      "to": "urn:architecture:image-annotation-tool:entity:iat-user",
+      "relationKind": "maps",
+      "order": 12
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:13",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:entity:images",
+      "to": "urn:architecture:image-annotation-tool:entity:iat-image",
+      "relationKind": "maps",
+      "order": 13
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:14",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:entity:tasks",
+      "to": "urn:architecture:image-annotation-tool:entity:iat-task",
+      "relationKind": "maps",
+      "order": 14
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:15",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:entity:annotations",
+      "to": "urn:architecture:image-annotation-tool:entity:iat-annotation",
+      "relationKind": "maps",
+      "order": 15
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:16",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:entity:reviews",
+      "to": "urn:architecture:image-annotation-tool:entity:iat-review",
+      "relationKind": "maps",
+      "order": 16
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:17",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:users.email",
+      "to": "urn:architecture:image-annotation-tool:field:iat-user.iat%3Aemail",
+      "relationKind": "maps",
+      "order": 17
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:18",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:users.role",
+      "to": "urn:architecture:image-annotation-tool:entity:iat-admin",
+      "relationKind": "maps",
+      "name": "'admin'",
+      "order": 18
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:19",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:users.role",
+      "to": "urn:architecture:image-annotation-tool:entity:iat-annotator",
+      "relationKind": "maps",
+      "name": "'annotator'",
+      "order": 19
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:20",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:users.role",
+      "to": "urn:architecture:image-annotation-tool:entity:iat-reviewer",
+      "relationKind": "maps",
+      "name": "'reviewer'",
+      "order": 20
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:21",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:images.uploaded_by",
+      "to": "urn:architecture:image-annotation-tool:field:iat-image.iat%3AuploadedBy",
+      "relationKind": "maps",
+      "order": 21
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:22",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:tasks.image_id",
+      "to": "urn:architecture:image-annotation-tool:field:iat-task.iat%3Aimage",
+      "relationKind": "maps",
+      "order": 22
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:23",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:tasks.assignee_id",
+      "to": "urn:architecture:image-annotation-tool:field:iat-task.iat%3Aassignee",
+      "relationKind": "maps",
+      "order": 23
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:24",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:tasks.status",
+      "to": "urn:architecture:image-annotation-tool:field:iat-task.iat%3Astatus",
+      "relationKind": "maps",
+      "name": "skos:notation",
+      "order": 24
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:25",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:annotations.task_id",
+      "to": "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Atask",
+      "relationKind": "maps",
+      "order": 25
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:26",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:annotations.label",
+      "to": "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Alabel",
+      "relationKind": "maps",
+      "order": 26
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:27",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:reviews.task_id",
+      "to": "urn:architecture:image-annotation-tool:field:iat-review.iat%3AreviewOf",
+      "relationKind": "maps",
+      "order": 27
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:28",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:reviews.reviewer_id",
+      "to": "urn:architecture:image-annotation-tool:field:iat-review.iat%3Areviewer",
+      "relationKind": "maps",
+      "order": 28
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:29",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:reviews.decision",
+      "to": "urn:architecture:image-annotation-tool:field:iat-review.iat%3Adecision",
+      "relationKind": "maps",
+      "order": 29
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:30",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:entity:task-json",
+      "to": "urn:architecture:image-annotation-tool:entity:task-context",
+      "relationKind": "maps",
+      "name": "@context",
+      "order": 30
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:31",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-context.status",
+      "to": "urn:architecture:image-annotation-tool:field:iat-task.iat%3Astatus",
+      "relationKind": "maps",
+      "order": 31
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:32",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-context.image",
+      "to": "urn:architecture:image-annotation-tool:field:iat-task.iat%3Aimage",
+      "relationKind": "maps",
+      "order": 32
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:33",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-context.batch_name",
+      "to": "urn:architecture:image-annotation-tool:field:iat-image.iat%3Abatch",
+      "relationKind": "maps",
+      "order": 33
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:34",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-context.filename",
+      "to": "urn:architecture:image-annotation-tool:field:iat-image.iat%3AfileName",
+      "relationKind": "maps",
+      "order": 34
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:35",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-context.annotations",
+      "to": "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Atask",
+      "relationKind": "maps",
+      "name": "@reverse",
+      "order": 35
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:36",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-context.label",
+      "to": "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Alabel",
+      "relationKind": "maps",
+      "order": 36
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:37",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-context.x",
+      "to": "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Ax",
+      "relationKind": "maps",
+      "order": 37
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:38",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-context.y",
+      "to": "urn:architecture:image-annotation-tool:field:iat-annotation.iat%3Ay",
+      "relationKind": "maps",
+      "order": 38
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:39",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-context.last_review",
+      "to": "urn:architecture:image-annotation-tool:field:iat-review.iat%3AreviewOf",
+      "relationKind": "maps",
+      "name": "@reverse",
+      "order": 39
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:40",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-context.decision",
+      "to": "urn:architecture:image-annotation-tool:field:iat-review.iat%3Adecision",
+      "relationKind": "maps",
+      "order": 40
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:relation:41",
+      "@type": "c4d:Relation",
+      "from": "urn:architecture:image-annotation-tool:field:task-context.comment",
+      "to": "urn:architecture:image-annotation-tool:field:iat-review.iat%3Acomment",
+      "relationKind": "maps",
+      "order": 41
     }
   ]
 }

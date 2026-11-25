@@ -1,6 +1,6 @@
 ---
 name: explore-project
-description: Explore an unfamiliar codebase and build a grounded model of what it does and how it is structured (actors, external systems, containers, components, relationships, key flows). Use before generating an explainer deck or architecture explorer, or whenever the user asks to understand, map or document a project's architecture.
+description: Explore an unfamiliar codebase and build a grounded model of what it does and how it is structured (actors, external systems, containers, components, relationships, data model, key flows). Use before generating an explainer deck or architecture explorer, or whenever the user asks to understand, map or document a project's architecture.
 ---
 
 # Explore a project
@@ -37,6 +37,7 @@ question is worth asking. The ones that nearly always matter:
 - **Emphasis**: which flows or decisions must the reader come away understanding?
 - **Corrections**: after showing your one-sentence summary and container list, "what did I get wrong?"
 - **Screenshots** (only when the explorer is wanted, the repository has no usable pictures, and the app looks runnable locally): "May I run the app on your machine with demo data to take screenshots of its screens? Otherwise I will draw clearly labelled wireframes from the code." Default: wireframes. Never run it without a yes.
+- **Data layer** (only when the explorer is wanted and the project has a data model worth drawing): which schemas matter, whether internal tables belong in it, how to treat sensitive fields. See the questions bank for the wording and defaults.
 
 If the user is unavailable or says "just go", proceed with the defaults and list the assumptions
 at the top of the brief.
@@ -47,6 +48,7 @@ at the top of the brief.
 - **Level 2, Containers.** Each separately deployed or run unit: apps, services, workers, databases, queues, buckets. Start from the compose/k8s files, then confirm each has code or an image. Record technology and responsibility in one line each.
 - **Level 3, Components.** Only for the containers the audience cares about (usually 1–3). Find the major modules by entrypoint → router/handlers → services/domain → adapters. Aim for 4–9 components per container; group the rest.
 - **Relationships.** For every edge record direction, what is carried, and protocol ("submits annotation, JSON/HTTPS"). An edge you cannot name a verb for is probably not real.
+- **Data.** Every schema and where it lives: database tables (migrations, ORM models), file formats and API payloads (JSON Schema, OpenAPI, Pydantic / Zod / TypeScript types, the dicts a serialiser returns), queue messages, object-store key layouts, ontologies and JSON-LD contexts. For each: the file that defines it, its main entities with their identifiers and references, and the identifiers that cross stores (a column holding an object key, an id passed as a job argument or copied into an export file). Formats that exist only in code (an f-string key, a job's arguments) count too.
 
 See [references/exploration-playbook.md](references/exploration-playbook.md) for where to look
 per stack, search patterns, and how to handle monorepos, libraries, CLIs and data pipelines,
@@ -58,6 +60,10 @@ Structure says what exists; flows say what the project is *about*. Pick the 2–
 matter most (the main user journey, the main background job, the one tricky failure/retry path)
 and trace each end to end through real code: trigger → entrypoint → calls → data written → result.
 Note any state machine (statuses and transitions); it is usually the heart of the domain.
+At each step that touches data, note what it reads and writes, from the statement itself: the
+table and columns the SQL names (`SELECT storage_key FROM images WHERE id = :id`), the bucket and
+key of an S3 call, the message and its arguments, the payload a serialiser builds. The explorer
+draws these over the data model.
 For flows a user drives through screens, note which screen (page component, route, CLI command) each step happens on: a screenshot or wireframe of it can go on that step in the explorer.
 
 Each flow is also a use case. Record, from evidence only: who starts it (the role check on the
@@ -89,6 +95,7 @@ by the user" under Assumptions and continue.
 - **Use the project's vocabulary.** Name things as the code and the team name them.
 - **Do not read everything.** Skip generated code, vendored dependencies, lockfiles, fixtures and build output. For large repositories, fan out read-only subagents per top-level area and merge their findings.
 - **Describe what is, not what should be.** Opinions about the architecture go in a separate, clearly labelled section and only if the user asked for them.
+- **Data: structure, never content.** Record tables, fields, types, constraints and allowed values; never copy rows, sample values, secrets or personal data out of a database, a fixture or a seed file into the brief.
 - **Images: real or labelled.** Reuse pictures from the repository first; capture screenshots only of an app running locally, with the user's agreement and demo data; otherwise make wireframes marked as illustrative, never passed off as screenshots. Never capture secrets, tokens or personal data (blur, crop or skip the screen). Write alt text that says what the image shows. Details: the architecture-explorer skill, "Images".
 
 ## Next

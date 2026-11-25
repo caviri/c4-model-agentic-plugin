@@ -5,7 +5,7 @@
 1. **Deployment and orchestration files**: what actually runs, and what talks to what (ports, `depends_on`, env vars pointing at other services).
 2. **Entrypoints**: `main.*`, `app.*`, `server.*`, `cmd/`, `bin/`, `manage.py`, the `scripts`/`[project.scripts]` section of the manifest, Dockerfile `CMD`/`ENTRYPOINT`.
 3. **Route and handler registration**: the public surface of each service.
-4. **Schema**: migrations, ORM models, `.proto`, OpenAPI, GraphQL schema. The data model is the domain.
+4. **Schema**: migrations, ORM models, `.proto`, OpenAPI, GraphQL schema, JSON Schema, ontologies. The data model is the domain. See "Data definitions: where they hide" below.
 5. **Tests**: integration and end-to-end tests read like flow descriptions.
 6. **README and docs**: good for intent and vocabulary, often stale on structure. When docs and code disagree, the code wins and the disagreement is worth mentioning.
 
@@ -21,8 +21,35 @@
 | Roles and actors | `role`, `permission`, `is_admin`, `scope`, auth middleware, route guards |
 | State machines | `status`, `state`, `enum`, `transition`, columns named `*_status` |
 | Service-to-service calls | env vars ending `_URL`/`_HOST`, generated clients, queue names shared between two services |
+| Data definitions | `CREATE TABLE`, `migrations/`, `__tablename__`, `@Entity`, `schema.prisma`, `*.schema.json`, `openapi.*`, `*.graphql`, `*.proto`, `*.avsc`, `*.ttl`, `*.owl`, `@context`, `BaseModel`, `z.object(` |
+| Identifiers across stores | `*_key`, `*_url`, `Key=`, `put_object`, `upload_file`, f-strings building paths, `enqueue(`, `.delay(`, `send_task`, `publish(` |
 
 Glob for structure first, grep for patterns second, read whole files last.
+
+## Data definitions: where they hide
+
+| Kind | Where to look | What it gives |
+|---|---|---|
+| Relational schema | `migrations/`, `db/`, `*.sql`, Alembic `versions/`, Django `migrations/`, Rails `db/schema.rb`, Flyway / Liquibase, `schema.prisma`, dbt `models/` + `schema.yml` | Tables, columns, types, keys, `CHECK` values, indexes. The migration is what the database enforces. |
+| ORM models | SQLAlchemy `__tablename__`, Django `models.py`, TypeORM / JPA `@Entity`, ActiveRecord, Prisma, Sequelize, GORM tags | The mapping to code, and behaviour only the ORM has (`onupdate`, session cascades, lazy loading). |
+| Payload types | Pydantic `BaseModel`, Zod `z.object`, TypeScript interfaces, dataclasses, serialiser functions that return dicts, `response_model=` | What the API sends and accepts. Where there is no type, the serialiser is the definition. |
+| Specs | `openapi.yaml` / `.json`, `*.schema.json`, `*.graphql`, `*.proto`, `*.avsc`, AsyncAPI | The published contract; check it against the code that serves it. |
+| Semantics | `*.ttl`, `*.owl`, `*.rdf`, SHACL shapes, `*.jsonld` / `@context` files, SKOS vocabularies | Classes, properties, alignments to other vocabularies, the IRIs a JSON key expands to. |
+| Object-store layouts | `put_object`, `upload_file`, `Key=`, bucket constants, f-strings that build keys, bucket creation in compose or IaC | The key layout (`<batch>/<uuid>-<name>`), which ids it embeds, which column stores it. |
+| Messages | `enqueue(`, `.delay(`, `send_task`, `publish(`, producer and consumer signatures, event classes | The message or job type, its routing (queue, topic), its arguments. |
+
+Record each with its path and line, and the identifiers that join them across stores: a column holding an object key, a job argument that is a row id, an id copied into an exported file, a presigned URL in a payload.
+
+## Tracing what a step reads and writes
+
+At every hop of a flow that touches data, open the statement and note exactly what it uses:
+
+- **SQL**: the tables and columns in the `SELECT` list, the `WHERE`, the `SET`; an `INSERT` writes the whole row. With an ORM, the query builder call (`select(Task).where(Task.status == …)`) and the commit (which also writes `onupdate` columns), and the lazy loads a serialiser triggers when it touches a relationship.
+- **Object storage**: the bucket and the key of each `get_object` / `put_object`; who signs URLs for which key.
+- **Queues**: what is enqueued (the job or event and its arguments) and what the consumer reads from the store with them.
+- **Payloads**: which function builds the response and from which fields.
+
+Write it next to the step ("reads `images.storage_key`", "writes `images.thumbnail_key`, `width`, `height`"). Guessing from a function's name is how a data diagram goes wrong.
 
 ## Deciding where to go deep
 

@@ -43,9 +43,12 @@ export function template() {
 function extractEnums(code, compiled) {
   const out = {};
   const obj = (name) => { const m = code.match(new RegExp('var ' + name + '\\s*=\\s*\\{([^}]*)\\}')); return m ? [...m[1].matchAll(/([a-z][\w-]*)\s*:/gi)].map((x) => x[1]) : null; };
-  const arr = (name) => { const m = code.match(new RegExp('var ' + name + '\\s*=\\s*\\[([^\\]]*)\\]')); return m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : null; };
+  const arr = (name) => { const m = code.match(new RegExp('(?:var\\s+|,\\s*)' + name + '\\s*=\\s*\\[([^\\]]*)\\]')); return m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : null; };
   out.types = obj('LEVEL');
   out.tones = arr('TONES');
+  // the data layer (schemas, entities, relations)
+  out.schemaKinds = arr('SCHEMA_KINDS'); out.entityKinds = arr('ENTITY_KINDS'); out.relationKinds = arr('REL_KINDS');
+  out.cards = arr('CARDS'); out.onDelete = arr('ON_DELETE');
   const nk = arr('NODE_KINDS'), ek = arr('EDGE_KINDS');
   if (nk && out.tones && /NODE_KINDS\s*=\s*\[[^\]]*\]\.concat\(TONES\)/.test(code)) out.nodeKinds = nk.concat(out.tones); else out.nodeKinds = nk;
   if (ek && out.tones && /EDGE_KINDS\s*=\s*\[[^\]]*\]\.concat\(TONES\)/.test(code)) out.edgeKinds = ek.concat(out.tones); else out.edgeKinds = ek;
