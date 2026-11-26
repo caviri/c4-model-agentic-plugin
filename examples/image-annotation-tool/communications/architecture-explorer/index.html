@@ -1153,6 +1153,65 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 #export-msg { margin: 0; padding: 0 8px; font: 11.5px/1.45 var(--f-mono); color: var(--muted); overflow-wrap: anywhere; }
 #export-msg:not(:empty) { padding: 6px 8px 8px; border-top: 1px solid var(--line); margin-top: 4px; }
 #export-msg.bad { color: var(--orange); }
+/* ---------- the Mermaid panel (Map view): the map as Mermaid text, an editor and a live preview. On the right of the map,
+   which keeps the rest of the width (--mmd-w, the left edge drags); under 820px a sheet over the lower part of the map. ---------- */
+.mmd { position: absolute; top: 0; right: 0; bottom: 0; width: min(max(330px, var(--mmd-w, 46%)), calc(100% - 220px)); z-index: 6; display: flex; min-width: 0;
+  background: var(--surface); border-left: 1px solid var(--line); box-shadow: -6px 0 18px var(--shadow); }
+.mmd-on #v-map, .mmd-on .panel-handle { right: min(max(330px, var(--mmd-w, 46%)), calc(100% - 220px)); }
+.mmd-in { flex: 1; min-width: 0; display: flex; flex-direction: column; zoom: var(--ui, 1); }
+.mmd-rsz { position: absolute; left: -5px; top: 0; bottom: 0; width: 9px; z-index: 7; cursor: ew-resize; touch-action: none; }
+.mmd-rsz::after { content: ""; position: absolute; left: 3px; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: transparent; }
+.mmd-rsz:hover::after, .mmd-rsz:focus-visible::after, .mmd-rsz.on::after { background: var(--accent); }
+.mmd-rsz:focus-visible { outline: none; }
+.mmd-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 16px; border-bottom: 1px solid var(--line); min-width: 0; }
+.mmd-head b { font: 700 15px var(--f-display); color: var(--accent); white-space: nowrap; }
+.mmd-head span { flex: 1; min-width: 0; font: 12px var(--f-mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mmd-x { padding: 3px 9px; }
+.mmd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 70%, var(--bg)); }
+.mmd-bar .seg button:disabled { opacity: .4; cursor: default; }
+.mmd-bar .btn { padding: 5px 9px; font-size: 12px; }
+.mmd-sp { flex: 1; }
+.mmd-dl { display: inline-flex; align-items: center; gap: 4px; }
+.mmd-dl > span { font: 500 10.5px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.mmd-code { flex: 1 1 42%; min-height: 110px; display: grid; grid-template-columns: auto minmax(0, 1fr); background: var(--code-bg); border-bottom: 1px solid var(--line); }
+.mmd-ln { margin: 0; padding: 10px 6px 10px 10px; overflow: hidden; text-align: right; color: var(--muted); font: 12px/1.55 var(--f-mono); user-select: none; -webkit-user-select: none; opacity: .75; min-width: 2.2em; }
+#mmd-text { resize: none; border: 0; margin: 0; padding: 10px 12px 10px 8px; background: transparent; color: var(--ink); font: 12px/1.55 var(--f-mono); tab-size: 2; -moz-tab-size: 2; white-space: pre; overflow: auto; min-width: 0; min-height: 0; }
+#mmd-text:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.mmd-err { margin: 0; padding: 0 16px; font: 11.5px/1.45 var(--f-mono); color: var(--orange); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 7.5em; overflow: auto; }
+.mmd-err:not(:empty) { padding: 6px 16px; border-bottom: 1px solid var(--line); }
+.mmd-pv { flex: 1 1 58%; min-height: 120px; position: relative; display: flex; background: var(--bg); }
+.mmd-prev { flex: 1; min-width: 0; overflow: auto; padding: 14px; }
+.mmd-prev > svg { display: block; margin: 0 auto; }
+.mmd-fit { position: absolute; right: 10px; bottom: 10px; padding: 3px 8px; font-size: 11.5px; opacity: .9; }
+.mmd-prev.stale > svg { opacity: .45; }
+.mmd-prev .mmd-note { max-width: 46ch; margin: 18px auto; font-size: 13px; line-height: 1.5; color: var(--muted); text-align: center; }
+.mmd-stale, .mmd-ask { flex: none; margin: 8px 12px 0; padding: 9px 12px; border: 1.5px solid var(--orange); border-radius: 10px; background: var(--orange-soft); color: var(--ink); font-size: 13px; line-height: 1.45; }
+.mmd-stale { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.mmd-stale p { flex-basis: 100%; margin: 0; }
+.mmd-ask { border-color: var(--accent); background: var(--accent-soft); max-height: 44%; overflow: auto; margin-bottom: 4px; }
+.mmd-ask h3 { margin: 0 0 4px; font: 600 13.5px var(--f-body); }
+.mmd-ask h3:focus { outline: none; }
+.mmd-ask h4 { margin: 8px 0 2px; font: 500 10.5px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.mmd-ask ol, .mmd-ask ul { margin: 2px 0 6px; padding-left: 20px; }
+.mmd-ask li { margin: 2px 0; }
+.mmd-ask li.rm { color: var(--rose); }
+.mmd-ask .why { display: block; font: 11.5px/1.45 var(--f-mono); color: var(--muted); }
+.mmd-ask p { margin: 4px 0; }
+.mmd-ask .mmd-note2 { font: 11.5px/1.45 var(--f-mono); color: var(--muted); }
+.mmd-ask-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.mmd-ask-b .btn.go { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.mmd-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; border-top: 1px solid var(--line); }
+.mmd-msg { flex: 1 1 180px; min-width: 0; margin: 0; font: 11.5px/1.45 var(--f-mono); color: var(--muted); overflow-wrap: anywhere; }
+.mmd-msg.bad { color: var(--orange); }
+@media (max-width: 820px) {
+  /* a sheet over the lower 60% of the map; the details sheet (and the editor's) waits folded away until it closes */
+  .mmd { top: auto; left: 0; width: auto; max-width: none; height: 60%; border-left: 0; border-top: 1px solid var(--line); box-shadow: 0 -6px 18px var(--shadow); }
+  .mmd-on #v-map { right: 0; bottom: 60%; }
+  .mmd-on .panel, .mmd-on .edside { display: none !important; }
+  .mmd-rsz { display: none; }
+  .mmd-code { flex-basis: 38%; min-height: 80px; } .mmd-pv { min-height: 80px; } .mmd-prev { padding: 8px; }
+  .mmd-bar { padding: 6px 10px; }
+}
 /* theme menu: one row per theme with a swatch drawn in that theme's own tokens (the swatch carries data-theme) */
 #theme-menu { width: 264px; max-width: calc(100vw - 32px); }
 .sizes { position: relative; }
@@ -1967,6 +2026,7 @@ html.editing .panel-handle .ph-t::after { content: "editor"; font-size: 10.5px; 
           <button type="button" data-export="svg">SVG image<small>the diagram on screen, whole, as a vector image (.svg)</small></button>
           <button type="button" data-export="png">PNG image<small>the same diagram as a picture, twice the screen resolution (.png)</small></button>
           <button type="button" data-export="html">HTML page<small>the diagram on a page of its own, with its colours (.html)</small></button>
+          <button type="button" data-export="mermaid" aria-controls="mmd">Mermaid<small>the map as Mermaid text: preview, edit, download (G)</small></button>
           <p class="menu-h">The model</p>
           <button type="button" data-export="jsonld">JSON-LD<small>the architecture as an RDF graph (.jsonld)</small></button>
           <button type="button" data-export="ttl">Turtle<small>the same graph, easy to read and diff (.ttl)</small></button>
@@ -2051,6 +2111,28 @@ html.editing .panel-handle .ph-t::after { content: "editor"; font-size: 10.5px; 
      <div class="hint">click a table for what it joins · Ctrl+click adds one · click a field for its references · K keys only</div>
     </div>
    </section>
+   <!-- the Mermaid panel (Map view, engine "Mermaid" section): the map as Mermaid text, editable, with a live preview -->
+   <aside class="mmd" id="mmd" aria-labelledby="mmd-title" hidden>
+    <div class="mmd-rsz" id="mmd-rsz" role="separator" aria-orientation="vertical" aria-label="Width of the Mermaid panel" tabindex="0" title="Drag to make the panel wider or narrower (← →)"></div>
+    <div class="mmd-in">
+     <div class="mmd-head"><b id="mmd-title">Mermaid</b><span id="mmd-sub"></span>
+      <button type="button" class="btn mmd-x" data-mmd="close" title="Close the Mermaid panel (G)" aria-label="Close the Mermaid panel">✕</button></div>
+     <div class="mmd-bar">
+      <div class="seg" id="mmd-syntax" role="group" aria-label="Mermaid syntax"><button type="button" data-mmd-syn="flowchart" aria-pressed="true" title="Flowchart: open boxes as nested subgraphs, the explorer's colours; renders on GitHub">flowchart</button><button type="button" data-mmd-syn="c4" aria-pressed="false" title="Mermaid's C4 diagrams: C4Context, C4Container or C4Component, with technology and descriptions">C4</button></div>
+      <div class="seg" id="mmd-dir" role="group" aria-label="Direction"><button type="button" data-mmd-dir="TB" aria-pressed="true" title="Top to bottom">TB</button><button type="button" data-mmd-dir="LR" aria-pressed="false" title="Left to right">LR</button></div>
+      <span class="mmd-sp"></span>
+      <button type="button" class="btn" data-mmd="copy" title="Copy the text">Copy</button>
+      <span class="mmd-dl"><span>download</span><button type="button" class="btn" data-mmd="dl-mmd" title="The text as a .mmd file">.mmd</button><button type="button" class="btn" data-mmd="dl-md" title="A Markdown file with the diagram in a mermaid block, for a README or an issue">.md</button><button type="button" class="btn" data-mmd="dl-svg" title="The preview as an SVG image">SVG</button></span>
+     </div>
+     <div class="mmd-stale" id="mmd-stale" role="status" hidden></div>
+     <div class="mmd-code"><pre class="mmd-ln" id="mmd-ln" aria-hidden="true"></pre><textarea id="mmd-text" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="Mermaid text of the map. Tab indents; press Esc, then Tab, to leave the text." aria-describedby="mmd-err"></textarea></div>
+     <p class="mmd-err" id="mmd-err" role="status"></p>
+     <div class="mmd-pv"><div class="mmd-prev" id="mmd-prev" role="img" aria-label="Preview of the Mermaid diagram"></div>
+      <button type="button" class="btn mmd-fit" data-mmd="fit" aria-pressed="true" title="Fit the preview in the panel, or show it at its own size (scrolls)">fit</button></div>
+     <div class="mmd-ask" id="mmd-ask" role="region" aria-label="Changes to apply to the model" hidden></div>
+     <div class="mmd-foot"><button type="button" class="btn" data-mmd="check" title="List what the edited text changes in the model, then apply it through the editor (undoable)">Apply to the model…</button><button type="button" class="btn" data-mmd="reset" title="Make the text again from the map (replaces your edits)">Reset</button><p class="mmd-msg" id="mmd-msg" role="status"></p></div>
+    </div>
+   </aside>
    <button type="button" class="panel-handle" id="panel-handle" aria-controls="panel" aria-expanded="true" title="Hide the details panel (I)" aria-label="Hide the details panel"><span aria-hidden="true">›</span><span class="ph-t" aria-hidden="true">details</span><span class="ph-dot"></span></button>
   </main>
 
@@ -2887,9 +2969,11 @@ window.archCore = function (MODEL, OPT) {
     });
     return list;
   }
-  function aggregate() {
+  // keep (optional): keep(edge) false leaves that edge out (the Mermaid export: the edges of one variant)
+  function aggregate(keep) {
     var m = new Map();
     EDGES.forEach(function (e) {
+      if (keep && !keep(e)) return;
       var f = byId[e.from], t = byId[e.to], a = rep(f), b = rep(t);
       if (e.from === e.to) { if (a === f && f.t === 'state') mergeInto(m, e, a, a, false, true); return; }   // only a state can point at itself
       if (a === b || within(a, b) || within(b, a)) return;
@@ -4630,6 +4714,756 @@ window.archRdf.normalizeModel = canonical;
 window.archRdf.vocab = { c4: C4, c4v: C4V, c4d: C4D, ontologies: ONTOLOGIES.slice(), dataOntology: ONTOLOGY_DATA };
 })();
 /* END RDF */
+</script>
+
+<script id="mermaid">
+/* BEGIN MERMAID */
+/* MERMAID. The map as a Mermaid diagram, and a Mermaid diagram read back as edits to the model. No DOM: the page (the
+   Mermaid panel of the Map view), the agent tools (get_mermaid) and scripts/model-to-mermaid.mjs run this same code; the
+   scripts load it with node:vm after the core, whose edge lifting it uses (archCore: rep, aggregate, levelSet).
+     archMermaid.fromView(model, view, opts) → Mermaid text of one map state
+       view  { level: 2 } | { open: ['iat', 'api'] } (and their ancestors) | null (the model's view.open / startLevel),
+             plus variant: '<variant id>' (only the boxes and relationships of that variant)
+       opts  { syntax: 'flowchart' (default) | 'c4', direction: 'TB' (default) | 'LR' | 'BT' | 'RL', core: an archCore of
+             this model to reuse (its open boxes are put back afterwards) }
+     archMermaid.build(model, view, opts) → { text, syntax, direction, diagram, title, view, nodes, edges, notes, ids }
+     archMermaid.parse(text) → { syntax, diagram, direction, title, meta, ids, nodes, edges, errors, warnings }, both syntaxes
+     archMermaid.changes(model, view, text, opts) → { syntax, changes, skipped, errors, view, open }: the edits to the model
+             that the text implies, compared with the text generated for the same view (view null: the one written in the
+             text's "%% c4-explorer:" line). An arrow that stands for several relationships (merged) or for one declared
+             between boxes inside the ones drawn (lifted) cannot be relabelled or removed: it is skipped with the reason.
+     archMermaid.apply(model, changes) → model (changed in place), for the editor's commit(fn)
+     archMermaid.retheme(text, tokens) → the text with the light-theme colours of its classDef / linkStyle / style lines
+             replaced by tokens { accent: '#8fb8de', … } (the preview follows the page's colour theme)
+   Box ids become Mermaid ids made of letters, digits and _ (reserved words such as end get a trailing _); the ones that
+   change are listed in a "%% c4-explorer ids:" line, the view in a "%% c4-explorer:" line, so a text maps back. */
+window.archMermaid = (function () {
+'use strict';
+// mermaid.js for the page's preview (an exact version, fetched only when the panel draws one)
+var CDN = 'https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js';
+// the light theme's colour tokens (the :root block of the page's <style>): the flowchart's classDefs use them
+var LIGHT = { bg: '#f4f6f9', surface: '#ffffff', ink: '#142231', muted: '#5a6878', line: '#d3dbe4', accent: '#1d4f7a', 'accent-soft': '#e2edf7',
+  ext: '#6b7785', 'code-bg': '#edf1f5', b1: '#e9eff5', b2: '#e1e9f1', b3: '#d8e2ec',
+  teal: '#0e7490', 'teal-soft': '#def1f5', orange: '#c2410c', 'orange-soft': '#fdece2', green: '#3f7d20', 'green-soft': '#e7f2df',
+  violet: '#6d4bb5', 'violet-soft': '#ece6f8', rose: '#b4325f', 'rose-soft': '#fbe4ec', blue: '#2556c4', 'blue-soft': '#e4ebfa',
+  gold: '#836100', 'gold-soft': '#f7eed3', brown: '#7a4b2e', 'brown-soft': '#f2e7df' };
+var TONES = ['teal', 'orange', 'green', 'violet', 'rose', 'blue', 'gold', 'brown'];
+var TYPES = ['person', 'system', 'ext', 'sibling', 'container', 'store', 'component', 'code', 'state'];
+var LEVEL = { person: 1, system: 1, ext: 1, sibling: 1, container: 2, store: 2, component: 3, code: 4 };
+var DEFAULT_KIND = { person: 'person', system: 'system', ext: 'ext', sibling: 'sibling', container: 'container', store: 'store', component: 'code', code: 'code', state: 'state' };
+var TYPE_NAME = { person: 'person', system: 'software system', ext: 'external system', sibling: 'separate system', container: 'container', store: 'data store', component: 'component', code: 'code box', state: 'state' };
+// where each type may go (null: the top level), as the editor and the ontology's SHACL shapes have it
+var PARENTS = { person: [null], system: [null], ext: [null], sibling: [null], container: ['system', 'sibling', 'ext'], store: ['system', 'sibling', 'ext'],
+  component: ['container', 'store'], code: ['component'], state: ['container', 'store', 'component', 'code'] };
+var WHERE = { person: 'at the top level', system: 'at the top level', ext: 'at the top level', sibling: 'at the top level', container: 'inside a software system',
+  store: 'inside a software system', component: 'inside a container or a data store', code: 'inside a component', state: 'inside a container, a data store, a component or a code box' };
+// a new box in a box of this type (null: the top level) is of this type unless its shape or C4 function says otherwise
+var CHILD = { '': 'system', system: 'container', sibling: 'container', ext: 'container', container: 'component', store: 'component', component: 'code', code: 'state', state: 'state' };
+// words a flowchart node id must not be (Mermaid's keywords, compared without case)
+var RESERVED = {};
+['end', 'class', 'style', 'subgraph', 'flowchart', 'graph', 'click', 'call', 'href', 'linkstyle', 'classdef', 'interpolate', 'default', 'direction',
+  'acctitle', 'accdescr', 'callback', 'tb', 'td', 'bt', 'rl', 'lr', '_blank', '_self', '_parent', '_top'].forEach(function (w) { RESERVED[w] = true; });
+// the flowchart's looks, after the explorer's light theme: {token} is a colour of LIGHT
+var LOOK = {
+  person: 'fill:{accent},stroke:{accent},color:{bg}',
+  system: 'fill:{accent-soft},stroke:{accent},stroke-width:2px,color:{ink}',
+  container: 'fill:{surface},stroke:{accent},color:{ink}',
+  store: 'fill:{code-bg},stroke:{ext},color:{ink}',
+  code: 'fill:{surface},stroke:{line},color:{ink}',
+  ext: 'fill:{code-bg},stroke:{ext},color:{muted}',
+  sibling: 'fill:{surface},stroke:{muted},stroke-dasharray:6 4,color:{ink}',
+  state: 'fill:{surface},stroke:{accent},stroke-width:2px,color:{ink}' };
+function look(s) { return s.replace(/\{([\w-]+)\}/g, function (m, k) { return LIGHT[k] || m; }); }
+function classStyle(name) {
+  if (name === 'component') return look(LOOK.code);
+  if (name === 'code') return look(LOOK.code) + ',font-family:monospace';
+  if (LOOK[name]) return look(LOOK[name]);
+  if (name === 'highlight') return look(LOOK.system);
+  if (name === 'plain') return look(LOOK.code);
+  if (/^k_/.test(name) && LOOK[name.slice(2)]) return look(LOOK[name.slice(2)]);
+  if (TONES.indexOf(name) >= 0) return look('fill:{' + name + '-soft},stroke:{' + name + '},color:{ink}');
+  if (name === 'dashed') return 'stroke-dasharray:6 4';
+  if (name === 'final') return 'stroke-width:3.5px';
+  var m = /^open(\d)$/.exec(name); if (m) return look('fill:{b' + (+m[1] + 1) + '},stroke:{accent},stroke-dasharray:7 5,color:{ink}');
+  return null;
+}
+
+/* ---------------- the core of a model, the ids, the view ---------------- */
+var cache = { model: null, core: null };
+function coreFor(model, given) {
+  if (given) return given;
+  if (cache.model !== model || !cache.core) { cache.model = model; cache.core = window.archCore(model); }
+  return cache.core;
+}
+function idMap(C) {
+  if (C._mmd) return C._mmd;
+  var used = {}, mid = {}, back = {};
+  C.NODES.forEach(function (n) { if (/^[A-Za-z0-9_]+$/.test(n.id) && !RESERVED[n.id.toLowerCase()]) { mid[n.id] = n.id; used[n.id] = true; } });
+  C.NODES.forEach(function (n) {
+    if (mid[n.id]) return;
+    var base = n.id.replace(/[^A-Za-z0-9_]+/g, '_') || 'box';
+    if (RESERVED[base.toLowerCase()]) base += '_';
+    var m = base, k = 2;
+    while (used[m]) m = base + '_' + k++;
+    mid[n.id] = m; used[m] = true;
+  });
+  Object.keys(mid).forEach(function (id) { back[mid[id]] = id; });
+  C._mmd = { mid: mid, back: back };
+  return C._mmd;
+}
+function safeId(s, taken) {
+  var base = String(s).replace(/[^A-Za-z0-9_]+/g, '_') || 'box', m = base, k = 2;
+  if (RESERVED[base.toLowerCase()]) m = base = base + '_';
+  while (taken(m)) m = base + '_' + k++;
+  return m;
+}
+function list(x) { return Array.isArray(x) ? x : typeof x === 'string' ? x.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : []; }
+function normView(C, model, view) {
+  view = view || {};
+  var set = {};
+  function add(id) { var n = C.byId[id]; if (!n) return; C.ancestors(n).concat([n]).forEach(function (a) { if (a.kids.length) set[a.id] = true; }); }
+  if (view.open != null) list(view.open).forEach(add);
+  else if (view.level != null && !isNaN(+view.level)) C.levelSet(Math.max(1, Math.min(C.MAXL, Math.round(+view.level)))).forEach(function (id) { set[id] = true; });
+  else {
+    var V = model.view || {};
+    if (Array.isArray(V.open) && V.open.length) V.open.forEach(add);
+    else C.levelSet(Math.min(V.startLevel || 2, C.MAXL)).forEach(function (id) { set[id] = true; });
+  }
+  var open = C.NODES.filter(function (n) { return set[n.id]; }).map(function (n) { return n.id; }), level = null;
+  C.LEVELS.forEach(function (l) { var ids = C.levelSet(l); if (level === null && ids.length === open.length && ids.every(function (id) { return set[id]; })) level = l; });
+  var vch = '', variant = null;
+  if (view.variant) C.VCH.forEach(function (c) { if (C.VBY[c].id === view.variant) { vch = c; variant = view.variant; } });
+  return { open: open, level: level, variant: variant, vch: vch };
+}
+function inVar(C, n, vch) { if (!vch) return true; for (var x = n; x; x = C.parentOf(x)) if (x.modes.indexOf(vch) < 0) return false; return true; }
+function rawIndex(model) { var by = {}; (model.nodes || []).forEach(function (n) { if (n && typeof n.id === 'string') by[n.id] = n; }); return by; }
+function one(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+
+/* ---------------- escaping ---------------- */
+// a flowchart label, between double quotes: Mermaid's entity codes (#quot; …) for what would end the string or be read as
+// markup; newlines as <br>. Everything else (brackets, parentheses, | ; % · →) is safe inside the quotes.
+function escFlow(s) {
+  var t = String(s == null ? '' : s).replace(/\r\n?/g, '\n');
+  t = t.replace(/&(?=[#A-Za-z0-9]+;)/g, '#amp;').replace(/#(?=\w+;)/g, '#35;').replace(/"/g, '#quot;').replace(/</g, '#lt;').replace(/>/g, '#gt;').replace(/\n/g, '<br>');
+  t = t.replace(/^`/, '#96;');
+  if (/(style|classDef)/.test(t) && /#\w+;/.test(t)) t = t.replace(/:/g, '#58;');   // Mermaid strips the ";" of "style…:…#…;" lines
+  return t;
+}
+// a C4 string: it cannot hold a double quote, and Mermaid's C4 shows entity codes (#35;) as written, so " becomes ＂
+// (U+FF02) and the # of what would read as an entity code ＃ (U+FF03), which parse() reads back; newlines become spaces
+function escC4(s) { return String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').replace(/"/g, '＂').replace(/#(?=\w+;)/g, '＃'); }
+function unescC4(s) { return String(s).replace(/＂/g, '"').replace(/＃/g, '#'); }
+var NAMED = { quot: '"', amp: '&', lt: '<', gt: '>', nbsp: ' ', apos: "'", colon: ':', semi: ';', num: '#', hash: '#' };
+function unesc(s) {
+  return String(s).replace(/#(\d+);/g, function (m, d) { return String.fromCharCode(+d); })
+    .replace(/#x([0-9a-f]+);/gi, function (m, h) { return String.fromCharCode(parseInt(h, 16)); })
+    .replace(/#([A-Za-z]+);/g, function (m, w) { return NAMED.hasOwnProperty(w) ? NAMED[w] : m; })
+    .replace(/&(#\d+|#x[0-9a-f]+|[A-Za-z]+);/gi, function (m, w) { return w.charAt(0) === '#' ? String.fromCharCode(w.charAt(1).toLowerCase() === 'x' ? parseInt(w.slice(2), 16) : +w.slice(1)) : NAMED.hasOwnProperty(w) ? NAMED[w] : m; })
+    .replace(/＂/g, '"');
+}
+function flowLabel(s) { return unesc(String(s).replace(/<br\s*\/?>/gi, '\n')); }
+
+/* ---------------- model → Mermaid ---------------- */
+function isQueue(raw, n) { return /\bqueue|kafka|rabbit|\bsqs\b|pub ?sub|\bnats\b|\bamqp|\bbroker|event ?hub|kinesis/i.test([n.name, raw && raw.tag, [].concat(raw && raw.tech || []).join(' ')].join(' ')); }
+function c4Fn(n, raw, group) {
+  if (group) return n.t === 'container' || n.t === 'store' ? 'Container_Boundary' : n.t === 'system' || n.t === 'sibling' ? 'System_Boundary' : 'Boundary';
+  return { person: 'Person', system: 'System', sibling: 'System', ext: 'System_Ext', container: 'Container', store: isQueue(raw, n) ? 'ContainerQueue' : 'ContainerDb',
+    component: 'Component', code: 'Component', state: 'Component' }[n.t] || 'Component';
+}
+function c4Diagram(maxLv) { return maxLv <= 1 ? 'C4Context' : maxLv === 2 ? 'C4Container' : 'C4Component'; }
+function techText(raw) { return raw && raw.tech != null ? [].concat(raw.tech).map(one).filter(Boolean).join(', ') : ''; }
+
+function build(model, view, opts) {
+  opts = opts || {};
+  var C = coreFor(model, opts.core), syntax = String(opts.syntax || '').toLowerCase() === 'c4' ? 'c4' : 'flowchart';
+  var dir = String(opts.direction || 'TB').toUpperCase(); if (dir === 'TD') dir = 'TB'; if (['TB', 'BT', 'LR', 'RL'].indexOf(dir) < 0) dir = 'TB';
+  var V = normView(C, model, view), IDS = idMap(C), RAW = rawIndex(model);
+  var saved = []; C.expanded.forEach(function (id) { saved.push(id); });
+  C.expanded.clear(); V.open.forEach(function (id) { C.expanded.add(id); });
+  var drawn = {}, tree = [], agg = [], order = {};
+  C.NODES.forEach(function (n, i) { order[n.id] = i; });
+  function cell(n) { return n.at || [order[n.id], 0]; }
+  function byCell(a, b) { var p = cell(a), q = cell(b); return p[1] - q[1] || p[0] - q[0] || order[a.id] - order[b.id]; }
+  try {
+    C.NODES.forEach(function (n) { if (C.visible(n) && inVar(C, n, V.vch)) drawn[n.id] = true; });
+    (function walk(list, parent, depth) {
+      list.filter(function (n) { return drawn[n.id]; }).sort(byCell).forEach(function (n) {
+        var kids = C.isOpen(n) ? n.kids.filter(function (k) { return drawn[k.id]; }) : [];
+        var it = { n: n, parent: parent, depth: depth, group: kids.length > 0, kids: [] };
+        tree.push(it);
+        if (it.group) walk(n.kids, it, depth + 1);
+      });
+    })(C.ROOTS, null, 0);
+    agg = C.aggregate(V.vch ? function (e) { return e.modes.indexOf(V.vch) >= 0 && inVar(C, C.byId[e.from], V.vch) && inVar(C, C.byId[e.to], V.vch); } : null)
+      .filter(function (x) { return drawn[x.a.id] && drawn[x.b.id]; });
+  } finally { C.expanded.clear(); saved.forEach(function (id) { C.expanded.add(id); }); }
+  var byItem = {}; tree.forEach(function (it) { byItem[it.n.id] = it; if (it.parent) it.parent.kids.push(it); });
+  var M = function (id) { return IDS.mid[id]; };
+  var nodes = tree.map(function (it) {
+    var n = it.n, raw = RAW[n.id] || {};
+    return { id: n.id, mid: M(n.id), label: n.name, parent: it.parent ? it.parent.n.id : null, group: it.group, type: n.t, kind: n.k, depth: it.depth,
+      fn: syntax === 'c4' ? c4Fn(n, raw, it.group) : null, tag: raw.tag != null ? one(raw.tag) : '', tech: techText(raw), desc: one(raw.desc) };
+  });
+  var maxLv = 1; tree.forEach(function (it) { if (!it.group) maxLv = Math.max(maxLv, it.n.lv); });
+  var edges = agg.map(function (x) {
+    var r = x.raw, single = r.length === 1 && r[0].from === x.a.id && r[0].to === x.b.id;
+    return { from: x.a.id, to: x.b.id, fromMid: M(x.a.id), toMid: M(x.b.id), label: one(x.text), dashed: !!x.dash, k: x.k, loop: !!x.loop,
+      raw: r.map(function (e) { return e.i; }), one: single, lifted: !single && r.length === 1, merged: r.length > 1,
+      forced: single && !r[0].dashed && x.dash };   // dashed because the relationship exists only in some variants
+  });
+  var title = (model.project && model.project.name || 'Architecture') + ' · ' + viewName(C, V), notes = [];
+  var head = '%% c4-explorer: ' + metaLine(V, syntax, dir);
+  var changed = nodes.filter(function (x) { return x.mid !== x.id; }).map(function (x) { return x.mid + '=' + encodeURIComponent(x.id); }), idLines = [];
+  for (var i = 0; i < changed.length; i += 8) idLines.push('%% c4-explorer ids: ' + changed.slice(i, i + 8).join(' '));
+  var out = [], ind = function (d) { return new Array(d + 2).join('  '); };
+  if (syntax === 'flowchart') {
+    out.push('flowchart ' + dir, '  ' + head);
+    idLines.forEach(function (l) { out.push('  ' + l); });
+    var classes = {}, mods = {}, opens = {};
+    var shape = function (x) { var l = '"' + escFlow(x.label) + '"'; return x.type === 'person' ? '(' + l + ')' : x.type === 'store' ? '[(' + l + ')]' : x.type === 'state' ? '([' + l + '])' : '[' + l + ']'; };
+    (function emit(items, d) {
+      items.forEach(function (it) {
+        var x = nodes[tree.indexOf(it)];
+        if (it.group) {
+          out.push(ind(d) + 'subgraph ' + x.mid + ' ["' + escFlow(x.label) + '"]');
+          emit(it.kids, d + 1);
+          out.push(ind(d) + 'end');
+          (opens['open' + (x.depth % 3)] = opens['open' + (x.depth % 3)] || []).push(x.mid);
+          return;
+        }
+        out.push(ind(d) + x.mid + shape(x));
+        (classes[x.type] = classes[x.type] || []).push(x.mid);
+        var raw = RAW[x.id] || {}, k = raw.kind, mod = null;
+        if (k && k !== DEFAULT_KIND[x.type]) mod = TONES.indexOf(k) >= 0 || k === 'highlight' || k === 'plain' ? k : LOOK[k] ? 'k_' + k : null;
+        if (mod && !(mod === 'k_code' && DEFAULT_KIND[x.type] === 'code')) (mods[mod] = mods[mod] || []).push(x.mid);
+        if (raw.dashed) (mods.dashed = mods.dashed || []).push(x.mid);
+        if (x.type === 'state' && raw.final) (mods.final = mods.final || []).push(x.mid);
+      });
+    })(tree.filter(function (it) { return !it.parent; }), 0);
+    // arrows get one colour (linkStyle default): a linkStyle by arrow number breaks as soon as an arrow above it is removed
+    edges.forEach(function (e) { out.push('  ' + e.fromMid + (e.dashed ? ' -.->' : ' -->') + (e.label ? '|"' + escFlow(e.label) + '"|' : '') + ' ' + e.toMid); });
+    var used = Object.keys(classes).concat(Object.keys(mods), Object.keys(opens));
+    if (used.length || edges.length) out.push('');
+    used.forEach(function (c) { var s = classStyle(c); if (s) out.push('  classDef ' + c + ' ' + s); });
+    [classes, mods, opens].forEach(function (g) { Object.keys(g).forEach(function (c) { out.push('  class ' + g[c].join(',') + ' ' + c); }); });
+    if (edges.length) out.push('  linkStyle default stroke:' + LIGHT.muted + ',color:' + LIGHT.muted);
+  } else {
+    var diagram = c4Diagram(maxLv), q = function (s) { return '"' + escC4(s) + '"'; };
+    out.push(diagram, '  title ' + escC4(title).replace(/＂/g, '"'), '  ' + head);
+    idLines.forEach(function (l) { out.push('  ' + l); });
+    (function emit(items, d) {
+      items.forEach(function (it) {
+        var x = nodes[tree.indexOf(it)], args = [x.mid, q(x.label)];
+        if (it.group) {
+          if (x.fn === 'Boundary') args.push(q(TYPE_NAME[x.type]));
+          out.push(ind(d) + x.fn + '(' + args.join(', ') + ') {');
+          emit(it.kids, d + 1);
+          out.push(ind(d) + '}');
+          return;
+        }
+        var techSlot = /^(Container|Component)/.test(x.fn);
+        if (techSlot) args.push(q(x.tech));
+        args.push(q(x.desc));
+        if (x.tag) args.push('$tags=' + q(x.tag));
+        else while (args.length > 2 && args[args.length - 1] === '""') args.pop();
+        out.push(ind(d) + x.fn + '(' + args.join(', ') + ')');
+      });
+    })(tree.filter(function (it) { return !it.parent; }), 0);
+    var off = [];
+    edges.forEach(function (e) {
+      var line = 'Rel(' + e.fromMid + ', ' + e.toMid + ', ' + q(e.label) + ')';
+      if (byItem[e.from].group || byItem[e.to].group) { e.omitted = 'Mermaid C4 cannot draw an arrow to or from a boundary (an open box)'; off.push(line); }
+      else out.push('  ' + line);
+    });
+    if (off.length) {
+      out.push('  %% not drawn: Mermaid\'s C4 cannot attach an arrow to a boundary (an open box). The flowchart syntax draws them.');
+      off.forEach(function (l) { out.push('  %% ' + l); });
+      notes.push(off.length + ' arrow' + (off.length > 1 ? 's' : '') + ' to or from an open box ' + (off.length > 1 ? 'are' : 'is') + ' left out: Mermaid\'s C4 cannot attach an arrow to a boundary (the flowchart syntax draws ' + (off.length > 1 ? 'them' : 'it') + ').');
+    }
+  }
+  var ids = {}; nodes.forEach(function (x) { ids[x.mid] = x.id; });
+  return { text: out.join('\n') + '\n', syntax: syntax, direction: dir, diagram: syntax === 'c4' ? c4Diagram(maxLv) : 'flowchart', title: title, maxLevel: maxLv,
+    view: { level: V.level, open: V.open.slice(), variant: V.variant }, nodes: nodes, edges: edges, notes: notes, ids: ids, allIds: IDS.back };
+}
+function viewName(C, V) {
+  var s;
+  if (V.level != null) s = C.LEVEL_NAME[V.level] || 'Level ' + V.level;
+  else {
+    var open = V.open.filter(function (id) { return !V.open.some(function (o) { return o !== id && C.within(C.byId[o], C.byId[id]); }); });
+    s = open.length ? 'inside ' + open.map(function (id) { return C.byId[id].name; }).join(', ') : C.LEVEL_NAME[1];
+  }
+  if (V.variant) C.VCH.forEach(function (c) { if (C.VBY[c].id === V.variant) s += ' (' + C.VBY[c].name + ')'; });
+  return s;
+}
+function metaLine(V, syntax, dir) {
+  return (V.level != null ? 'level=' + V.level : 'open=' + V.open.map(encodeURIComponent).join(',')) + (V.variant ? ' variant=' + encodeURIComponent(V.variant) : '') +
+    ' syntax=' + syntax + (syntax === 'flowchart' ? ' direction=' + dir : '');
+}
+
+/* ---------------- Mermaid → structure ---------------- */
+// strip a %% comment (outside double quotes), split on ; outside quotes
+function stripComment(line) { var q = false; for (var i = 0; i < line.length; i++) { var c = line.charAt(i); if (c === '"') q = !q; else if (!q && c === '%' && line.charAt(i + 1) === '%') return line.slice(0, i); } return line; }
+function splitSemi(line) { var out = [], q = false, s = 0; for (var i = 0; i < line.length; i++) { var c = line.charAt(i); if (c === '"') q = !q; else if (!q && c === ';') { out.push(line.slice(s, i)); s = i + 1; } } out.push(line.slice(s)); return out; }
+function readMeta(lines, res) {
+  lines.forEach(function (l) {
+    var m = /^\s*%%\s*c4-explorer\s*:\s*(.*)$/.exec(l), k;
+    if (m) {
+      var o = {}; m[1].trim().split(/\s+/).forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) { try { o[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { o[kv.slice(0, i)] = kv.slice(i + 1); } } });
+      var meta = {};
+      if (o.level != null && !isNaN(+o.level)) meta.level = +o.level;
+      if (o.open != null) meta.open = o.open.split(',').filter(Boolean).map(function (x) { try { return decodeURIComponent(x); } catch (e) { return x; } });
+      if (o.variant) meta.variant = o.variant;
+      if (o.syntax) meta.syntax = o.syntax; if (o.direction) meta.direction = o.direction;
+      res.meta = meta;
+    }
+    if ((k = /^\s*%%\s*c4-explorer\s+ids\s*:\s*(.*)$/.exec(l))) k[1].trim().split(/\s+/).forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) { try { res.ids[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { res.ids[kv.slice(0, i)] = kv.slice(i + 1); } } });
+  });
+}
+function parse(text) {
+  var res = { syntax: null, diagram: null, direction: null, title: null, meta: null, ids: {}, nodes: [], edges: [], errors: [], warnings: [] };
+  var lines = String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n');
+  readMeta(lines, res);
+  // front matter (---\n…\n---) and %%{init}%% directives are skipped
+  var i0 = 0;
+  while (i0 < lines.length && !lines[i0].trim()) i0++;
+  if (i0 < lines.length && /^\s*---\s*$/.test(lines[i0])) { var j = i0 + 1; while (j < lines.length && !/^\s*---\s*$/.test(lines[j])) j++; for (var k = i0; k <= j && k < lines.length; k++) lines[k] = ''; }
+  lines = lines.map(function (l) { return /^\s*%%\{[\s\S]*\}%%\s*$/.test(l) ? '' : l; });
+  var first = -1;
+  for (var i = 0; i < lines.length; i++) { var t = stripComment(lines[i]).trim(); if (t) { first = i; break; } }
+  if (first < 0) { res.errors.push({ line: 1, message: 'The text is empty: start it with "flowchart TB" or "C4Container".' }); return res; }
+  var head = stripComment(lines[first]).trim();
+  if (/^(C4Context|C4Container|C4Component|C4Dynamic|C4Deployment)\b/.test(head)) { res.syntax = 'c4'; res.diagram = RegExp.$1; parseC4(lines, first, res); }
+  else if (/^(flowchart|graph)\b/i.test(head)) { res.syntax = 'flowchart'; res.diagram = 'flowchart'; parseFlow(lines, first, res); }
+  else res.errors.push({ line: first + 1, message: 'Not a flowchart or C4 diagram: the first line should be "flowchart TB" (or LR) or "C4Container" (C4Context, C4Component).' });
+  return res;
+}
+
+// flowchart: nodes, subgraphs, chains of arrows (a --> b -.->|"x"| c, a & b --> c), class statements
+var SHAPES = [['(((', ')))', 'dcircle'], ['((', '))', 'circle'], ['([', '])', 'stadium'], ['[(', ')]', 'cylinder'], ['[[', ']]', 'subroutine'], ['{{', '}}', 'hexagon'],
+  ['[/', '/]', 'lean'], ['[/', '\\]', 'trapezoid'], ['[\\', '\\]', 'lean'], ['[\\', '/]', 'trapezoid'], ['(', ')', 'round'], ['[', ']', 'rect'], ['{', '}', 'diamond'], ['>', ']', 'odd']];
+var NEW_SHAPES = { cyl: 'cylinder', cylinder: 'cylinder', database: 'cylinder', db: 'cylinder', 'lin-cyl': 'cylinder', das: 'cylinder', stadium: 'stadium', pill: 'stadium', terminal: 'stadium',
+  rounded: 'round', event: 'round', rect: 'rect', rectangle: 'rect', proc: 'rect', process: 'rect', circle: 'circle', circ: 'circle' };
+var ID_RE = /^[A-Za-z0-9_À-￿](?:[A-Za-z0-9_.À-￿]|-(?![-.>])(?=[A-Za-z0-9_À-￿]))*/;
+function parseFlow(lines, first, res) {
+  var m = /^(?:flowchart|graph)\s+(TB|TD|BT|LR|RL)\b/i.exec(stripComment(lines[first]).trim());
+  res.direction = m ? (m[1].toUpperCase() === 'TD' ? 'TB' : m[1].toUpperCase()) : 'TB';
+  var byId = {}, stack = [], closed = [], top = { id: null, mentions: [] }, classOf = {};
+  function node(id, line) { if (!byId[id]) { byId[id] = { id: id, label: id, declared: false, group: false, parent: null, shape: null, classes: [], line: line }; res.nodes.push(byId[id]); } return byId[id]; }
+  function mention(id) { (stack.length ? stack[stack.length - 1] : top).mentions.push(id); }
+  function err(line, msg) { res.errors.push({ line: line, message: msg }); }
+  for (var li = first + 1; li < lines.length; li++) {
+    var no = li + 1, parts = splitSemi(stripComment(lines[li]));
+    for (var pi = 0; pi < parts.length; pi++) {
+      var s = parts[pi].trim(); if (!s) continue;
+      var w;
+      if ((w = /^subgraph\b\s*(.*)$/.exec(s))) {
+        var rest = w[1].trim(), id, title, mm;
+        if ((mm = /^([^\s\[\]"]+)\s*\[\s*(?:"([^"]*)"|([^\]]*))\s*\]\s*$/.exec(rest))) { id = mm[1]; title = mm[2] != null ? mm[2] : mm[3].trim(); }
+        else if ((mm = /^"([^"]*)"\s*$/.exec(rest))) { id = mm[1]; title = mm[1]; }
+        else if (rest) { id = rest; title = rest; }
+        else { err(no, 'subgraph needs an id or a title: subgraph api ["API service"]'); id = '_subgraph' + no; title = ''; }
+        var g = node(id, no); g.group = true; g.declared = true; g.label = flowLabel(title.replace(/^`([\s\S]*)`$/, '$1')); g.line = no;
+        mention(id);
+        stack.push({ id: id, mentions: [], line: no, parent: stack.length ? stack[stack.length - 1].id : null });
+        g.parent = stack[stack.length - 1].parent;
+        continue;
+      }
+      if (/^end$/.test(s)) { if (!stack.length) err(no, '"end" without a subgraph to close.'); else closed.push(stack.pop()); continue; }
+      if (/^(direction|classDef|style|linkStyle|click|accTitle|accDescr)\b/.test(s)) continue;
+      if ((w = /^class\s+(\S+)\s+(\S+)\s*$/.exec(s))) { w[1].split(',').forEach(function (x) { x = x.trim(); if (x) (classOf[x] = classOf[x] || []).push(w[2]); }); continue; }
+      chain(s, no);
+    }
+  }
+  stack.forEach(function (g) { err(g.line, 'subgraph ' + g.id + ' is not closed: add a line "end".'); closed.push(g); });
+  // Mermaid's rule: a node belongs to the first subgraph (in the order they end) whose statements mention it
+  var owner = {};
+  closed.forEach(function (g) { g.mentions.forEach(function (id) { if (owner[id] === undefined && byId[id] && !byId[id].group) owner[id] = g.id; }); });
+  res.nodes.forEach(function (n) { if (!n.group) n.parent = owner[n.id] !== undefined ? owner[n.id] : null; (classOf[n.id] || []).forEach(function (c) { if (n.classes.indexOf(c) < 0) n.classes.push(c); }); });
+
+  function chain(s, no) {
+    var p = 0, prev = null;
+    function ws() { while (p < s.length && /\s/.test(s.charAt(p))) p++; }
+    function group() {
+      var ids = [];
+      for (;;) {
+        ws();
+        var r = ref(); if (!r) return ids.length ? ids : null;
+        ids.push(r); ws();
+        if (s.charAt(p) === '&') { p++; continue; }
+        return ids;
+      }
+    }
+    function ref() {
+      var m = ID_RE.exec(s.slice(p)); if (!m) return null;
+      var id = m[0]; p += id.length;
+      var n = node(id, no); mention(id);
+      if (s.slice(p, p + 2) === '@{') {
+        var end = s.indexOf('}', p); if (end < 0) { err(no, 'missing } after ' + id + '@{'); p = s.length; return id; }
+        var body = s.slice(p + 2, end), sh = /\bshape\s*:\s*([\w-]+)/.exec(body), lb = /\blabel\s*:\s*(?:"([^"]*)"|([^,}]*))/.exec(body);
+        n.shape = sh ? NEW_SHAPES[sh[1]] || sh[1] : n.shape || 'rect';
+        if (lb) { n.label = flowLabel(lb[1] != null ? lb[1] : lb[2].trim()); n.declared = true; }
+        p = end + 1;
+      } else {
+        for (var i = 0; i < SHAPES.length; i++) {
+          var o = SHAPES[i];
+          if (s.slice(p, p + o[0].length) !== o[0]) continue;
+          var q = p + o[0].length, label = null, close = -1;
+          while (q < s.length && s.charAt(q) === ' ') q++;
+          if (s.charAt(q) === '"') {
+            var e = s.indexOf('"', q + 1); if (e < 0) { err(no, 'a label of ' + id + ' has no closing double quote.'); p = s.length; return id; }
+            label = s.slice(q + 1, e); var r2 = e + 1; while (r2 < s.length && s.charAt(r2) === ' ') r2++;
+            if (s.slice(r2, r2 + o[1].length) !== o[1]) continue;
+            close = r2;
+          } else {
+            close = s.indexOf(o[1], q); if (close < 0) continue;
+            label = s.slice(q, close).trim();
+          }
+          n.shape = o[2]; n.label = flowLabel(label.replace(/^`([\s\S]*)`$/, '$1')); n.declared = true;
+          p = close + o[1].length;
+          break;
+        }
+      }
+      if (s.slice(p, p + 3) === ':::') { var c = /^:::([\w-]+)/.exec(s.slice(p)); if (c) { if (n.classes.indexOf(c[1]) < 0) n.classes.push(c[1]); p += c[0].length; } }
+      return id;
+    }
+    function link() {
+      ws();
+      var r = s.slice(p), m, lab = null, dashed = false, both = false, thick = false, invisible = false;
+      // text between the dashes: -- text -->, -. text .->, == text ==>
+      if ((m = /^([<ox]?)(--|==|-\.)(?![-=.>ox])\s*/.exec(r)) && !/^([<ox]?)--[ox]\b/.test(r)) {
+        var kind = m[2], after = p + m[0].length, close = kind === '--' ? /\s*(-{2,}[>ox]|-{3,})/ : kind === '==' ? /\s*(={2,}[>ox]|={3,})/ : /\s*(\.-+[>ox]?)/;
+        var tail = s.slice(after), cm = close.exec(tail);
+        if (!cm) return null;
+        var txt = tail.slice(0, cm.index).trim(); lab = txt.charAt(0) === '"' && txt.charAt(txt.length - 1) === '"' ? txt.slice(1, -1) : txt;
+        dashed = kind === '-.'; thick = kind === '=='; both = m[1] === '<';
+        p = after + cm.index + cm[0].length;
+      } else if ((m = /^([<ox]?)(-{2,}|={2,}|-\.+-|~{3,})([>ox]?)/.exec(r))) {
+        if (m[2].length === 2 && !m[3] && m[2].charAt(0) !== '~') return null;
+        dashed = m[2].indexOf('.') >= 0; thick = m[2].charAt(0) === '='; invisible = m[2].charAt(0) === '~'; both = m[1] === '<';
+        p += m[0].length;
+      } else return null;
+      ws();
+      if (s.charAt(p) === '|') {
+        var q = p + 1; while (s.charAt(q) === ' ') q++;
+        var e;
+        if (s.charAt(q) === '"') { e = s.indexOf('"', q + 1); var e2 = e < 0 ? -1 : s.indexOf('|', e + 1); if (e < 0 || e2 < 0) { err(no, 'an arrow label is not closed with |.'); p = s.length; return { label: lab }; } lab = s.slice(q + 1, e); p = e2 + 1; }
+        else { e = s.indexOf('|', q); if (e < 0) { err(no, 'an arrow label is not closed with |.'); p = s.length; return { label: lab }; } lab = s.slice(q, e).trim(); p = e + 1; }
+      }
+      return { label: lab == null ? '' : flowLabel(lab.replace(/^`([\s\S]*)`$/, '$1')), dashed: dashed, both: both, thick: thick, invisible: invisible };
+    }
+    var g = group();
+    if (!g) { err(no, 'cannot read "' + s.slice(0, 60) + '": expected a box (id["Label"]) or an arrow (a --> b).'); return; }
+    for (;;) {
+      ws(); if (p >= s.length) return;
+      var L = link();
+      if (!L) { err(no, 'cannot read "' + s.slice(p, p + 40) + '" after ' + g.join(' & ') + ': expected an arrow such as --> or -.->.'); return; }
+      var g2 = group();
+      if (!g2) { err(no, 'an arrow needs a box after it: "' + s.slice(0, 60) + '".'); return; }
+      if (!L.invisible) g.forEach(function (a) { g2.forEach(function (b) {
+        res.edges.push({ from: a, to: b, label: L.label, dashed: L.dashed, line: no });
+        if (L.both) res.edges.push({ from: b, to: a, label: L.label, dashed: L.dashed, line: no });
+      }); });
+      g = g2;
+    }
+  }
+}
+
+// C4: elements, nested boundaries, Rel / BiRel / Rel_Back / Rel_U …, title; layout and style statements are skipped
+var C4_ARGS = { el: ['alias', 'label', 'descr', 'sprite', 'tags', 'link'], ct: ['alias', 'label', 'techn', 'descr', 'sprite', 'tags', 'link'],
+  bd: ['alias', 'label', 'type', 'tags', 'link'], rel: ['from', 'to', 'label', 'techn', 'descr', 'sprite', 'tags', 'link'] };
+function c4Kind(fn) {
+  if (/^(Enterprise_Boundary|System_Boundary|Container_Boundary|Boundary|Deployment_Node|Node|Node_L|Node_R)$/.test(fn)) return 'bd';
+  if (/^(Person|System|SystemDb|SystemQueue)(_Ext)?$/.test(fn)) return 'el';
+  if (/^(Container|ContainerDb|ContainerQueue|Component|ComponentDb|ComponentQueue)(_Ext)?$/.test(fn)) return 'ct';
+  if (/^(Rel|BiRel|Rel_Back|Rel_U|Rel_Up|Rel_D|Rel_Down|Rel_L|Rel_Left|Rel_R|Rel_Right)$/.test(fn)) return 'rel';
+  if (/^(UpdateElementStyle|UpdateRelStyle|UpdateBoundaryStyle|UpdateLayoutConfig|AddElementTag|AddRelTag|AddBoundaryTag|SHOW_LEGEND|LAYOUT_\w+)$/.test(fn)) return 'skip';
+  return null;
+}
+function c4Args(s, p, no, res) {
+  // s.charAt(p) === '(' ; returns { args: [{ key, value }], end } with end just after ')'
+  var args = [], q = p + 1;
+  for (;;) {
+    while (q < s.length && /\s/.test(s.charAt(q))) q++;
+    if (s.charAt(q) === ')') return { args: args, end: q + 1 };
+    if (q >= s.length) { res.errors.push({ line: no, message: 'a ")" is missing.' }); return { args: args, end: q }; }
+    var key = null, m = /^\$(\w+)\s*=\s*/.exec(s.slice(q));
+    if (m) { key = m[1]; q += m[0].length; }
+    var val;
+    if (s.charAt(q) === '"') { var e = s.indexOf('"', q + 1); if (e < 0) { res.errors.push({ line: no, message: 'a string has no closing double quote.' }); return { args: args, end: s.length }; } val = s.slice(q + 1, e); q = e + 1; }
+    else { var e2 = q; while (e2 < s.length && s.charAt(e2) !== ',' && s.charAt(e2) !== ')') e2++; val = s.slice(q, e2).trim(); q = e2; }
+    args.push({ key: key, value: unescC4(val) });
+    while (q < s.length && /\s/.test(s.charAt(q))) q++;
+    if (s.charAt(q) === ',') { q++; continue; }
+    if (s.charAt(q) === ')') return { args: args, end: q + 1 };
+    res.errors.push({ line: no, message: 'expected "," or ")" in "' + s.slice(0, 60) + '".' }); return { args: args, end: s.length };
+  }
+}
+function parseC4(lines, first, res) {
+  var stack = [], byId = {}, pendingOpen = null;
+  for (var li = first + 1; li < lines.length; li++) {
+    var no = li + 1, s = stripComment(lines[li]).trim();
+    while (s) {
+      if (s.charAt(0) === '}') { if (!stack.length) res.errors.push({ line: no, message: '"}" without a boundary to close.' }); else stack.pop(); s = s.slice(1).trim(); continue; }
+      if (s.charAt(0) === '{') { if (pendingOpen) { stack.push(pendingOpen); pendingOpen = null; } else res.errors.push({ line: no, message: '"{" without a boundary before it.' }); s = s.slice(1).trim(); continue; }
+      var t = /^title\s+(.*)$/.exec(s); if (t) { res.title = unescC4(t[1].trim()); break; }
+      if (/^(accTitle|accDescr|direction)\b/.test(s)) break;
+      var m = /^(\w+)\s*\(/.exec(s);
+      if (!m) { res.errors.push({ line: no, message: 'cannot read "' + s.slice(0, 60) + '": expected Person(…), Container(…), Rel(…) or a boundary.' }); break; }
+      var fn = m[1], kind = c4Kind(fn), A = c4Args(s, m[0].length - 1, no, res);
+      s = s.slice(A.end).trim(); pendingOpen = null;
+      if (!kind) { res.warnings.push({ line: no, message: fn + '(…) is not read (not an element, boundary or relationship).' }); continue; }
+      if (kind === 'skip') continue;
+      var o = {}, names = C4_ARGS[kind], pos = 0;
+      A.args.forEach(function (a) { if (a.key) o[a.key] = a.value; else { if (names[pos] && o[names[pos]] === undefined) o[names[pos]] = a.value; pos++; } });
+      if (kind === 'rel') {
+        if (!o.from || !o.to) { res.errors.push({ line: no, message: fn + ' needs two aliases: Rel(from, to, "label").' }); continue; }
+        var back = fn === 'Rel_Back';
+        res.edges.push({ from: back ? o.to : o.from, to: back ? o.from : o.to, label: one(o.label || ''), techn: one(o.techn || ''), dashed: false, line: no });
+        if (fn === 'BiRel') res.edges.push({ from: o.to, to: o.from, label: one(o.label || ''), techn: one(o.techn || ''), dashed: false, line: no });
+        continue;
+      }
+      if (!o.alias) { res.errors.push({ line: no, message: fn + ' needs an alias first: ' + fn + '(api, "API service").' }); continue; }
+      var n = byId[o.alias];
+      if (!n) { n = byId[o.alias] = { id: o.alias, declared: true, line: no }; res.nodes.push(n); }
+      n.fn = fn; n.label = one(o.label != null ? o.label : o.alias); n.group = kind === 'bd'; n.parent = stack.length ? stack[stack.length - 1] : null;
+      n.techn = one(o.techn || ''); n.descr = one(o.descr || ''); n.tags = one(o.tags || ''); n.btype = one(o.type || ''); n.classes = [];
+      if (kind === 'bd') pendingOpen = o.alias;
+      if (kind === 'bd' && s.charAt(0) === '{') { stack.push(o.alias); pendingOpen = null; s = s.slice(1).trim(); }
+    }
+  }
+  stack.forEach(function (id) { res.errors.push({ line: byId[id] ? byId[id].line : lines.length, message: 'the boundary ' + id + ' is not closed with "}".' }); });
+}
+
+/* ---------------- the edits a text implies ---------------- */
+function allowedIn(type, ptype) { return (PARENTS[type] || []).indexOf(ptype == null ? null : ptype) >= 0; }
+function inferType(p, ptype) {
+  var want = CHILD[ptype || ''] || 'system', cls = (p.classes || []).filter(function (c) { return TYPES.indexOf(c) >= 0; })[0], t = null;
+  if (p.fn) {
+    var f = p.fn;
+    if (/^Person/.test(f)) t = 'person';
+    else if (/^System(Db|Queue)?_Ext$/.test(f)) t = 'ext';
+    else if (/^System/.test(f)) t = 'system';
+    else if (/^Container(Db|Queue)/.test(f)) t = 'store';
+    else if (/^Container/.test(f)) t = 'container';
+    else if (/^Component/.test(f)) t = ptype === 'component' ? 'code' : ptype === 'code' ? 'state' : 'component';
+    else if (p.group) t = { System_Boundary: 'system', Enterprise_Boundary: 'system', Container_Boundary: 'container' }[f] || null;
+  } else {
+    t = cls || (p.shape === 'cylinder' ? 'store' : p.shape === 'stadium' ? 'state' : p.shape === 'round' && !ptype ? 'person' : null);
+  }
+  if (t && allowedIn(t, ptype)) return t;
+  if (t === 'store' && (ptype === 'container' || ptype === 'store')) return 'component';
+  return want;
+}
+function fieldsOf(p) { return { techn: one(p.techn || ''), descr: one(p.descr || ''), tags: one(p.tags || '') }; }
+function changes(model, view, text, opts) {
+  opts = opts || {};
+  var P = parse(text), out = { syntax: P.syntax, changes: [], skipped: [], errors: P.errors.map(function (e) { return 'line ' + e.line + ': ' + e.message; }), warnings: P.warnings.map(function (e) { return 'line ' + e.line + ': ' + e.message; }), open: [] };
+  if (!P.syntax || P.errors.length) return out;
+  if (!view && P.meta) view = { level: P.meta.level, open: P.meta.open, variant: P.meta.variant };
+  var C = coreFor(model, opts.core), B = build(model, view, { syntax: P.syntax, direction: P.direction, core: C }), BP = parse(B.text);
+  out.view = B.view;
+  var RAW = rawIndex(model), IDS = idMap(C);
+  var bnode = {}; BP.nodes.forEach(function (n) { bnode[n.id] = n; });
+  var bitem = {}; B.nodes.forEach(function (x) { bitem[x.mid] = x; });
+  var enode = {}; P.nodes.forEach(function (n) { enode[n.id] = n; });
+  var nm = function (id) { return RAW[id] ? RAW[id].name : id; };
+  var skip = function (what, why) { out.skipped.push({ text: what, reason: why }); };
+  // model id of a Mermaid id: a box drawn, a new box, or (an id only used in arrows) a box of the model not drawn here
+  var newBox = {}, modelOf = {}, taken = function (id) { return !!RAW[id] || Object.keys(newBox).some(function (k) { return newBox[k].id === id; }); };
+  P.nodes.forEach(function (n) {
+    if (bitem[n.id]) { modelOf[n.id] = bitem[n.id].id; return; }
+    var hidden = IDS.back[n.id];
+    if (hidden && !n.declared) { modelOf[n.id] = hidden; return; }
+    if (hidden) { skip('the box ' + n.id + ' ("' + (n.label || n.id) + '")', n.id + ' is the id of "' + nm(hidden) + '", which this view does not draw (it is inside a closed box). Open that box on the map to change it, or give the new box another id.'); return; }
+    if (P.syntax === 'c4' && !n.declared) return;
+    newBox[n.id] = { id: taken(n.id) ? safeId(n.id, taken) : n.id, p: n };
+    modelOf[n.id] = newBox[n.id].id;
+  });
+  // new boxes, parents first (a new box may sit in a new subgraph)
+  var typeOf = {}; Object.keys(RAW).forEach(function (id) { typeOf[id] = RAW[id].type; });
+  var added = {}, pending = Object.keys(newBox);
+  for (var guard = 0; pending.length && guard < 200; guard++) {
+    var next = [];
+    pending.forEach(function (mid) {
+      var nb = newBox[mid], p = nb.p, pid = p.parent == null ? null : modelOf[p.parent];
+      if (p.parent != null && newBox[p.parent] && !added[p.parent]) { next.push(mid); return; }
+      if (p.parent != null && pid == null) { skip('the new box ' + mid, 'it sits in ' + p.parent + ', which is not a box of this diagram.'); delete modelOf[mid]; return; }
+      var ptype = pid == null ? null : typeOf[pid], type = inferType(p, ptype);
+      if (!allowedIn(type, ptype)) { skip('the new box "' + (p.label || mid) + '"', 'a ' + TYPE_NAME[type] + ' goes ' + WHERE[type] + ', and ' + (pid ? '"' + (RAW[pid] ? RAW[pid].name : newBox[p.parent].p.label) + '" is a ' + TYPE_NAME[ptype] : 'this is the top level') + '.'); delete modelOf[mid]; return; }
+      var n = { id: nb.id, type: type, name: one(p.label || mid) || mid };
+      if (pid != null) n.parent = pid;
+      if (P.syntax === 'c4') { var f = fieldsOf(p); if (f.descr) n.desc = f.descr; if (f.techn) n.tech = f.techn.split(',').map(one).filter(Boolean); if (f.tags) n.tag = f.tags; }
+      typeOf[nb.id] = type; added[mid] = true;
+      out.changes.push({ op: 'add', node: n, text: 'add the ' + TYPE_NAME[type] + ' "' + n.name + '"' + (pid ? ' inside "' + (RAW[pid] ? RAW[pid].name : newBox[p.parent].p.label) + '"' : ' at the top level') + (n.id !== mid ? ' (id ' + n.id + ')' : '') });
+      if (p.group) out.open.push(nb.id);
+    });
+    if (next.length === pending.length) { next.forEach(function (mid) { skip('the new box ' + mid, 'its parent could not be added.'); delete modelOf[mid]; }); break; }
+    pending = next;
+  }
+  // boxes drawn: renamed, fields changed (C4), moved, removed
+  var removed = {};
+  B.nodes.forEach(function (x) {
+    var b = bnode[x.mid], e = enode[x.mid], id = x.id, raw = RAW[id];
+    if (!e) {
+      var inside = 0; (model.nodes || []).forEach(function (n) { if (n.id !== id && C.byId[n.id] && C.within(C.byId[n.id], C.byId[id])) inside++; });
+      removed[id] = true;
+      out.changes.push({ op: 'remove', id: id, text: 'remove "' + raw.name + '"' + (inside ? ' and the ' + inside + ' box' + (inside > 1 ? 'es' : '') + ' inside it' : '') + ', with ' + (inside ? 'their' : 'its') + ' arrows and scenario steps' });
+      return;
+    }
+    if (e.declared && one(e.label) !== one(b.label)) {
+      if (!one(e.label)) skip('the name of "' + raw.name + '"', 'a box needs a name.');
+      else out.changes.push({ op: 'set', id: id, field: 'name', value: one(e.label), text: 'rename "' + raw.name + '" to "' + one(e.label) + '"' });
+    }
+    // another shape or C4 function: the shape (the function) follows the box's type, which the text does not change
+    if (e.declared && !e.group && !b.group && (P.syntax === 'c4' ? e.fn !== b.fn : (e.shape || 'rect') !== (b.shape || 'rect')))
+      skip(P.syntax === 'c4' ? b.fn + '(…) → ' + e.fn + '(…) for "' + raw.name + '"' : 'the new shape of "' + raw.name + '"', (P.syntax === 'c4' ? 'the element follows the box\'s type (' : 'the shape follows the box\'s type (') +
+        TYPE_NAME[raw.type] + '), which is not changed from the text: change the type in the editor.');
+    if (P.syntax === 'c4' && e.declared && !e.group && !b.group) {
+      var fb = fieldsOf(b), fe = fieldsOf(e);
+      if (fe.descr !== fb.descr) out.changes.push({ op: 'set', id: id, field: 'desc', value: fe.descr, text: (fe.descr ? 'change the description of "' : 'remove the description of "') + raw.name + '"' });
+      if (fe.tags !== fb.tags) out.changes.push({ op: 'set', id: id, field: 'tag', value: fe.tags, text: (fe.tags ? 'change the tag of "' + raw.name + '" to ' + fe.tags : 'remove the tag of "' + raw.name + '"') });
+      if (fe.techn !== fb.techn) {
+        if (/^(Container|Component)/.test(e.fn) || /^(Container|Component)/.test(b.fn)) {
+          var tl = fe.techn.split(',').map(one).filter(Boolean);
+          out.changes.push({ op: 'set', id: id, field: 'tech', value: tl.length === 1 && typeof raw.tech === 'string' ? tl[0] : tl, text: (tl.length ? 'set the technology of "' + raw.name + '" to ' + tl.join(', ') : 'remove the technology of "' + raw.name + '"') });
+        }
+      }
+    }
+    if ((b.parent || null) !== (e.parent || null)) {
+      var to = e.parent == null ? null : modelOf[e.parent];
+      if (e.parent != null && to == null) { skip('moving "' + raw.name + '"', e.parent + ' is not a box this text can add.'); return; }
+      var tt = to == null ? null : typeOf[to];
+      if (to != null && (to === id || (C.byId[to] && C.within(C.byId[to], C.byId[id])))) { skip('moving "' + raw.name + '"', 'a box cannot go inside itself or inside one of its own boxes.'); return; }
+      if (!allowedIn(raw.type, tt)) { skip('moving "' + raw.name + '" ' + (to ? 'into "' + (RAW[to] ? RAW[to].name : to) + '"' : 'to the top level'), 'a ' + TYPE_NAME[raw.type] + ' goes ' + WHERE[raw.type] + '.'); return; }
+      out.changes.push({ op: 'move', id: id, parent: to, text: 'move "' + raw.name + '" ' + (to ? 'into "' + (RAW[to] ? RAW[to].name : newBox[e.parent].p.label) + '"' : 'to the top level') });
+    }
+  });
+  // arrows
+  var eby = {}; P.edges.forEach(function (e, i) { var k = e.from + '>' + e.to; (eby[k] = eby[k] || []).push(i); });
+  var used = {};
+  B.edges.forEach(function (x) {
+    if (x.omitted) return;
+    var k = x.fromMid + '>' + x.toMid, cand = (eby[k] || []).filter(function (i) { return !used[i]; });
+    if (removed[x.from] || removed[x.to]) { cand.forEach(function (i) { used[i] = true; }); return; }
+    var what = 'the arrow "' + nm(x.from) + '" → "' + nm(x.to) + '"' + (x.label ? ' ("' + x.label + '")' : '');
+    var why = function () {
+      if (x.merged) return 'it stands for ' + x.raw.length + ' relationships merged into one arrow (' + x.raw.map(function (i) { var e = model.edges[i]; return '"' + e.label + '" ' + nm(e.from) + ' → ' + nm(e.to); }).slice(0, 4).join(', ') + (x.raw.length > 4 ? ', …' : '') + '). Change them in the editor, or open the boxes so each is drawn on its own.';
+      var e1 = model.edges[x.raw[0]]; return 'it stands for the relationship "' + e1.label + '" declared between "' + nm(e1.from) + '" and "' + nm(e1.to) + '", inside the boxes drawn. Open those boxes, or change it in the editor.';
+    };
+    var same = cand.filter(function (i) { return one(P.edges[i].label) === one(x.label); })[0];
+    if (same !== undefined) {
+      used[same] = true;
+      var pe = P.edges[same];
+      if (P.syntax === 'flowchart' && !!pe.dashed !== !!x.dashed) {
+        if (!x.one) skip('the line style of ' + what, why());
+        else if (x.forced) skip('the line style of ' + what, 'it is dashed because the relationship exists only in some variants.');
+        else out.changes.push({ op: 'dash', edge: x.raw[0], from: x.from, to: x.to, label: model.edges[x.raw[0]].label, dashed: !!pe.dashed, text: (pe.dashed ? 'dash ' : 'draw solid ') + what });
+      }
+      return;
+    }
+    if (cand.length) {
+      used[cand[0]] = true;
+      var nl = one(P.edges[cand[0]].label);
+      if (!x.one) { skip('relabelling ' + what + ' to "' + nl + '"', why()); return; }
+      if (!nl) { skip('relabelling ' + what, 'an arrow needs a label.'); return; }
+      out.changes.push({ op: 'relabel', edge: x.raw[0], from: x.from, to: x.to, label: model.edges[x.raw[0]].label, value: nl, text: 'relabel ' + what + ' to "' + nl + '"' });
+      return;
+    }
+    if (!x.one) { skip('removing ' + what, why()); return; }
+    out.changes.push({ op: 'disconnect', edge: x.raw[0], from: x.from, to: x.to, label: model.edges[x.raw[0]].label, text: 'remove ' + what });
+  });
+  P.edges.forEach(function (e, i) {
+    if (used[i]) return;
+    var a = modelOf[e.from], b = modelOf[e.to], lab = one(e.label);
+    var what = 'the new arrow ' + e.from + ' → ' + e.to + (lab ? ' ("' + lab + '")' : '');
+    if (a == null || b == null) { skip(what, (a == null ? e.from : e.to) + (P.syntax === 'c4' ? ' is not declared in the text (Person(…), Container(…), …).' : ' is not a box this text can add.')); return; }
+    if (removed[a] || removed[b]) { skip(what, 'one of its ends is removed.'); return; }
+    var ta = typeOf[a], na = C.byId[a], nb = C.byId[b];
+    if (a === b && ta !== 'state') { skip(what, 'only a state can point at itself.'); return; }
+    if (a !== b && na && nb && (C.within(na, nb) || C.within(nb, na))) { skip(what, 'an arrow between a box and a box inside it is never drawn.'); return; }
+    var ed = { from: a, to: b, label: lab || 'uses' };
+    if (e.dashed) ed.dashed = true;
+    var named = function (id, mid) { return RAW[id] ? RAW[id].name : newBox[mid] ? one(newBox[mid].p.label) : id; };
+    out.changes.push({ op: 'connect', edge: ed, text: 'connect "' + named(a, e.from) + '" → "' + named(b, e.to) + '" labelled "' + ed.label + '"' + (lab ? '' : ' (no label in the text: "uses")') + (ed.dashed ? ', dashed' : '') +
+      (B.nodes.some(function (x) { return x.id === a; }) || newBox[e.from] ? '' : ' ("' + named(a, e.from) + '" is not drawn in this view)') + (B.nodes.some(function (x) { return x.id === b; }) || newBox[e.to] ? '' : ' ("' + named(b, e.to) + '" is not drawn in this view)') });
+  });
+  // each change must leave a model the page's validator accepts; one that does not is skipped with the validator's reason
+  var V = opts.validate || (typeof window !== 'undefined' && window.validateArchModel);
+  if (V && out.changes.length) {
+    var base = JSON.stringify(model), errs0 = V(JSON.parse(base)).errors.length;
+    if (V(apply(JSON.parse(base), out.changes)).errors.length > errs0) {
+      var m = JSON.parse(base), kept = [];
+      out.changes.forEach(function (c) {
+        var trial = apply(JSON.parse(JSON.stringify(m)), [c]), r = V(trial).errors;
+        if (r.length > errs0) skip(c.text, 'the page\'s validator refuses it: ' + r[r.length - 1]); else { kept.push(c); m = trial; }
+      });
+      out.changes = kept;
+    }
+  }
+  return out;
+}
+// apply changes() to a model (in place), in this order: new boxes, fields, moves, removed boxes, then arrows
+function apply(m, list) {
+  m.nodes = m.nodes || []; m.edges = m.edges || [];
+  var by = function (id) { for (var i = 0; i < m.nodes.length; i++) if (m.nodes[i].id === id) return m.nodes[i]; return null; };
+  // the edge a change names: by its index, checked against its ends and label (else the first edge that matches them)
+  var edgeAt = function (c) {
+    var e = m.edges[c.edge], ok = function (x) { return x && x.from === c.from && x.to === c.to && x.label === c.label; };
+    if (ok(e)) return e;
+    for (var i = 0; i < m.edges.length; i++) if (ok(m.edges[i])) return m.edges[i];
+    return null;
+  };
+  var drop = [], gone = {};
+  (list || []).forEach(function (c) {
+    if (c.op === 'add' && !by(c.node.id)) m.nodes.push(JSON.parse(JSON.stringify(c.node)));
+  });
+  (list || []).forEach(function (c) {
+    var n = c.id != null ? by(c.id) : null, e;
+    if (c.op === 'set' && n) { if (c.value === '' || (Array.isArray(c.value) && !c.value.length)) delete n[c.field]; else n[c.field] = c.value; }
+    else if (c.op === 'move' && n) { if (c.parent == null) delete n.parent; else n.parent = c.parent; delete n.at; }
+    else if (c.op === 'relabel' && (e = edgeAt(c))) e.label = c.value;
+    else if (c.op === 'dash' && (e = edgeAt(c))) { if (c.dashed) e.dashed = true; else delete e.dashed; }
+    else if (c.op === 'disconnect' && (e = edgeAt(c))) drop.push(e);
+  });
+  (list || []).forEach(function (c) {
+    if (c.op !== 'remove' || !by(c.id)) return;
+    var inside = function (id) { for (var x = by(id), k = 0; x && k <= m.nodes.length; x = x.parent != null ? by(x.parent) : null, k++) if (x.id === c.id) return true; return false; };
+    m.nodes.forEach(function (n) { if (inside(n.id)) gone[n.id] = true; });
+  });
+  if (Object.keys(gone).length) {
+    m.nodes = m.nodes.filter(function (n) { return !gone[n.id]; });
+    m.edges = m.edges.filter(function (e) { return !gone[e.from] && !gone[e.to]; });
+    if (m.scenarios) {
+      m.scenarios.forEach(function (s) { s.steps = s.steps.filter(function (st) { return !gone[st.from] && !gone[st.to]; }); if (s.actor && gone[s.actor]) delete s.actor; });
+      m.scenarios = m.scenarios.filter(function (s) { return s.steps.length; });
+      if (!m.scenarios.length) delete m.scenarios;
+    }
+    if (m.defaultPins) m.defaultPins = m.defaultPins.filter(function (id) { return !gone[id]; });
+    if (m.view && m.view.open) m.view.open = m.view.open.filter(function (id) { return !gone[id]; });
+    (m.schemas || []).forEach(function (s) { if (s && gone[s['in']]) delete s['in']; });
+    (m.entities || []).forEach(function (e) {
+      if (!e) return;
+      if (e.code != null) { var l = [].concat(e.code).filter(function (x) { return !gone[x]; }); if (!l.length) delete e.code; else e.code = Array.isArray(e.code) ? l : l[0]; }
+      (e.fields || []).forEach(function (f) { if (f && gone[f.states]) delete f.states; });
+    });
+  }
+  if (drop.length) m.edges = m.edges.filter(function (e) { return drop.indexOf(e) < 0; });
+  (list || []).forEach(function (c) { if (c.op === 'connect' && by(c.edge.from) && by(c.edge.to)) m.edges.push(JSON.parse(JSON.stringify(c.edge))); });
+  return m;
+}
+// the preview in another colour theme: light-theme colours of classDef / linkStyle / style lines → the page's tokens
+function retheme(text, tokens) {
+  var map = {}; Object.keys(LIGHT).forEach(function (k) { if (tokens && tokens[k]) map[LIGHT[k].toLowerCase()] = tokens[k]; });
+  return String(text).split('\n').map(function (l) {
+    return /^\s*(classDef|linkStyle|style)\b/.test(l) ? l.replace(/#[0-9a-fA-F]{6}\b/g, function (h) { return map[h.toLowerCase()] || h; }) : l;
+  }).join('\n');
+}
+function fromView(model, view, opts) { return build(model, view, opts).text; }
+
+return { version: '1', URL: CDN, LIGHT: LIGHT, fromView: fromView, build: build, parse: parse, changes: changes, apply: apply, retheme: retheme,
+  escFlow: escFlow, escC4: escC4, unescape: unesc, view: function (model, view) { var C = coreFor(model); var V = normView(C, model, view); return { level: V.level, open: V.open, variant: V.variant }; } };
+})();
+/* END MERMAID */
 </script>
 
 <script id="editor">
@@ -7484,6 +8318,28 @@ var TOOLS = [
       return ok(o);
     } },
 
+  { name: 'get_mermaid', title: 'Get the map as a Mermaid diagram', needs: ['model'],
+    description: 'One view of the architecture map as Mermaid text, for a README, a pull request description, an issue or a wiki (GitHub and GitLab draw ```mermaid blocks): the boxes of that view and the arrows between them, lifted to the boxes drawn and merged ("first label +N") exactly as the map draws them. syntax flowchart (default: open boxes as nested subgraphs, shapes and colours per type) or c4 (Mermaid\'s C4Context / C4Container / C4Component, with technology and descriptions). The view: level, or the boxes open, else what the map shows now in the page, else the model\'s opening view. Comment lines (%% c4-explorer: …) record the view and the ids, so the page\'s Mermaid panel can read an edited text back.' + CAUTION,
+    inputSchema: { type: 'object', additionalProperties: false, properties: {
+      syntax: { type: 'string', enum: ['flowchart', 'c4'], default: 'flowchart' },
+      direction: { type: 'string', enum: ['TB', 'LR'], default: 'TB', description: 'Flowchart only: top to bottom or left to right.' },
+      level: { type: 'integer', minimum: 1, maximum: 4, description: 'Open the map to this C4 level: 1 context, 2 containers, 3 components, 4 code.' },
+      open: { type: 'array', minItems: 1, maxItems: 200, items: ID, description: 'Exactly these boxes open (and the boxes around them), instead of a level.' },
+      variant: { type: 'string', minLength: 1, maxLength: 120, description: 'Only the boxes and relationships of this variant (an id of model.variants.items).' } } },
+    annotations: { readOnlyHint: true, untrustedContentHint: true },
+    run: function (a, ctx) {
+      var MM = typeof window !== 'undefined' && window.archMermaid;
+      if (!MM || !window.archCore) return err('This page has no Mermaid export (the "mermaid" script block).');
+      var I = idx(ctx.model), bad = (a.open || []).filter(function (id) { return !I.by[id]; });
+      if (bad.length) return err('No element with id ' + bad.map(function (x) { return '"' + x + '"'; }).join(', ') + '. list_elements gives the ids.');
+      var vars = (ctx.model.variants && ctx.model.variants.items) || [];
+      if (a.variant && !vars.some(function (v) { return v.id === a.variant; })) return err('No variant "' + a.variant + '". Variants: ' + (vars.map(function (v) { return v.id; }).join(', ') || 'none') + '.');
+      var now = !a.open && !a.level && ctx.view && ctx.view.mapView ? ctx.view.mapView() : null;
+      var view = a.open ? { open: a.open } : a.level ? { level: a.level } : now ? { open: now.open, variant: now.variant } : MM.view(ctx.model, null);
+      if (a.variant) view.variant = a.variant;
+      return ok(MM.build(ctx.model, view, { syntax: a.syntax, direction: a.direction }).text);
+    } },
+
   { name: 'query_sparql', title: 'Query the RDF graph with SPARQL', needs: ['model', 'sparql'],
     description: 'Run a SPARQL 1.1 SELECT or ASK query over the model\'s RDF graph (C4 ontology terms, prefixes c4: c4v: rdfs: dcterms: schema: are predeclared). Example: SELECT ?c ?label WHERE { ?c a c4:Container ; rdfs:label ?label }. Results are limited to 500 rows.' + CAUTION,
     inputSchema: { type: 'object', required: ['query'], additionalProperties: false, properties: { query: { type: 'string', minLength: 1, maxLength: 20000 } } },
@@ -8461,6 +9317,7 @@ function lerp(a, b, t) { return a + (b - a) * t; }
 function relayout(camTarget) {
   layout(); aggregate();
   if (flowsOn.length) syncFlows();   // the legend's step counts follow what is open
+  mmdFollow();   // the Mermaid panel follows what is open
   var from = new Map();
   target.forEach(function (r, id) {
     var c = cur.get(id);
@@ -8865,6 +9722,7 @@ function setMode(m) {
   if (view === 'dynamic') { dyn.step = 0; renderDyn(); }
   if (view === 'map' && flowsOn.length) { redraw(); syncFlows(); }   // a flow's steps follow the variant filter
   if (view === 'data' && flowsOn.length) { dPaint(); syncFlows(); }
+  mmdFollow();   // the Mermaid text keeps to the variant's boxes and relationships
   renderPanel();
 }
 
@@ -9464,6 +10322,7 @@ var themeBtn = document.getElementById('btn-theme'), themeMenu = document.getEle
 function applyTheme() {
   if (themeLocked) theme = THEME_DEFAULT;   // also undoes a #theme= that boot reads from the URL
   setThemeAttr();
+  if (mmd && mmdShown()) mmdRender(true);   // the Mermaid preview takes the theme's colours
   if (!themeBtn) return;
   themeBtn.textContent = 'theme: ' + theme + ' ▾';
   themeMenu.querySelectorAll('[data-theme-pick]').forEach(function (b) { b.setAttribute('aria-checked', String(b.dataset.themePick === theme)); });
@@ -9593,6 +10452,7 @@ on(document, 'keydown', function (ev) {
   else if ((view === 'map' || view === 'data') && HAS_DYN && (ev.key === 'w' || ev.key === 'W') && flowsMenu) showFlowsMenu(flowsMenu.hidden, true);
   else if (ev.key === 'i' || ev.key === 'I') setPanel(!panelOpen());
   else if (ev.key === 'o' || ev.key === 'O') setMinimap(!mmMin());
+  else if (view === 'map' && mmd && (ev.key === 'g' || ev.key === 'G')) mmdOpen(!mmd.open, true);   // the Mermaid panel
   else if (ev.key === 'm' || ev.key === 'M') setView('map');
   else if (ev.key === 'b' || ev.key === 'B') setView('pins');
   else if (HAS_DYN && (ev.key === 'd' || ev.key === 'D')) setView('dynamic');
@@ -9624,6 +10484,9 @@ function setView(v, noHash) {
   if (v === 'pins') renderPins();
   if (v === 'dynamic') { selected = null; multi = []; renderDyn(); }
   if (v === 'data') dShow();
+  // the Mermaid panel and its menu entry belong to the Map view
+  var mmdItem = document.querySelector('#export-menu [data-export="mermaid"]'); if (mmdItem) mmdItem.hidden = v !== 'map' || !mmd;
+  mmdUi(); if (v === 'map') mmdFollow();
   renderPanel();
 }
 document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { setView(b.dataset.view); }; });
@@ -10945,14 +11808,270 @@ function exportAs(kind) {
   });
 }
 exportBtn.onclick = function () { exportMenu.hidden = !exportMenu.hidden; exportBtn.setAttribute('aria-expanded', String(!exportMenu.hidden)); if (!exportMenu.hidden) say(''); };
-on(exportMenu, 'click', function (ev) { var b = ev.target.closest('[data-export]'); if (b) exportAs(b.dataset.export); });
+on(exportMenu, 'click', function (ev) {
+  var b = ev.target.closest('[data-export]'); if (!b) return;
+  if (b.dataset.export === 'mermaid') { exportMenu.hidden = true; exportBtn.setAttribute('aria-expanded', 'false'); mmdOpen(true, true); return; }
+  exportAs(b.dataset.export);
+});
 on(document, 'click', function (ev) { if (!ev.target.closest('.export') && !exportMenu.hidden) { exportMenu.hidden = true; exportBtn.setAttribute('aria-expanded', 'false'); } });
+
+/* ======================================================================
+   Mermaid (Map view): the map as a Mermaid diagram. The "mermaid" script above writes the text and reads it back
+   (archMermaid); this is the panel #mmd: syntax and direction, the text (editable, Tab indents), a live preview drawn by
+   mermaid.js, Copy, downloads (.mmd, .md, SVG), Reset, and "Apply to the model" through the editor (undoable, after the
+   reader confirms the list of changes). The panel keeps its state on its element (#mmd._st) across restarts of the engine
+   (every edit restarts it), so it stays open with its syntax and the reader's text. It follows the map: when the boxes
+   drawn change (opened, closed, a level, the variant filter, an edit) an unedited text is made again; an edited one gets a
+   bar that offers to. mermaid.js is fetched from the CDN (exact version: archMermaid.URL) the first time a preview is
+   drawn, never with ARCH_IMAGE_POLICY 'embedded' (the MCP view, whose CSP admits no other origin): the text, Copy and the
+   downloads work without it. Hash: mmd=flowchart, mmd=flowchart-lr, mmd=c4 while the panel is open.
+   ====================================================================== */
+var MMD = window.archMermaid || null, mmdEl = document.getElementById('mmd'), MMD_W_KEY = 'architecture-explorer-mermaid-width';
+var mmd = MMD && mmdEl && window.archCore ? (mmdEl._st = mmdEl._st || { open: false, syntax: 'flowchart', dir: 'TB', gen: '', genB: null, pending: null, kept: null, svg: '' }) : null;
+var mmdCoreC = null, mmdT = null, mmdSeq = 0, mmdEsc = false, mmdAsk = null;
+var mmdTa = document.getElementById('mmd-text'), mmdPrev = document.getElementById('mmd-prev');
+function mmdCore() { return mmdCoreC || (mmdCoreC = window.archCore(MODEL)); }
+// what the map draws: the open boxes that show (a box showing its sequence counts as closed) and the variant filter
+function mapView() { return { open: NODES.filter(function (n) { return isOpen(n) && visible(n); }).map(function (n) { return n.id; }), variant: mode === 'all' ? null : VBY[mode].id }; }
+function mmdBuild(syntax, dir) { return MMD.build(MODEL, mapView(), { syntax: syntax || mmd.syntax, direction: dir || mmd.dir, core: mmdCore() }); }
+function mmdShown() { return !!mmd && mmd.open && view === 'map'; }
+function mmdEdited() { return !!mmd && mmdTa.value !== mmd.gen; }
+function mmdSay(text, bad) { var p = document.getElementById('mmd-msg'); if (p) { p.textContent = text || ''; p.classList.toggle('bad', !!bad); } }
+function mmdUi() {
+  if (!mmd) return;
+  var on = mmdShown();
+  mmdEl.hidden = !on; root.classList.toggle('mmd-on', on);
+  document.querySelectorAll('#mmd-syntax [data-mmd-syn]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mmdSyn === mmd.syntax)); });
+  document.querySelectorAll('#mmd-dir [data-mmd-dir]').forEach(function (b) { b.setAttribute('aria-pressed', String(mmd.syntax !== 'c4' && b.dataset.mmdDir === mmd.dir)); b.disabled = mmd.syntax === 'c4'; });
+  document.getElementById('mmd-dir').title = mmd.syntax === 'c4' ? 'Mermaid\'s C4 diagrams lay boxes out in rows; the direction is for the flowchart' : '';
+  var w = null; try { w = +localStorage.getItem(MMD_W_KEY); } catch (e) {}
+  if (w >= 320 && w <= 1400) root.style.setProperty('--mmd-w', w + 'px');
+}
+function mmdLines() { var n = mmdTa.value.split('\n').length, s = ''; for (var i = 1; i <= n; i++) s += i + '\n'; document.getElementById('mmd-ln').textContent = s; mmdScroll(); }
+function mmdScroll() { document.getElementById('mmd-ln').scrollTop = mmdTa.scrollTop; }
+function mmdSetText(B) { mmd.gen = B.text; mmd.genB = { title: B.title, view: B.view, syntax: B.syntax, direction: B.direction, diagram: B.diagram, notes: B.notes }; mmdTa.value = B.text; mmd.pending = mmd.kept = null; mmdStale(); mmdLines(); mmdRender(true); }
+function mmdHead() {
+  var g = mmd.genB, v = g && g.view, t = '';
+  if (v) t = (v.level != null ? 'level ' + v.level + ' · ' + (LEVEL_NAME[v.level] || '') : 'boxes opened by hand') + (v.variant ? ' · ' + v.variant : '') + ' · ' + (g.syntax === 'c4' ? g.diagram : 'flowchart ' + g.direction);
+  document.getElementById('mmd-sub').textContent = t;
+}
+// the map or the model changed: make the text again if the reader has not edited it, else offer to
+function mmdFollow(force) {
+  if (!mmdShown()) return;
+  var B = mmdBuild();
+  if (force || !mmd.gen || !mmdEdited()) { if (force || B.text !== mmd.gen) mmdSetText(B); mmdHead(); return; }
+  if (B.text === mmd.gen || B.text === mmd.kept) { mmd.pending = null; mmdStale(); return; }
+  mmd.pending = B; mmdStale();
+}
+function mmdStale() {
+  var bar = document.getElementById('mmd-stale');
+  bar.hidden = !mmd.pending;
+  bar.innerHTML = mmd.pending ? '<p>The map changed since this text was made (other boxes open, the variant filter, or an edit to the model), and you have edited the text.</p>' +
+    '<button type="button" class="btn" data-mmd="regen">make it again from the map</button><button type="button" class="btn" data-mmd="keep">keep my text</button>' : '';
+}
+function mmdOpen(on, focus) {
+  if (!mmd) return;
+  if (on && view !== 'map') setView('map');
+  mmd.open = !!on;
+  mmdUi();
+  if (on) { mmdFollow(!mmd.gen); mmdHead(); mmdRender(true); if (focus) mmdTa.focus({ preventScroll: true }); }
+  else { mmdCloseAsk(); if (focus) exportBtn.focus(); }
+  writeHash();
+}
+/* the preview: mermaid.js, loaded once; the colours of the page's theme (the text's light-theme colours are swapped for the
+   theme's tokens before drawing, archMermaid.retheme); errors under the text, the last good drawing kept and faded */
+var mmdLoading = null;
+function loadMermaid() {
+  if (window.mermaid && window.mermaid.render) return Promise.resolve(window.mermaid);
+  if (!mmdLoading) mmdLoading = new Promise(function (ok, fail) {
+    var s = document.createElement('script'); s.src = MMD.URL; s.async = true;
+    s.onload = function () { if (window.mermaid && window.mermaid.render) ok(window.mermaid); else { mmdLoading = null; fail(new Error('the script loaded but did not define mermaid')); } };
+    s.onerror = function () { mmdLoading = null; s.remove(); fail(new Error('could not load ' + MMD.URL)); };
+    document.head.appendChild(s);
+  });
+  return mmdLoading;
+}
+function mmdTokens() { var cs = getComputedStyle(root), o = {}; Object.keys(MMD.LIGHT).forEach(function (k) { var v = cs.getPropertyValue('--' + k).trim(); if (/^#[0-9a-f]{6}$/i.test(v)) o[k] = v; }); return o; }
+function mmdNote(html) { mmdPrev.classList.remove('stale'); mmdPrev.innerHTML = '<p class="mmd-note">' + html + '</p>'; mmd.svg = ''; }
+function mmdErr(text) { document.getElementById('mmd-err').textContent = text || ''; }
+function mmdRender(now) { clearTimeout(mmdT); mmdT = setTimeout(mmdDraw, now ? 0 : 350); }
+function mmdDraw() {
+  if (!mmdShown()) return;
+  var seq = ++mmdSeq, text = mmdTa.value;
+  if (window.ARCH_IMAGE_POLICY === 'embedded') { mmdNote('No preview in this view: it loads nothing from outside the page, and the preview needs mermaid.js from a CDN. The text, Copy and the downloads work: paste the text into a Markdown file (a <code>```mermaid</code> block), a GitHub issue or mermaid.live to see it drawn.'); return; }
+  if (!/\S/.test(text)) { mmdNote('The text is empty. Reset makes it again from the map.'); mmdErr(''); return; }
+  if (!mmd.svg) mmdNote('Drawing the preview…');
+  loadMermaid().then(function (mm) {
+    if (seq !== mmdSeq) return;
+    var t = mmdTokens(), cs = getComputedStyle(root), dark = /dark/.test(cs.colorScheme || '');
+    mm.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'base', fontFamily: cs.getPropertyValue('--f-body').trim() || 'sans-serif',
+      themeVariables: { darkMode: dark, background: t.bg, primaryColor: t.surface, primaryTextColor: t.ink, primaryBorderColor: t.accent, secondaryColor: t.b1, tertiaryColor: t.b2,
+        lineColor: t.muted, textColor: t.ink, mainBkg: t.surface, nodeBorder: t.accent, clusterBkg: t.b1, clusterBorder: t.accent, titleColor: t.ink, edgeLabelBackground: t.bg,
+        fontSize: '14px' }, flowchart: { htmlLabels: true }, c4: { wrap: true } });
+    var src = MMD.retheme(text, t), id = 'mmd-svg-' + seq;
+    function clean() { ['d' + id, id].forEach(function (x) { var e = document.getElementById(x); if (e && !mmdPrev.contains(e)) e.remove(); }); }
+    return Promise.resolve(mm.parse(src)).then(function () { return mm.render(id, src); }).then(function (r) {
+      clean();
+      if (seq !== mmdSeq) return;
+      mmdPrev.classList.remove('stale'); mmdPrev.innerHTML = r.svg; mmd.svg = r.svg; mmdErr('');
+      var s = mmdPrev.querySelector('svg'); if (s) { s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'Mermaid diagram: ' + (mmd.genB ? mmd.genB.title : 'the map')); }
+      // Mermaid's C4 draws arrows, their labels and boundaries in a fixed #444 (arrowheads black): the theme's colours instead
+      if (s && /^\s*C4\w+\s*$/m.test(text)) {
+        s.querySelectorAll('[stroke="#444444"]').forEach(function (e) { e.setAttribute('stroke', t.muted || '#5a6878'); });
+        s.querySelectorAll('[fill="#444444"]').forEach(function (e) { e.setAttribute('fill', t.ink || '#142231'); });
+        s.querySelectorAll('marker path, marker polygon').forEach(function (e) { e.setAttribute('fill', t.muted || '#5a6878'); e.setAttribute('stroke', t.muted || '#5a6878'); });
+      }
+      mmdFit();
+    }, function (e) {
+      clean();
+      if (seq !== mmdSeq) return;
+      mmdErr('Mermaid cannot draw this text: ' + String(e && (e.message || e.str) || e).replace(/\s+$/, ''));
+      if (mmd.svg) mmdPrev.classList.add('stale'); else mmdNote('No preview yet: the text has an error (see above).');
+    });
+  }, function (e) {
+    if (seq !== mmdSeq) return;
+    mmdNote('No preview: ' + esc(e && e.message || String(e)) + ' (offline, or blocked by the page\'s security policy). The text, Copy and the downloads still work.');
+  });
+}
+// the preview fitted in the panel (never larger than its own size), or at its own size with scrolling
+function mmdFit() {
+  var s = mmdPrev.querySelector('svg'), b = document.querySelector('#mmd [data-mmd="fit"]'); if (!s) return;
+  var vb = (s.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number), w = vb[2], h = vb[3];
+  if (!(w > 0 && h > 0)) return;
+  s.removeAttribute('width'); s.style.maxWidth = 'none';
+  var f = mmd.fit === false ? 1 : Math.min(1, Math.max(0.05, (mmdPrev.clientWidth - 28) / w), Math.max(0.05, (mmdPrev.clientHeight - 28) / h));
+  s.style.width = Math.round(w * f) + 'px'; s.style.height = Math.round(h * f) + 'px';
+  if (b) { b.textContent = mmd.fit === false ? '100%' : 'fit'; b.setAttribute('aria-pressed', String(mmd.fit !== false)); }
+}
+function mmdStem() { return rdf().fileStem.replace(/-architecture$/, '') + '-mermaid' + (mmd.genB && mmd.genB.view.level != null ? '-l' + mmd.genB.view.level : '-map') + (mmd.syntax === 'c4' ? '-c4' : ''); }
+function mmdMarkdown() {
+  var g = mmd.genB || mmdBuild(), v = g.view;
+  var where = v.level != null ? 'at level ' + v.level + ' (' + (LEVEL_NAME[v.level] || '') + ')' : 'with ' + v.open.map(function (id) { return byId[id] ? byId[id].name : id; }).join(', ') + ' open';
+  return '# ' + g.title + '\n\n' + 'The architecture explorer\'s map ' + where + (v.variant ? ', variant ' + v.variant : '') + ', as a Mermaid ' + (g.syntax === 'c4' ? 'C4 diagram' : 'flowchart') +
+    ': arrows between boxes inside closed boxes are drawn between those boxes and merged, as on the map.\n\n```mermaid\n' + mmdTa.value.replace(/\s+$/, '') + '\n```\n';
+}
+function mmdCopy() {
+  var t = mmdTa.value, n = t.split('\n').length;
+  function ok() { mmdSay('Copied ' + n + ' lines of Mermaid.'); }
+  function fallback() { var a = mmdTa.selectionStart, b = mmdTa.selectionEnd, done = false; mmdTa.focus(); mmdTa.select(); try { done = document.execCommand('copy'); } catch (e) {} mmdTa.setSelectionRange(a, b); if (done) ok(); else mmdSay('The browser did not copy: select the text and press Ctrl+C.', true); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fallback); else fallback();
+}
+// Apply to the model: the list of changes the text implies (archMermaid.changes), then, confirmed, one undoable edit
+function mmdEditable() {
+  if (!window.ARCH_EDIT || !document.getElementById('btn-edit')) return 'This page has no editor, so the text cannot be applied to the model here.';
+  if (root.classList.contains('hist-away')) return 'Another version or a comparison is shown: changes can be applied only to the page\'s own model. Go back to it in the history bar first.';
+  return '';
+}
+function mmdCloseAsk() { mmdAsk = null; var a = document.getElementById('mmd-ask'); if (a) { a.hidden = true; a.innerHTML = ''; } }
+function mmdCheck() {
+  var text = mmdTa.value, P = MMD.parse(text), ch = MMD.changes(MODEL, P.meta ? null : mmd.genB && mmd.genB.view, text, { core: mmdCore() }), why = mmdEditable(), box = document.getElementById('mmd-ask');
+  var li = function (c) { return '<li' + (c.op === 'remove' || c.op === 'disconnect' ? ' class="rm"' : '') + '>' + esc(c.text) + '</li>'; };
+  var h = '<h3 tabindex="-1">Apply to the model</h3>';
+  if (ch.errors.length) h += '<p>The text cannot be read, so nothing can be applied yet:</p><ul>' + ch.errors.slice(0, 8).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>';
+  else {
+    h += '<p>' + (ch.changes.length ? ch.changes.length + ' change' + (ch.changes.length > 1 ? 's' : '') + ' to the model' : 'Nothing to apply: the text says what the map shows') + (ch.skipped.length ? ', ' + ch.skipped.length + ' not applied' : '') + '.</p>';
+    if (ch.changes.length) h += '<ol>' + ch.changes.map(li).join('') + '</ol>';
+    if (ch.skipped.length) h += '<h4>Not applied</h4><ul>' + ch.skipped.map(function (s) { return '<li>' + esc(s.text) + '<span class="why">' + esc(s.reason) + '</span></li>'; }).join('') + '</ul>';
+    h += '<p class="mmd-note2">' + (why ? esc(why) : 'Applied through the editor (it opens if needed), as one step that ↶ undo (Ctrl+Z) takes back.') + ' Colours (classDef, class, style, linkStyle) only style the diagram and are not read back.</p>';
+  }
+  var go = !ch.errors.length && ch.changes.length && !why;
+  h += '<div class="mmd-ask-b">' + (go ? '<button type="button" class="btn go" data-mmd="apply">Apply ' + ch.changes.length + ' change' + (ch.changes.length > 1 ? 's' : '') + '</button>' : '') + '<button type="button" class="btn" data-mmd="cancel">' + (go ? 'Cancel' : 'Close') + '</button></div>';
+  mmdAsk = go ? ch : null;
+  box.innerHTML = h; box.hidden = false;
+  var risky = go && ch.changes.some(function (c) { return c.op === 'remove' || c.op === 'disconnect'; });
+  (box.querySelector(risky || !go ? '[data-mmd="cancel"]' : '[data-mmd="apply"]') || box.querySelector('h3')).focus();
+}
+function mmdApply() {
+  var ch = mmdAsk, E = window.ARCH_EDIT; if (!ch || !E) return;
+  if (!E.active) { var eb = document.getElementById('btn-edit'); if (eb) eb.click(); }
+  if (!E.active) { mmdSay('Edit mode did not start, so nothing was applied.', true); return; }
+  var n = ch.changes.length, keep = { gen: mmd.gen, genB: mmd.genB };
+  mmd.gen = ''; mmd.genB = null;   // the engine runs again on the changed model and makes the text again from it
+  var ok = E.apply(function (m) { MMD.apply(m, ch.changes); }, { select: selected ? selected.id : undefined, open: ch.open, keepMsg: true });
+  if (!ok) { mmd.gen = keep.gen; mmd.genB = keep.genB; var em = document.getElementById('ed-msg'); mmdSay('The editor did not apply the changes' + (em && em.textContent ? ': ' + em.textContent : '.'), true); return; }
+  mmdCloseAsk();
+  mmdSay('Applied ' + n + ' change' + (n > 1 ? 's' : '') + ' to the model. ↶ undo in the edit bar (Ctrl+Z) takes ' + (n > 1 ? 'them' : 'it') + ' back.');
+}
+function mmdCmd(cmd) {
+  var B;
+  if (cmd === 'close') mmdOpen(false, true);
+  else if (cmd === 'copy') mmdCopy();
+  else if (cmd === 'dl-mmd') { saveFile(mmdTa.value, 'text/plain;charset=utf-8', mmdStem() + '.mmd'); mmdSay('Saved ' + mmdStem() + '.mmd'); }
+  else if (cmd === 'dl-md') { saveFile(mmdMarkdown(), 'text/markdown;charset=utf-8', mmdStem() + '.md'); mmdSay('Saved ' + mmdStem() + '.md: a ```mermaid block, ready for a README, a pull request or an issue.'); }
+  else if (cmd === 'dl-svg') {
+    var s = mmdPrev.querySelector('svg');
+    if (!s || !mmd.svg) { mmdSay('No preview to save' + (window.ARCH_IMAGE_POLICY === 'embedded' ? ' in this view' : ' yet') + ': download the .mmd or .md instead.', true); return; }
+    // at its own size (the preview may be fitted), in the colours of the theme on screen
+    var cp = s.cloneNode(true), vb = (s.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+    cp.removeAttribute('style'); cp.removeAttribute('role'); if (vb[2] > 0) { cp.setAttribute('width', Math.ceil(vb[2])); cp.setAttribute('height', Math.ceil(vb[3])); }
+    saveFile('<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(cp), 'image/svg+xml', mmdStem() + '.svg'); mmdSay('Saved ' + mmdStem() + '.svg (in the colours of the ' + themeNow() + ' theme).');
+  }
+  else if (cmd === 'reset' || cmd === 'regen') { B = mmd.pending || mmdBuild(); mmdSetText(B); mmdHead(); mmdCloseAsk(); mmdSay(cmd === 'reset' ? 'The text is made again from the map.' : ''); }
+  else if (cmd === 'keep') { mmd.kept = mmd.pending ? mmd.pending.text : null; mmd.pending = null; mmdStale(); }
+  else if (cmd === 'fit') { mmd.fit = mmd.fit === false; mmdFit(); }
+  else if (cmd === 'check') mmdCheck();
+  else if (cmd === 'apply') mmdApply();
+  else if (cmd === 'cancel') { mmdCloseAsk(); mmdTa.focus(); }
+}
+// syntax and direction: an unedited text is made again; an edited flowchart only gets its direction line changed
+function mmdSyntax(syn, dir) {
+  if (syn === mmd.syntax && dir === mmd.dir) return;
+  if (mmdEdited() && syn === mmd.syntax && syn === 'flowchart') {
+    var turn = function (t) { return t.replace(/^(\s*(?:flowchart|graph)\s+)(TB|TD|BT|LR|RL)\b/m, '$1' + dir).replace(/(%%\s*c4-explorer:[^\n]*\bdirection=)(\w+)/, '$1' + dir); };
+    mmd.dir = dir; mmdTa.value = turn(mmdTa.value); mmd.gen = turn(mmd.gen); if (mmd.genB) mmd.genB.direction = dir;
+    mmdLines(); mmdHead(); mmdRender(true); mmdUi(); writeHash(); return;
+  }
+  if (mmdEdited() && syn !== mmd.syntax && !confirmSwitch()) return;
+  mmd.syntax = syn; mmd.dir = dir; mmdSetText(mmdBuild()); mmdHead(); mmdUi(); writeHash();
+  function confirmSwitch() {
+    var bar = document.getElementById('mmd-stale');
+    bar.hidden = false;
+    bar.innerHTML = '<p>Switching to ' + (syn === 'c4' ? 'the C4 syntax' : 'the flowchart') + ' makes the text again from the map and replaces your edits.</p><button type="button" class="btn" data-mmd-switch="' + syn + '">switch</button><button type="button" class="btn" data-mmd="keep">keep my text</button>';
+    return false;
+  }
+}
+if (mmd) {
+  on(mmdEl, 'click', function (ev) {
+    var b = ev.target.closest('[data-mmd], [data-mmd-syn], [data-mmd-dir], [data-mmd-switch]'); if (!b || b.disabled) return;
+    if (b.dataset.mmdSyn) mmdSyntax(b.dataset.mmdSyn, mmd.dir);
+    else if (b.dataset.mmdDir) mmdSyntax(mmd.syntax, b.dataset.mmdDir);
+    else if (b.dataset.mmdSwitch) { mmd.syntax = b.dataset.mmdSwitch; mmd.pending = null; mmdSetText(mmdBuild()); mmdHead(); mmdUi(); writeHash(); }
+    else mmdCmd(b.dataset.mmd);
+  });
+  on(mmdTa, 'input', function () { mmdLines(); mmdRender(); if (mmdAsk) mmdCloseAsk(); if (!mmdEdited()) { mmd.pending = null; mmdStale(); } });
+  on(mmdTa, 'scroll', mmdScroll);
+  on(window, 'resize', function () { if (mmdShown()) mmdFit(); });
+  // Tab indents (Shift+Tab outdents) the line or the selected lines; Esc, then Tab, leaves the text
+  on(mmdTa, 'keydown', function (ev) {
+    if (ev.key === 'Escape') { mmdEsc = true; return; }
+    if (ev.key !== 'Tab' || mmdEsc || ev.ctrlKey || ev.metaKey || ev.altKey) { mmdEsc = false; return; }
+    ev.preventDefault();
+    var v = mmdTa.value, a = mmdTa.selectionStart, b = mmdTa.selectionEnd, ls = v.lastIndexOf('\n', a - 1) + 1, le = b > a && v.charAt(b - 1) === '\n' ? b - 1 : b;
+    if (!ev.shiftKey && a === b) { mmdTa.setRangeText('  ', a, b, 'end'); }
+    else {
+      var block = v.slice(ls, le), out = block.split('\n').map(function (l) { return ev.shiftKey ? l.replace(/^ {1,2}/, '') : '  ' + l; }).join('\n');
+      mmdTa.setRangeText(out, ls, le, 'preserve'); mmdTa.setSelectionRange(ls, ls + out.length);
+    }
+    mmdTa.dispatchEvent(new Event('input'));
+  });
+  on(mmdEl, 'keydown', function (ev) { if (ev.key === 'Escape' && ev.target !== mmdTa) { ev.stopPropagation(); if (mmdAsk || !document.getElementById('mmd-ask').hidden) { mmdCloseAsk(); mmdTa.focus(); } else mmdOpen(false, true); } });
+  // the width: the left edge drags (or ← → on it); remembered per browser
+  (function () {
+    var rz = document.getElementById('mmd-rsz'), drag = null;
+    function setW(w) { w = Math.max(320, Math.min(Math.round(w), Math.max(360, document.getElementById('stage').clientWidth - 200))); root.style.setProperty('--mmd-w', w + 'px'); try { localStorage.setItem(MMD_W_KEY, String(w)); } catch (e) {} mmdFit(); }
+    on(rz, 'pointerdown', function (ev) { drag = { x: ev.clientX, w: mmdEl.getBoundingClientRect().width }; rz.classList.add('on'); rz.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+    on(rz, 'pointermove', function (ev) { if (drag) setW(drag.w + drag.x - ev.clientX); });
+    on(rz, 'pointerup', function () { drag = null; rz.classList.remove('on'); });
+    on(rz, 'keydown', function (ev) { if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); setW(mmdEl.getBoundingClientRect().width + (ev.key === 'ArrowLeft' ? 32 : -32)); } });
+  })();
+}
 
 /* ======================================================================
    URL state. The hash mirrors what is on screen, so any view can be linked, reloaded or screenshotted:
    #level=3  #open=api,orders  #sel=place-order  #variant=cloud  #labels=0  #theme=dark
    #view=pins  #view=dynamic&scenario=checkout&at=3&style=seq&step=4  #panel=closed  #mm=min
    #flows=upload,review  #legend=min (the flows legend folded; legend=full unfolds it)
+   #mmd=flowchart | flowchart-lr | c4 (the Mermaid panel open, with that syntax)
    with a history: #ver=<key>  #cmp=<key>  #hist=open  #hx=<key>,…  (the history script)
    read-only extras: zoom=<id> fits the camera to one box, pins=a,b sets the pinned board for this visit
    ====================================================================== */
@@ -10992,6 +12111,7 @@ function writeHash() {
   if (mmMin()) p.push('mm=min');
   if (flowsOn.length) p.push('flows=' + flowsOn.map(function (si) { return enc(SCEN[si].id); }).join(','));
   if (flowsOn.length && !flAuto && (flMin() || narrow())) p.push('legend=' + (flMin() ? 'min' : 'full'));   // a choice, where it differs from the default
+  if (mmdShown()) p.push('mmd=' + (mmd.syntax === 'c4' ? 'c4' : mmd.dir === 'LR' ? 'flowchart-lr' : 'flowchart'));   // the Mermaid panel open
   if (HU) p.push.apply(p, HU.hash());   // ver=, cmp=, hist=open, hx= (history)
   try { history.replaceState(null, '', '#' + p.join('&')); } catch (e) {}
 }
@@ -11071,6 +12191,11 @@ else { var zr = H.zoom && target.get(H.zoom), f0 = zr ? fitTo(zr, 40) : fitAll()
 (function () { var f = fitAll(); fitCam = sameCam(f, cam) ? f : null; mapWH = stageSize(); })();   // fitted (also a restart that was), and the size it is for
 applyCam(); redraw(); syncLevel();
 if (VIEWS.indexOf(H.view) > 0) setView(H.view); else if (document.getElementById('v-map').hidden) setView('map');   // a restart that left another view showing
+// the Mermaid panel: #mmd=flowchart (or flowchart-lr, c4) opens it; a restart keeps it as it was (its state is on #mmd)
+if (mmd) {
+  if (/^(flowchart|flowchart-lr|flowchart-tb|c4)$/.test(H.mmd || '')) { mmd.open = true; mmd.syntax = H.mmd === 'c4' ? 'c4' : 'flowchart'; if (H.mmd !== 'c4') mmd.dir = H.mmd === 'flowchart-lr' ? 'LR' : 'TB'; }
+  mmdUi(); if (mmdShown()) { mmdFollow(); mmdHead(); mmdLines(); mmdRender(true); }
+} else { var mmdNo = document.querySelector('#export-menu [data-export="mermaid"]'); if (mmdNo) mmdNo.hidden = true; }
 booted = true;
 root.setAttribute('data-explorer', 'ready');
 // read-only handle for checks and debugging; `api` drives the UI the same way the buttons do
@@ -11109,7 +12234,16 @@ window.ARCH_EXPLORER = { ready: true, errors: [], warnings: CHECK.warnings,
     dataSelection: function () { return HAS_DATA ? { entities: dsel.ents.slice(), field: dsel.field ? dsel.field.e + '.' + dsel.field.f : null, schema: dsel.schema, line: dsel.link, keysOnly: dKeys } : null; },
     setKeysOnly: function (on) { if (!HAS_DATA) return false; setKeys(on); return dKeys; },
     dataLayout: function () { if (!HAS_DATA) return null; if (!dLaid) D.layout(dKeys); var a = D.analyse(); return { schemas: a.schemas, entities: a.entities, fields: a.fields, lines: a.links, behind: a.behind.map(function (b) { return b.L.key; }), crossings: a.crossings, ms: a.ms }; },
-    dataCam: function () { return { x: dcam.x, y: dcam.y, s: dcam.s }; } },
+    dataCam: function () { return { x: dcam.x, y: dcam.y, s: dcam.s }; },
+    // Mermaid: what the map draws ({ open, variant }), its Mermaid text (opts: syntax, direction, view), the panel
+    mapView: mapView,
+    mermaid: function (o) { o = o || {}; return MMD && window.archCore ? MMD.fromView(MODEL, o.view || mapView(), { syntax: o.syntax, direction: o.direction, core: mmdCore() }) : null; },
+    showMermaid: function (on, syntax, dir) {
+      if (!mmd) return null;
+      if (syntax === 'c4' || syntax === 'flowchart' || dir) mmdSyntax(syntax === 'c4' || syntax === 'flowchart' ? syntax : mmd.syntax, dir === 'LR' || dir === 'TB' ? dir : mmd.dir);
+      if (on !== undefined) mmdOpen(on !== false);
+      return { open: mmd.open, syntax: mmd.syntax, direction: mmd.dir, edited: mmdEdited(), text: mmdTa.value };
+    } },
   // the versions embedded in the page (history script): list, compare, show; null without a history
   history: HU && HU.api ? HU.api : null,
   // let go of everything this run attached, so that archEngine() can run again on another MODEL

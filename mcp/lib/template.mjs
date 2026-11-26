@@ -23,6 +23,8 @@ function load(path) {
   if (!MODEL_BLOCK.test(html)) throw new Error('The explorer template has no /* BEGIN MODEL */ … /* END MODEL */ block: ' + path);
   const compiled = {};
   for (const id of ['validator', 'core', 'rdf']) compiled[id] = new vm.Script(scripts[id], { filename: 'explorer.html#' + id });
+  // the Mermaid export (archMermaid, used by the get_mermaid tool), when the template has it
+  if (scripts.mermaid) compiled.mermaid = new vm.Script(scripts.mermaid, { filename: 'explorer.html#mermaid' });
   return { path, html, scripts, compiled, mtimeMs: statSync(path).mtimeMs, enums: extractEnums(scripts.validator, compiled.validator) };
 }
 

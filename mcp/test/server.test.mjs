@@ -10,7 +10,7 @@ import { EXAMPLE, OUT, REPO, MCP, OFFLINE, brokenModel, shaclBrokenModel, stdioC
 import { readTriples } from '../lib/rdf.mjs';
 import { normalizeModel, rdf } from '../lib/template.mjs';
 
-const TOOLS = ['get_method', 'github_tree', 'github_read_file', 'github_search', 'validate_model', 'export_rdf', 'model_from_rdf', 'show_explorer', 'build_explorer_page', 'import_schema', 'list_elements', 'get_element', 'query_sparql', 'list_schemas', 'get_entity'];
+const TOOLS = ['get_method', 'github_tree', 'github_read_file', 'github_search', 'validate_model', 'export_rdf', 'model_from_rdf', 'show_explorer', 'build_explorer_page', 'import_schema', 'list_elements', 'get_element', 'get_mermaid', 'query_sparql', 'list_schemas', 'get_entity'];
 const IAT = join(REPO, 'examples/image-annotation-tool');
 const read = (f) => readFileSync(join(IAT, f), 'utf8');
 const TRIPLES = rdf(EXAMPLE, []).tripleCount;
@@ -213,13 +213,18 @@ for (const transport of ['stdio', 'http']) {
       assert.ok(!show.isError); assert.doesNotMatch(textOf(show), /Unknown ids/);
     });
 
-    test('the explorer\'s own agent tools: list_elements, get_element, query_sparql', async () => {
+    test('the explorer\'s own agent tools: list_elements, get_element, get_mermaid, query_sparql', async () => {
       const l = JSON.parse(textOf(await c.callTool({ name: 'list_elements', arguments: { model: EXAMPLE, level: 2 } })));
       assert.equal(l.count, 7); assert.ok(l.elements.every((e) => e.level === 2));
       const g = JSON.parse(textOf(await c.callTool({ name: 'get_element', arguments: { model: EXAMPLE, id: 'api' } })));
       assert.equal(g.type, 'container'); assert.ok(g.children.length >= 4); assert.ok(g.usedBy.length >= 1);
       const missing = await c.callTool({ name: 'get_element', arguments: { model: EXAMPLE, id: 'nope' } });
       assert.equal(missing.isError, true); assert.match(textOf(missing), /list_elements/);
+      // the map as Mermaid: a view of the map (level 2: the system open), in both syntaxes
+      const mf = textOf(await c.callTool({ name: 'get_mermaid', arguments: { model: EXAMPLE, level: 2 } }));
+      assert.match(mf, /^flowchart TB\n/); assert.ok(mf.includes('subgraph iat ["Image Annotation Tool"]'), mf.slice(0, 300)); assert.match(mf, /%% c4-explorer: level=2 /);
+      assert.match(textOf(await c.callTool({ name: 'get_mermaid', arguments: { model: EXAMPLE, open: ['api'], syntax: 'c4' } })), /^C4Component\n[\s\S]*Container_Boundary\(api, /);
+      assert.equal((await c.callTool({ name: 'get_mermaid', arguments: { model: EXAMPLE, open: ['nope'] } })).isError, true);
       const q = JSON.parse(textOf(await c.callTool({ name: 'query_sparql', arguments: { model: EXAMPLE, query: 'SELECT (COUNT(?c) AS ?n) WHERE { ?c a c4:Container }' } })));
       assert.equal(q.rows[0].n, 7);
       const upd = await c.callTool({ name: 'query_sparql', arguments: { model: EXAMPLE, query: 'DELETE WHERE { ?s ?p ?o }' } });

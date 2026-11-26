@@ -16,6 +16,7 @@ Files in this skill (`${CLAUDE_PLUGIN_ROOT}/skills/architecture-explorer/`):
 - `scripts/build-explorer.mjs`, `check-model.mjs`, `screenshot.mjs`: build, validate and screenshot with Node (no dependencies).
 - `scripts/check-roundtrip.mjs`: proves that the model's RDF graph recreates the page (run it before declaring the work done). `scripts/model-from-rdf.mjs`: a graph back to `model.js`.
 - `scripts/import-schema.mjs`: schema files (SQL, JSON Schema, ontologies and the like) in, a MODEL fragment for the data layer out. See "Data layer".
+- `scripts/model-to-mermaid.mjs`: the map as Mermaid text (one view, or a Markdown file with one diagram per level); `scripts/check-mermaid.mjs` checks that export. See "Mermaid".
 
 The shared vocabulary is the plugin's ontology, `${CLAUDE_PLUGIN_ROOT}/ontology/`: `c4.ttl` (the architecture: C4 elements, relationships, scenarios and steps, states, use cases), `c4-view.ttl` (how the explorer draws it), `c4-shapes.ttl` (SHACL shapes every exported graph must pass), `EXTENDING.md` (how to add terms of your own), `README.md` (what each term means).
 
@@ -136,10 +137,22 @@ Delete the `screenshots` folder afterwards unless the user wants it. If you coul
 
 Tell the user where the files are (`index.html`, `model.js`, `img/` if there are images, `architecture.jsonld`, `architecture.ttl`, and `architecture.rete` if it was built), where each image came from (reused, captured, or drawn as an illustrative wireframe), how to open the page (double-click; no server needed), what the model covers (counts per level, lifecycles, scenarios and which have use-case fields, schemas and entities with the steps that read or write them), the round-trip and SHACL results, and what was left out or could not be confirmed.
 
+### Mermaid
+
+The map also exists as Mermaid text, which GitHub, GitLab, most wikis and many doc sites draw from a ```` ```mermaid ```` block. Offer it when the architecture has to live where the page cannot: the repository's README or `docs/`, a pull request description that changes the architecture (the diagram of the containers it touches), an issue, a wiki page, a design doc. It is one view of the map (a level, or some boxes opened), with the arrows lifted and merged as the map draws them, so pick the view that tells the story: level 2 for a README, the one container opened for a pull request.
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/skills/architecture-explorer/scripts/model-to-mermaid.mjs" communications/architecture-explorer/model.js --level 2
+node "${CLAUDE_PLUGIN_ROOT}/skills/architecture-explorer/scripts/model-to-mermaid.mjs" communications/architecture-explorer/model.js --open api --syntax c4 --out api.mmd
+node "${CLAUDE_PLUGIN_ROOT}/skills/architecture-explorer/scripts/model-to-mermaid.mjs" communications/architecture-explorer/model.js --all --out docs/architecture.md
+```
+
+`--all` writes one Markdown file: the context, the containers, and what is inside each container, each in a mermaid block under a heading. `--syntax flowchart` (default) draws open boxes as nested subgraphs in the explorer's colours and renders everywhere Mermaid does; `--syntax c4` uses Mermaid's C4 diagrams (C4Context, C4Container, C4Component) with technology and descriptions, but Mermaid's C4 layout is basic, so prefer the flowchart for anything with more than a dozen boxes. The input can also be a page or an RDF graph. Paste the text as it is: its `%% c4-explorer` comment lines record the view and the ids, so a reader can paste an edited version into the page's Mermaid panel (`G`, `features.md` "Mermaid") and apply it back to the model. The text is generated, so regenerate it after the model changes rather than editing two copies. `check-mermaid.mjs` (no arguments: the template and the example) checks the export, and with Chrome or Edge draws every diagram with mermaid.js; run it after changing the template's `mermaid` script.
+
 ## Rules
 
 - Only the MODEL block changes. If the user asks for a behaviour or style change, see "Extending and switching off" in `features.md`, make the smallest edit, and mention it.
-- The page needs no network. Images given as `https` URLs load from the web; relative ones from next to the page. Two other things reach out, both optional: the web-font links in `<head>` (remove the three `<link>` lines for a network-silent page) and the `.rete` export, which fetches its builder only when the reader clicks it.
+- The page needs no network. Images given as `https` URLs load from the web; relative ones from next to the page. Three other things reach out, all optional: the web-font links in `<head>` (remove the three `<link>` lines for a network-silent page), the `.rete` export, which fetches its builder only when the reader clicks it, and the Mermaid panel's preview, which fetches mermaid.js the first time the panel opens (the text and its downloads work without it).
 - Updating an existing explorer: edit `model.js` and rebuild, so template improvements are picked up. If only `index.html` exists, edit its MODEL block in place.
 - Readers can edit the model in the page itself (`✎ edit`) and download it as `model.js` or as the whole page. If the user hands you such a file, it is the source: rebuild from it, then check its paths and lines against the code as usual, since the page cannot.
 - If the user hands you only a graph (`architecture.ttl`, `.jsonld`, `.nt` or `.rete`), recreate the page from it: `build-explorer.mjs architecture.ttl index.html`, or `model-from-rdf.mjs architecture.ttl model.js` to get an editable model first (`rdf-graph.md`, "Recreating the diagrams from the graph").

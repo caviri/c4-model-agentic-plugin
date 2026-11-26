@@ -19,6 +19,7 @@
 //              attachment, a chat upload, a host that serves no folder). The page's MODEL block is then the model as JSON,
 //              and its RDF graph carries the data: URIs too. Images over 2 MB are copied, not embedded (warning).
 //   --images-from <dir>  where relative image paths start (default: the folder of the model file, or of the graph)
+// Mermaid diagrams of the same map, for a README or a pull request: model-to-mermaid.mjs <model.js> [--level N | --all].
 // Exit code: 0 = written and valid, 1 = written but the model has errors, 2 = nothing written.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, copyFileSync } from 'node:fs';
 import { dirname, resolve, join, sep } from 'node:path';

@@ -9,7 +9,8 @@
 //   .rete          needs the rete-graph npm package
 //   Packages are resolved from the working directory, the graph's directory and this script's directory.
 //   Without them, convert to N-Triples first, e.g. `rete export graph.rete > graph.nt`, or rdflib / Jena riot.
-// Then: node build-explorer.mjs <model.js> <out.html>   (or give build-explorer.mjs the graph directly).
+// Then: node build-explorer.mjs <model.js> <out.html>   (or give build-explorer.mjs the graph directly);
+//   node model-to-mermaid.mjs <graph or model.js> --level 2   for the map as Mermaid text.
 // Exit code: 0 = written, 2 = nothing written.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, join, extname } from 'node:path';

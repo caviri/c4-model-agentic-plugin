@@ -15,7 +15,7 @@ const skip = !chrome && 'no Chrome or Edge found (set CHROME_PATH)';
 const noFonts = (h) => h.replace(/<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '');
 const withoutTools = (h) => h.replace(/<script id="tools">[\s\S]*?<\/script>\s*/, '');
 // the example has a data layer, so the data tools (get_entity, list_schemas, show_data) are there too
-const READ_AND_VIEW = ['focus_element', 'get_element', 'get_entity', 'get_model', 'get_rdf', 'get_view', 'list_elements', 'list_schemas', 'open_level', 'select_elements', 'set_theme', 'show_data', 'show_flows', 'show_scenario'];
+const READ_AND_VIEW = ['focus_element', 'get_element', 'get_entity', 'get_mermaid', 'get_model', 'get_rdf', 'get_view', 'list_elements', 'list_schemas', 'open_level', 'select_elements', 'set_theme', 'show_data', 'show_flows', 'show_scenario'];
 let withFlag, without, files = {};
 
 before(async () => {
@@ -58,6 +58,9 @@ test('explorer: the tools register and answer on the example', { skip }, async (
   assert.equal(el.type, 'container'); assert.equal(el.source.path, 'api/'); assert.ok(el.uses.length && el.usedBy.length && el.children.length);
   assert.match(await call(page, 'get_element', { id: 'nope' }), /^Error: No element with id "nope"/);
   assert.equal(JSON.parse(await call(page, 'get_model', {})).nodes.length, 64);
+  // the map as Mermaid: without a level, what the map shows now (level 2 at first); a level or boxes opened, in C4
+  assert.match(await call(page, 'get_mermaid', {}), /^flowchart TB\n {2}%% c4-explorer: level=2 /);
+  assert.match(await call(page, 'get_mermaid', { open: ['api'], syntax: 'c4' }), /^C4Component\n/);
   assert.match(await call(page, 'get_rdf', { format: 'ttl' }), /@prefix c4: <https:\/\/caviri\.github\.io\/c4-model-agentic-plugin\/ontology\/c4#>/);
 
   assert.match(await call(page, 'focus_element', { id: 'api' }), /Showing/);
