@@ -74,6 +74,16 @@ cd examples/image-annotation-tool
 node ../../skills/architecture-explorer/scripts/import-schema.mjs db/migrations   --check communications/architecture-explorer/model.js      # OK … 6 entities compared (schema db ↔ pg)
 ```
 
+After a change to the template's Mermaid export (`<script id="mermaid">`), run
+`node skills/architecture-explorer/scripts/check-mermaid.mjs`. Without arguments it checks the template's placeholder
+model and the example: every view in flowchart `TB`, `LR` and C4 reads back to the same boxes, parents and arrows with
+nothing to change (90 diagrams); 70 scripted edits (renames, new and moved boxes, arrows relabelled, dashed and
+removed, and the merged or lifted arrows and type changes that must be refused) give exactly the expected changes and
+skips and leave a valid model; and, with Chrome or Edge and Node 22, mermaid.js 11.17.2 draws all 168 diagrams
+without an error. The render step loads mermaid.js from jsDelivr: offline, pass `--mermaid <file>` or `--no-render`;
+`--shots <dir>` saves PNGs. `model-to-mermaid.mjs` writes the text of any view (`--level`, `--open`, `--syntax`,
+`--direction`, `--all`) from a model, a page or a graph, as the page's Mermaid panel does.
+
 After a change to the RDF mapping (`<script id="rdf">`) or to the ontology, check that the graph still recreates the
 pages, for the example and the placeholder model (Turtle and JSON-LD need the `rete-graph` npm package; screenshots
 need Chrome or Edge; with a data layer they include the Data view):
@@ -110,6 +120,8 @@ method=Image.Quantize.FASTOCTREE)`; the default median cut shifts small areas su
   `--force-device-scale-factor=2`, 3000 × 1800), because the cards' text is small: `"view=data&theme=light"`,
   `"view=data&entity=tasks&theme=light"`, `"view=data&flows=upload,export&dzoom=pg&theme=light"`, and
   `"view=data&entity=images&theme=light"` with the panel scrolled to its **Used in** heading by a page copy;
+- `explorer-mermaid.png` the same way, `"level=2&mmd=flowchart&panel=closed&theme=light"` (the preview needs the
+  network: the page loads mermaid.js from jsDelivr when the panel opens);
 - `history-data-*.png` from the demonstration repository, also at twice the resolution:
   `"view=data&ver=<#1>&cmp=<v0.1>&dzoom=pg&theme=light"` (three columns added) and
   `"view=data&ver=<v1.0>&cmp=<#2>&dzoom=pg&theme=light"` (a table renamed);

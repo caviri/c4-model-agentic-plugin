@@ -131,10 +131,113 @@ JSON-LD files.
 
 `export ▾` → **This view** saves the diagram on screen as an **SVG**, a **PNG** or an **HTML** page of its own: the
 whole map (not only the part in the window), the Pinned board, the scenario's collaboration or sequence diagram, or
-the whole Data view, in the colours on screen. `export ▾` → **The model** downloads the architecture as an RDF graph: JSON-LD, Turtle or
-`.rete` (see [RDF export](rdf.md)).
+the whole Data view, in the colours on screen. On the map, **This view** also offers **Mermaid** (next section).
+`export ▾` → **The model** downloads the architecture as an RDF graph: JSON-LD, Turtle or `.rete` (see
+[RDF export](rdf.md)).
 
 ![The export menu open: SVG, PNG or HTML page for the view on screen, JSON-LD, Turtle or a rete graph for the model](img/explorer-export.png){ .shot }
+
+### Mermaid
+
+The map can also be [Mermaid](https://mermaid.js.org/) text, for the places the page cannot go: a README, a pull
+request, an issue, a wiki. GitHub and GitLab draw ```` ```mermaid ```` blocks. On the map, `export ▾` → **This view** →
+**Mermaid**, or ++g++, opens the **Mermaid panel** next to the map; ++g++, `✕` or ++esc++ closes it. The panel exists
+only on the map.
+
+![The Mermaid panel open next to the map of the example at level 2: the flowchart text with line numbers, the syntax and direction buttons, Copy and the .mmd, .md and SVG downloads, and below the text the live preview drawn by mermaid.js; Apply to the model and Reset at the bottom](img/explorer-mermaid.png){ .shot }
+
+*The example at level 2 with the Mermaid panel open and the details panel folded
+(`#level=2&mmd=flowchart&panel=closed`). The text is the map as drawn: the
+three people, the software system as a subgraph, its containers and stores, and the arrows between them, merged as on
+the map (`proxies /api/ +11`).*
+
+- **What it holds.** One view of the map: the boxes drawn and the arrows between them, lifted to the boxes drawn and
+  merged as the map merges them (`first label +N`), with the variant filter applied. Comment lines
+  (`%% c4-explorer: level=2 …`) record the view and any ids Mermaid had to change, so the text maps back to the model.
+- **Two syntaxes.** **flowchart** (the default, `TB` or `LR`): open boxes are nested subgraphs, people rounded boxes,
+  data stores cylinders, each type in the explorer's colours. **C4**: Mermaid's own C4 diagrams (`C4Context`,
+  `C4Container` or `C4Component`, after the deepest level drawn) with technology and descriptions.
+- **Edit it.** The text is editable, with line numbers, and a live preview under it, redrawn as you type. A line
+  Mermaid cannot read shows its error; the last good drawing stays. The preview is drawn by mermaid.js 11.17.2, which
+  the page loads from jsDelivr the first time the panel opens, and only then. Offline (and always in the
+  [MCP view](mcp.md), which loads nothing) the preview says why it is missing, and the text, Copy and the downloads
+  still work.
+- **Copy and download.** **Copy**; `.mmd` (the text); `.md` (a Markdown file with a title, the view and the diagram
+  in a mermaid block, ready for a README or an issue); **SVG** (the preview as drawn); **Reset** (the text made again
+  from the map).
+- **It follows the map.** Open or close boxes, change the level or the variant filter, or edit the model, and the
+  text is made again. If you have edited it, a bar asks first: **make it again from the map** or **keep my text**.
+- **Apply to the model.** **Apply to the model…** reads the edited text back and lists what it would change, and what
+  it cannot apply with the reason. Nothing changes until you confirm; then all the changes go in as one step that
+  ++ctrl+z++ undoes. It applies renamed boxes; in C4, a box's description, technology and tag; new boxes (their type
+  from the shape or C4 function and where they sit), boxes moved into another subgraph or boundary, removed boxes;
+  new arrows; and an arrow that stands for exactly one relationship relabelled, dashed or drawn solid, or removed. It
+  skips, and says why: arrows that are merged or lifted (change those in the editor, or open the boxes), a change of
+  a box's type, a box placed where C4 does not put its type, a new box whose id is hidden inside a closed box, and any
+  change the validator refuses (the [features reference](reference/explorer-features.md#mermaid) lists every case).
+  Colours and layout statements only style the diagram and are not read back.
+
+Limits: Mermaid's C4 layout is basic (shapes in rows, arrows may cross labels), so for more than about a dozen boxes
+the flowchart reads better. Mermaid's C4 cannot attach an arrow to a boundary, so arrows declared on an open box stay
+out of the C4 text, as commented-out `Rel` lines with a note (the flowchart draws them). The downloaded SVG uses HTML
+labels, as Mermaid draws them, so tools that read SVG without HTML support may not show the text.
+
+#### Mermaid in your README
+
+`model-to-mermaid.mjs` writes the same text from `model.js` (or from a page or an RDF graph), without a browser:
+
+```sh
+node <plugin>/skills/architecture-explorer/scripts/model-to-mermaid.mjs \
+  communications/architecture-explorer/model.js --all --out docs/architecture.md
+```
+
+`--all` writes one Markdown file that GitHub renders: the system context, the containers, and what is inside each
+container, each diagram under a heading in a mermaid block (five diagrams for the example). `--level N` or
+`--open a,b` picks one view, `--syntax flowchart|c4` and `--direction TB|LR` the form, `--variant` a variant, and
+without `--out` the text goes to standard output. For the example at level 1:
+
+```sh
+node skills/architecture-explorer/scripts/model-to-mermaid.mjs \
+  examples/image-annotation-tool/communications/architecture-explorer/model.js --level 1
+```
+
+```text
+flowchart TB
+  %% c4-explorer: level=1 syntax=flowchart direction=TB
+  annotator("Annotator")
+  reviewer("Reviewer")
+  admin("Admin")
+  iat["Image Annotation Tool"]
+  admin -->|"uploads batches, exports"| iat
+  annotator -->|"draws + submits boxes"| iat
+  reviewer -->|"approves / rejects"| iat
+
+  classDef person fill:#1d4f7a,stroke:#1d4f7a,color:#f4f6f9
+  classDef system fill:#e2edf7,stroke:#1d4f7a,stroke-width:2px,color:#142231
+  class annotator,reviewer,admin person
+  class iat system
+  linkStyle default stroke:#5a6878,color:#5a6878
+```
+
+GitHub draws that block as a flowchart in the explorer's colours. With `--syntax c4` the same view is Mermaid's C4
+diagram, with each box's description; this page draws it live with Mermaid (the site's theme restyles the text of
+flowchart boxes, so the live example here is the C4 one):
+
+```mermaid
+C4Context
+  title Image Annotation Tool · System context
+  %% c4-explorer: level=1 syntax=c4
+  Person(annotator, "Annotator", "Claims a task, draws and labels bounding boxes on the image, submits it for review, and fixes rejected tasks.")
+  Person(reviewer, "Reviewer", "Works through the review queue and approves each submitted task or rejects it with a mandatory comment.")
+  Person(admin, "Admin", "Uploads batches of images and triggers exports of approved annotations. Role ＂admin＂ in the users table.")
+  System(iat, "Image Annotation Tool", "Bounding-box annotation with a review step. Each uploaded image gets exactly one task; only approved tasks are exported as COCO-style JSON.")
+  Rel(admin, iat, "uploads batches, exports")
+  Rel(annotator, iat, "draws + submits boxes")
+  Rel(reviewer, iat, "approves / rejects")
+```
+
+The text is generated: regenerate it when the model changes rather than keeping two copies. Its `%% c4-explorer`
+lines let a reader paste an edited version into the page's Mermaid panel and apply it to the model.
 
 ### Edit the model in the page
 
@@ -179,8 +282,8 @@ authors, pull request and changes; click a change to go to it. See [History and 
 
 The page offers its own tools to an AI agent in the browser through
 [WebMCP](mcp.md#webmcp-agents-in-the-browser), where the browser has it: read the model, open levels, select boxes,
-show a scenario or paint flows, list the schemas and open the Data view on a table or a field, and, in edit mode,
-propose edits that wait for you to click **Apply**. Elsewhere
+show a scenario or paint flows, list the schemas and open the Data view on a table or a field, get the map as
+Mermaid text (`get_mermaid`), and, in edit mode, propose edits that wait for you to click **Apply**. Elsewhere
 nothing changes. The [MCP server](mcp.md) offers the same tools in its chat view, and the ones that only read a model
 as server tools.
 
@@ -198,6 +301,7 @@ as server tools.
 | ++ctrl++ / ++cmd++ / ++shift++ + click, or + ++enter++ on a focused box | Add the box to the selection, or take it out (Map and Pinned board) |
 | ++tab++, ++enter++, ++space++ on a box | Focus, select, open or close it |
 | ++s++ | Map: the sequence inside the selected box, or its boxes again · Dynamic: the list of all scenarios |
+| ++g++ | Map: the Mermaid panel, open or closed |
 | ++l++, ++e++, ++t++ | Arrow labels, arrow style (squared or straight), next colour theme (the `theme ▾` menu lists them all) |
 | ++w++ | Map and Data view: the flows menu, to paint scenarios on the map or on the data |
 | ++i++ | Hide or show the details panel (the editor sidebar in edit mode; the bottom sheet on a phone) |
@@ -239,6 +343,7 @@ reloaded or screenshotted. Parameters are joined with `&`, for example `index.ht
 | `zoom=api` | Fit the camera to that box instead of the whole map (read only) |
 | `pins=a,b,c` | Use these pins for this visit (read only) |
 | `flows=upload,review` | Scenarios painted on the map, or on the data in the Data view |
+| `mmd=flowchart`, `mmd=flowchart-lr`, `mmd=c4` | The Mermaid panel open on the map, with that syntax and direction |
 | `legend=min`, `legend=full` | The flows legend folded to one line, or unfolded (overrides the stored choice) |
 | `panel=closed`, `panel=open` | The details panel folded away, or open (overrides the reader's stored choice) |
 | `mm=min`, `mm=full` | The minimap minimized to its chip, or full (overrides the stored choice) |

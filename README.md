@@ -168,6 +168,10 @@ pinned where needed.
   keyboard shortcuts, and every view addressable through the URL.
 - **Export** the view on screen (the map, a diagram or the Data view) as SVG, PNG or an HTML page,
   or the model as an RDF graph.
+- **Mermaid** (`G`, or `export ▾` → Mermaid): the map on screen as Mermaid text, flowchart or C4,
+  with a live preview, Copy and `.mmd`, `.md` and SVG downloads, for a README, a pull request or an
+  issue. Edit the text and apply the changes back to the model (renames, new or moved boxes, new
+  arrows), after a confirmation that lists them, as one undoable step.
 - **Edit mode** (`✎ edit`): an editor sidebar with an Add section to drag new boxes onto the map,
   an outline of the whole model to reorder and re-parent by drag, and the properties of what is
   selected. Every change is validated and undoable; download the new `model.js`, the page or the graph.
@@ -208,6 +212,16 @@ node <plugin>/skills/architecture-explorer/scripts/import-schema.mjs db/migratio
 
 Details: [Schemas and data](https://caviri.github.io/c4-model-agentic-plugin/data/) in the documentation.
 
+`scripts/model-to-mermaid.mjs` writes the map as Mermaid without a browser, the same text the page's
+panel makes. `--all` gives one Markdown file that GitHub renders, with the system context, the
+containers and each container's components; `--level`, `--open`, `--syntax flowchart|c4` and
+`--direction TB|LR` pick one view. `scripts/check-mermaid.mjs` checks the export: round trips, 70
+scripted edits, and every diagram drawn by mermaid.js.
+
+```sh
+node <plugin>/skills/architecture-explorer/scripts/model-to-mermaid.mjs   communications/architecture-explorer/model.js --all --out docs/architecture.md
+```
+
 ### RDF export
 
 ![The export menu: the view on screen as SVG, PNG or HTML, the model as JSON-LD, Turtle or a rete graph](docs/img/explorer-export.png)
@@ -217,7 +231,8 @@ The architecture model is also an RDF graph. The explorer's export menu download
 - **JSON-LD** or **Turtle**, generated in the browser.
 - **`.rete`**, a single-file RDF graph you can host anywhere and query with SPARQL without a
   database server. It is built in the browser with [rete](https://github.com/caviri/rete); this
-  one button needs a network connection, the rest of the page does not.
+  one button needs a network connection, as does the Mermaid panel's preview; the rest of the page
+  does not.
 
 The build also writes `architecture.jsonld` and `architecture.ttl` beside the page, and
 `architecture.rete` when the `rete` CLI or the `rete-graph` npm package is installed. Otherwise:
@@ -287,8 +302,8 @@ Not using Claude Code? [`mcp/`](mcp/) is a remote **MCP server** that brings the
 and desktop) or any MCP client. The assistant explores a public GitHub repository, writes the model, checks it with
 the explorer's own validator, the ontology's SHACL shapes and the real file paths, and **draws the explorer inline in
 the chat** as an interactive view (MCP Apps). It also exports Turtle, JSON-LD, N-Triples and `.rete`, and the
-standalone page; `import_schema` turns schema files into the model's data layer, and `list_schemas` and `get_entity`
-read it.
+standalone page; `import_schema` turns schema files into the model's data layer, `list_schemas` and `get_entity`
+read it, and `get_mermaid` returns the map as Mermaid text.
 
 - Add it as a custom connector in Claude (Customize → Connectors) or as a custom MCP server in ChatGPT, with the
   server's URL ending in `/mcp`. Locally (Node 20+): `node mcp/server.mjs --stdio`.

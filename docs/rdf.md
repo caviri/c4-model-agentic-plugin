@@ -18,7 +18,7 @@ The explorer's **export** menu downloads the graph as:
 - **JSON-LD** or **Turtle**, generated in the browser.
 - **`.rete`**, a single-file RDF graph you can host anywhere and query with SPARQL without a database server. It is
   built in the browser with [rete](https://github.com/caviri/rete); this one button needs a network connection,
-  the rest of the page does not.
+  as does the preview of the [Mermaid panel](explorer.md#mermaid); the rest of the page does not.
 
 In edit mode the edit bar offers the same downloads for the edited model.
 

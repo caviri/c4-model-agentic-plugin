@@ -57,7 +57,9 @@ scenarios with their use cases, state machines and, where they help, pictures. W
 schemas, tables and fields, imported from the migrations and schema files with `import-schema.mjs` and tied by hand to
 the boxes they live in and the steps that read and write them. The build script puts it into the explorer template,
 validates it, and writes the same model as an RDF graph in the terms of the plugin's [ontology](ontology/index.md).
-See [Architecture explorer](explorer.md), [Schemas and data](data.md) and [RDF export](rdf.md).
+Where the architecture should also live in the repository (a README, `docs/`, a pull request), the map can be written
+as [Mermaid](explorer.md#mermaid) diagrams. See [Architecture explorer](explorer.md), [Schemas and data](data.md) and
+[RDF export](rdf.md).
 
 ## 3. Check
 

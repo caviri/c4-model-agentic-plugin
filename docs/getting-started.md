@@ -139,7 +139,12 @@ Both outputs are static files. To share them, publish the `communications/` fold
 Pages, for example, commit the folder and point Pages at it, or copy the two `index.html` files into an existing
 Pages site. These docs do the same with the [example](example/index.md).
 
+To put the architecture in the repository itself, `model-to-mermaid.mjs` writes the map as Mermaid diagrams that
+GitHub and GitLab draw in Markdown (`--all --out docs/architecture.md`: the context, the containers and each
+container's components); see [Mermaid in your README](explorer.md#mermaid-in-your-readme).
+
 The explorer loads its web fonts from Google Fonts and needs nothing else from the network, except for the
-`.rete` download (see [RDF export](rdf.md)) and pictures given as web addresses. Pictures given as files sit in
+`.rete` download (see [RDF export](rdf.md)), the preview of the [Mermaid panel](explorer.md#mermaid) (mermaid.js from
+jsDelivr, loaded when the panel opens) and pictures given as web addresses. Pictures given as files sit in
 `img/` next to the page: publish that folder too, or build with `--embed-images` to put them inside the page. The
 deck loads reveal.js from a CDN unless it was built with `--inline-js`.

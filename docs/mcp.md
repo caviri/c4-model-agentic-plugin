@@ -95,6 +95,7 @@ you describe in the chat instead of a repository.
 | `import_schema` | Schema files as text (SQL DDL, JSON Schema, OpenAPI 3 in JSON, OWL / RDFS / SHACL, JSON-LD contexts; up to 40 in one call) → the model's `schemas`, `entities` and `relations`. With `model`, the drift against its entities and the validator's verdict on the merged model. |
 | `list_elements`, `get_element`, `query_sparql` | The explorer's own [agent tools](#webmcp-agents-in-the-browser) that read a model, with the model as an argument. |
 | `list_schemas`, `get_entity` | The same for the data layer: the schemas and where each lives; one entity with its fields, lines in and out, and the steps and arrows that read or write it. |
+| `get_mermaid` | The map as [Mermaid](explorer.md#mermaid) text, flowchart (`TB` or `LR`) or C4, for a level, the boxes given open, or the model's opening view: for a README, a pull request or an issue. |
 
 Resources: the method, `data-model.md`, `rdf-graph.md`, `features.md`, the explore-project skill files, `c4.ttl`,
 `c4-data.ttl`, `c4-view.ttl`, `c4-shapes.ttl`, `EXTENDING.md`, a generated ontology summary and the example model, for
@@ -129,9 +130,12 @@ domains at all.
   the chat, pass it as a data URI (keep it small: the model is limited to 1.5 MB of JSON, and models up to 100 KB travel
   inside the tool result). The bundled example (`c4-explorer://examples/image-annotation-tool/model.json`) carries its
   wireframes that way.
+- **Mermaid.** The map's [Mermaid panel](explorer.md#mermaid) (`G`) opens in the view too, without its preview:
+  the preview needs mermaid.js from a CDN, and the view loads nothing. The text, Copy and the downloads work.
 - **Agents.** The view also offers the explorer's [agent tools](#webmcp-agents-in-the-browser) to the chat's
   assistant as MCP Apps *app tools*, so it can open a level, select boxes, show a scenario, paint flows
-  (`show_flows`) or open the Data view on a table or a field (`show_data`) in the view you have open.
+  (`show_flows`), open the Data view on a table or a field (`show_data`), or get what the map shows as Mermaid text
+  (`get_mermaid`) in the view you have open.
   Claude offers app tools to a limited set of organizations so far.
 - **History.** With `history` (a `history.json` from the [history skill](history.md)) the view shows the history
   bar along its bottom edge, the version list and compare mode; without it the bar stays hidden.
@@ -193,7 +197,7 @@ browser, through `document.modelContext`, with no server. The pages this plugin 
 it:
 
 - **The explorer** registers the explorer's agent tools: `get_model`, `get_rdf`, `list_elements`, `get_element`,
-  `get_view`, `open_level`, `focus_element`, `select_elements`, `show_scenario`, `show_flows`, `set_theme`; with a data
+  `get_view`, `get_mermaid`, `open_level`, `focus_element`, `select_elements`, `show_scenario`, `show_flows`, `set_theme`; with a data
   layer, `list_schemas`, `get_entity`, `show_data`; with a history, `list_versions`, `compare_versions`, `show_version`; in edit mode only, `add_element`, `connect_elements`,
   `rename_element`. An edit never applies on its own: a bar on the page shows what the agent asks for, and nothing
   changes until you click **Apply** (and it can be undone). `query_sparql` is offered by the MCP server only, because

@@ -77,6 +77,8 @@ context to draw.
 - Press **✎ edit**, drag a type from the sidebar's Add section onto the map, then undo it.
 - Use **export** to download the diagram on screen, or the architecture as JSON-LD, Turtle or a `.rete` graph, in
   the terms of the [ontology](../ontology/index.md).
+- Press ++g++ on the map for the [Mermaid panel](../explorer.md#mermaid): the view on screen as Mermaid text with a
+  live preview. Rename a box in the text, then **Apply to the model…**.
 
 ## Regenerate it
 
