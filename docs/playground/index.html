@@ -281,6 +281,33 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .elab.reveal > rect { stroke: var(--ink); stroke-width: 1.2; }
 .e.hover { stroke-width: calc(var(--arrow-w-hot, 2.4px) * var(--ink-scale, .85)); }
 .has-sel .e.hover, .has-sel .elab.reveal { opacity: 1; }
+/* labels in the boxes (labels: boxes): under a box's body a tray with an IN and an OUT section, a header each (a click folds or
+   unfolds it) and one row per arrow, "label → target" or "label ← source"; the arrows run to the rows. Row text follows the
+   label size (the core sizes rows for 10.5px at the default --lbl-scale .9). */
+#map.iomode .ehit { pointer-events: stroke; }
+.io-tray { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+.io-h, .io-r, .io-m { cursor: pointer; }
+.io-bg { fill: transparent; }
+.io-h:hover .io-bg, .io-r:hover .io-bg, .io-m:hover .io-bg, .io .reveal .io-bg { fill: var(--accent-soft); }
+.io text { font-family: var(--f-mono); }
+.io-ht { font-size: calc(10.5px * var(--lbl-scale, .9)); letter-spacing: .1em; fill: var(--muted); }
+.io-ht .io-hc { fill: var(--ink); }
+.io-t { font-size: calc(11.67px * var(--lbl-scale, .9)); fill: var(--muted); }
+.io-t .io-n { fill: var(--ink); font-weight: 500; }
+.io-r.k-tone .io-l { fill: var(--tone); } .io-r.k-accent .io-l { fill: var(--accent); }
+.io-m .io-t { fill: var(--accent); }
+.io-c rect { fill: var(--surface); stroke: var(--line); } .io-c text { font-size: 10px; fill: var(--muted); }
+.k-person:not(.open) .io text { fill: var(--muted) !important; }
+.k-person:not(.open) .io .fchip text { fill: var(--bg) !important; }
+.io-r.hot .io-t, .io-h.hot .io-ht { fill: var(--ink); } .io-r.hot .io-n { font-weight: 600; }
+.has-sel .io-r:not(.hot), .has-sel .io-h:not(.hot), .has-sel .io-m:not(.hot) { opacity: .38; }
+.io .reveal .io-t { fill: var(--ink); }
+.io-fbg { fill: var(--flow-soft); } .io-fbar { fill: var(--flow); }
+.io-r.h-add .io-bg { fill: var(--h-add-soft); } .io-r.h-add .io-t, .io-r.h-add .io-n { fill: var(--h-add); }
+.io-r.h-chg .io-bg { fill: var(--h-chg-soft); } .io-r.h-chg .io-t, .io-r.h-chg .io-n { fill: var(--h-chg); }
+.io-r.h-del .io-bg { fill: var(--h-del-soft); } .io-r.h-del .io-t, .io-r.h-del .io-n { fill: var(--h-del); text-decoration: line-through; }
+.io-h.h-add .io-ht, .io-m.h-add .io-t { fill: var(--h-add); } .io-h.h-chg .io-ht, .io-m.h-chg .io-t { fill: var(--h-chg); } .io-h.h-del .io-ht, .io-m.h-del .io-t { fill: var(--h-del); }
+.lowzoom .io text { display: none; }
 /* sequence inside a box (map): lifelines for its parts, dashed cards for what is outside it */
 .seq-rule { stroke: var(--line); stroke-width: 1; }
 .seq-kick { font-family: var(--f-mono); font-size: 10px; letter-spacing: .13em; fill: var(--muted); }
@@ -448,6 +475,15 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .board { display: block; margin: 0 auto; max-width: 100%; height: auto; }
 .board.fit { width: 100%; height: 100%; max-width: none; }
 #dyn-seq { display: grid; width: max-content; min-width: 100%; }
+/* the Dynamic view's zoom (engine: dz): the collaboration diagram pans and zooms like the map; the sequence diagram and the
+   step table scale with CSS zoom inside the scrolling view (centred when smaller). The buttons keep clear of its scrollbars. */
+#dyn-seq { justify-content: center; }
+#dyn-wrap { touch-action: pan-x pan-y; }   /* a pinch zooms the diagram, not the page */
+#dyn-collab { touch-action: none; }
+#dyn-zoom { right: calc(14px + var(--dz-sbx, 0px)); bottom: calc(14px + var(--dz-sby, 0px)); z-index: 5; }   /* over the sequence's sticky corner */
+#dyn-zoom.dz-row { flex-direction: row; }   /* a view too short for the column (a phone with the details sheet open) */
+#dyn-wrap.dz-pan #dyn-collab, #dyn-wrap.dz-pan #dyn-seq { cursor: grab; }
+#dyn-wrap.dz-panning, #dyn-wrap.dz-panning * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 .seq-corner { position: sticky; top: 0; left: 0; z-index: 4; background: var(--surface); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
   display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 14px; }
 .seq-corner b { font-family: var(--f-display); font-size: 15px; }
@@ -1054,7 +1090,7 @@ html.editing .panel-handle .ph-t::after { content: "editor"; font-size: 10.5px; 
 .histbar .hb-step { font-size: 17px; line-height: 1; padding: 4px 10px 6px; }
 .histbar .btn:disabled { opacity: .4; cursor: default; }
 .histbar .btn[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
-.hb-track { display: flex; align-items: flex-start; flex: 0 1 auto; min-width: 90px; overflow-x: auto; scrollbar-width: thin; padding: 2px 2px 3px; }
+.hb-track { display: flex; align-items: flex-start; flex: 0 1 auto; min-width: 90px; overflow-x: auto; padding: 2px 2px 3px; }
 .hv { position: relative; flex: 0 0 auto; display: grid; justify-items: center; gap: 4px; min-width: 66px; padding: 2px 4px 0; background: none; border: 0; cursor: pointer; color: var(--muted); font: 11px var(--f-mono); }
 .hv::before { content: ""; position: absolute; top: 8px; left: 0; right: 0; border-top: 2px solid var(--line); }
 .hv:first-child::before { left: 50%; } .hv:last-child::before { right: 50%; }
@@ -1221,6 +1257,21 @@ html.editing .panel-handle .ph-t::after { content: "editor"; font-size: 10.5px; 
 .hwho { font-size: 12.5px !important; color: var(--muted) !important; }
 .hkeys { font-size: 12px !important; color: var(--muted) !important; }
 @media (prefers-reduced-motion: reduce) { .hd-x > i { transition: none; } }
+
+/* ---------- scroll bars: slim rounded thumbs in the theme's colours, a track that stays out of the way ----------
+   Chromium and Safari draw ::-webkit-scrollbar; Firefox gets the standard properties (Chromium would let those win
+   over the pseudo-elements, so they are only set where the pseudo-elements do not exist). The thumb is inset by a
+   transparent border, widens on hover and takes the accent while dragged. */
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 34%, transparent); background-clip: padding-box; border: 3px solid transparent; border-radius: 11px; min-height: 36px; min-width: 36px; }
+::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--muted) 58%, transparent); border-width: 2px; }
+::-webkit-scrollbar-thumb:active { background-color: color-mix(in srgb, var(--accent) 78%, transparent); border-width: 2px; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.hb-track::-webkit-scrollbar, .search #search-hits::-webkit-scrollbar { width: 9px; height: 9px; }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+}
 </style>
 </head>
 <body>
@@ -1243,7 +1294,8 @@ html.editing .panel-handle .ph-t::after { content: "editor"; font-size: 10.5px; 
     </div>
     <div class="group">
       <div class="search"><input id="q" type="search" placeholder="Find a box ( / )" autocomplete="off" aria-label="Find an element"><div id="search-hits" hidden></div></div>
-      <button type="button" class="btn" id="btn-labels" aria-pressed="true" title="Arrow labels (L)">labels</button>
+      <button type="button" class="btn" id="btn-labels" aria-pressed="true" title="Arrow labels: on the arrows, in the boxes, or off (L)">labels</button>
+      <div class="seg" id="io-seg" role="group" aria-label="Labels in the boxes: sections unfolded in every box" hidden><button type="button" data-iodef="in" aria-pressed="false">▸ IN</button><button type="button" data-iodef="out" aria-pressed="true">▾ OUT</button></div>
       <button type="button" class="btn" id="btn-edges" title="Arrow style: right-angled or straight (E)">edges</button>
       <div class="flows" id="grp-flows" hidden><button type="button" class="btn" id="btn-flows" aria-haspopup="true" aria-expanded="false" aria-pressed="false" aria-controls="flows-menu" title="Paint scenarios (flows) on the map, each in its colour (W)">flows ▾</button>
         <div id="flows-menu" role="group" aria-label="Flows on the map" hidden></div></div>
@@ -1317,6 +1369,11 @@ html.editing .panel-handle .ph-t::after { content: "editor"; font-size: 10.5px; 
       <svg id="dyn-collab" class="board" aria-label="Collaboration diagram with numbered interactions"></svg>
       <div id="dyn-seq" class="seqgrid" hidden role="group" aria-label="Sequence diagram with sticky participant headers and a sticky step list"></div>
       <div id="dyn-list" hidden></div>
+    </div>
+    <div class="hud zoom" id="dyn-zoom">
+      <button type="button" class="btn" id="dyz-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+      <button type="button" class="btn" id="dyz-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
+      <button type="button" class="btn" id="dyz-fit" title="Fit (F)" aria-label="Fit">⤢</button>
     </div>
    </section>
    <section class="view" id="v-data" hidden>
@@ -1957,6 +2014,16 @@ window.archCore = function (MODEL, OPT) {
   var seqView = new Map();
   // LW lifeline spacing · CW participant card width · PH card height · ROW per message · BAR scenario bar · GAP card → first message
   var SEQ = { LW: 188, CW: 176, PH: 46, ROW: 36, PADX: 20, BAR: 40, GAP: 30, FOOT: 26 };
+  /* where arrow labels go (the labels button, L, #labels=): 'arrow' on the arrows (the default), 'box' in the boxes, 'off'.
+     Only 'box' changes the layout: every drawn box with arrows lists them under its body in two sections, IN · n and
+     OUT · n ("label ← source", "label → target"), each folded or unfolded. IODEF is the default for every box (OUT
+     unfolded, IN folded: each label shows once, at the box that makes the call), ioBox the reader's choice for one box
+     ({ in, out }: unfolded or not; allin / allout: every row shown, past IO.MAX). See "labels in the boxes" below. */
+  var LMODE = 'arrow', IODEF = { 'in': false, out: true }, ioBox = {}, IOL = {};
+  // IO0 at the default label size, px: TOP / BOT above the first and below the last section, HEAD a section's header, ROW one
+  // row, GAP between the two sections, INSET the tray's margin inside the box, IND a row's indent, CH one 10.5px mono
+  // character; MAX rows in a section before a "+K more" row takes the rest. IO = IO0 × the label size (setLabelScale).
+  var IO0 = { TOP: 5, HEAD: 19, ROW: 17, GAP: 3, BOT: 7, INSET: 5, IND: 16, CH: 6.3, MAX: 6 }, IO = {};
 
   /* boxes hidden on the map (a view filter, never a change to the model): a hidden box and everything inside it are not
      laid out or drawn, and every relationship with an end in one is left out (not moved onto the box around it, which would
@@ -2002,6 +2069,8 @@ window.archCore = function (MODEL, OPT) {
     } else {
       n._w = SIZE[n.t][0]; n._h = SIZE[n.t][1];
     }
+    // _bh: the body; labels in the boxes add the IN and OUT sections under it
+    n._bh = n._h; n._h += ioHeight(n);
   }
   // grp: the open box whose children these are; its busy gutters get their extra room (none when grp is omitted)
   function grid(items, gx, gy, grp) {
@@ -2205,7 +2274,7 @@ window.archCore = function (MODEL, OPT) {
       x.text = joinLabels(x.sums.length ? x.sums : x.labels, '  +');
       x.dash = x.modes.length < NV || x.raw.every(function (r) { return r.dashed; });
       // compare mode: a merged or lifted arrow says what changed among the relationships it carries
-      if (OPT.edgeNote && (x.raw.length > 1 || x.raw[0].from !== x.a.id || x.raw[0].to !== x.b.id)) { var note = OPT.edgeNote(x.raw); if (note) x.text += ' · ' + note; }
+      if (OPT.edgeNote && (x.raw.length > 1 || x.raw[0].from !== x.a.id || x.raw[0].to !== x.b.id)) { var note = OPT.edgeNote(x.raw); if (note) { x.text += ' · ' + note; x.note = note; } }
     });
     return list;
   }
@@ -2225,6 +2294,103 @@ window.archCore = function (MODEL, OPT) {
     return finishMerged(Array.from(m.values()));
   }
 
+  /* ---------------- labels in the boxes ----------------
+     With LMODE 'box' each drawn box with arrows has, under its body (a closed box's, or an open box's frame and children,
+     or the sequence inside it), an IN section and an OUT section, each a header ("IN · 3") and, unfolded, one row per
+     arrow: an arrow that merges several relationships is one row (its "+N" says how many labels more), and past IO.MAX
+     rows a "+K more" row takes the rest. A self-transition is an OUT row only. Rows are sorted by where the other end
+     sits (top to bottom, then left to right), so the arrows leaving one side of a box cross little.
+     Each arrow leaves its OUT row and arrives at its IN row, or at the header of a folded section (bundled with the
+     others there), or at the "+K more" row. The port is on the side of the row that faces the other end; when the two
+     boxes stand above each other, both ends are on the same side, as the Data view's lines are (its sides()). So the
+     right-angled router below only gets its ports from the rows instead of spreading them along a side.
+     IOL: box id → { in: [arrows], out: [arrows] } for the arrows of one aggregate(). */
+  function ioOpen(id, side) { var o = ioBox[id]; return o && o[side] !== undefined ? !!o[side] : IODEF[side]; }
+  function ioCollect(agg) {
+    IOL = {};
+    function list(n) { return IOL[n.id] || (IOL[n.id] = { 'in': [], out: [] }); }
+    agg.forEach(function (x) { list(x.a).out.push(x); if (!x.loop) list(x.b)['in'].push(x); });
+  }
+  function ioCount(id, side) { var L = IOL[id]; return L ? L[side].length : 0; }
+  // the row slots a section takes: every arrow up to IO.MAX (or all, when the reader asked), else IO.MAX − 1 rows and "+K more"
+  function ioShown(id, side) { var k = ioCount(id, side), o = ioBox[id]; return !ioOpen(id, side) ? 0 : k <= IO.MAX || (o && o['all' + side]) ? k : IO.MAX; }
+  function ioHeight(n) {
+    if (LMODE !== 'box') return 0;
+    var h = 0, k = 0;
+    ['in', 'out'].forEach(function (s) { if (ioCount(n.id, s)) { h += IO.HEAD + ioShown(n.id, s) * IO.ROW; k++; } });
+    return k ? IO.TOP + h + (k - 1) * IO.GAP + IO.BOT : 0;
+  }
+  // after the layout: each box's rows, n._io = [{ side, head | x | more, y (its centre, from the box's top), list }], and
+  // each arrow's two ends, x.ya (on box a) and x.yb (on box b); x.rowA / x.rowB: a row of its own shows it there
+  function ioPlace(geo, agg) {
+    ioCollect(agg);
+    NODES.forEach(function (n) { n._io = null; });
+    agg.forEach(function (x) { x.ya = x.yb = null; x.rowA = x.rowB = false; });
+    Object.keys(IOL).forEach(function (id) {
+      var n = byId[id], r = geo.get(id), rows = [], y = n._bh + IO.TOP;
+      if (!r) return;
+      function at(x) { var o = x.loop ? null : geo.get((x.a === n ? x.b : x.a).id); return o ? [o.y + o.h / 2, o.x + o.w / 2] : [Infinity, Infinity]; }
+      function end(x, side, row) { if (side === 'out') { x.ya = row.y; if (row.x) x.rowA = true; } else { x.yb = row.y; if (row.x) x.rowB = true; } }
+      ['in', 'out'].forEach(function (side) {
+        var L = IOL[id][side]; if (!L.length) return;
+        L = L.map(function (x, i) { return { x: x, k: at(x), i: i }; }).sort(function (p, q) { return p.k[0] - q.k[0] || p.k[1] - q.k[1] || p.i - q.i; }).map(function (p) { return p.x; });
+        var open = ioOpen(id, side), head = { side: side, head: true, open: open, count: L.length, y: y + IO.HEAD / 2, list: open ? [] : L };
+        rows.push(head); y += IO.HEAD;
+        if (!open) L.forEach(function (x) { end(x, side, head); });
+        else {
+          var slots = ioShown(id, side), cut = slots < L.length ? slots - 1 : L.length;
+          L.slice(0, cut).forEach(function (x) { var row = { side: side, x: x, y: y + IO.ROW / 2 }; rows.push(row); y += IO.ROW; end(x, side, row); });
+          if (cut < L.length) { var more = { side: side, more: L.length - cut, list: L.slice(cut), y: y + IO.ROW / 2 }; rows.push(more); y += IO.ROW; more.list.forEach(function (x) { end(x, side, more); }); }
+        }
+        y += IO.GAP;
+      });
+      n._io = rows;
+    });
+  }
+  // the sides an arrow leaves and enters by: towards each other when the boxes stand apart, else both on the side of a
+  // towards b (the Data view's sides()); the ports at the rows, as fractions of the box heights
+  function ioSides(x, ra, rb) {
+    if (rb.x >= ra.x + ra.w + 2 * OM) { x.sa = 'r'; x.sb = 'l'; }
+    else if (ra.x >= rb.x + rb.w + 2 * OM) { x.sa = 'l'; x.sb = 'r'; }
+    else x.sa = x.sb = rb.x + rb.w / 2 >= ra.x + ra.w / 2 ? 'r' : 'l';
+    x.fa = (x.ya == null ? ra.h / 2 : x.ya) / ra.h; x.fb = (x.yb == null ? rb.h / 2 : x.yb) / rb.h;
+  }
+  function ioPt(r, side, f) { return [side === 'l' ? r.x : r.x + r.w, r.y + r.h * f]; }
+  // the text of one row in w px: "label → name" (an IN row: "label ← name"), cut with "…" where it does not fit: the name
+  // first, down to 10 characters (the arrow shows where it goes; the label is what the row is for), then the label; a
+  // self-transition is "label ↻"
+  function ioFit(label, name, w) {
+    var max = Math.max(6, Math.floor(w / IO.CH)), A = name ? 3 : 2;
+    function cut(s, k) { return s.length <= k ? s : s.slice(0, Math.max(1, k - 1)) + '…'; }
+    if (label.length + A + name.length <= max) return { label: label, name: name, cut: false };
+    var lb = Math.min(label.length, Math.max(4, max - A - Math.min(name.length, 10))), nm = Math.max(name ? 3 : 0, max - A - lb);
+    return { label: cut(label, lb), name: cut(name, nm), cut: true };
+  }
+  // what a row says: its first label (an edge's summary when one speaks for the arrow), how many labels more
+  function ioLabel(x) { var L = x.sums.length ? x.sums : x.labels; return { text: L[0], more: L.length - 1 }; }
+  // the tray's margin in box n (wider in an open box, and in a state's rounded ends); the room a row's text has in box n,
+  // w px wide, less `right` px kept at its right end (chips)
+  function ioInset(n) { return isOpen(n) || isSeq(n) || n.t === 'state' ? 14 : IO.INSET; }
+  // how wide a row's content is: the tray, at most 440px in an open box (so its "+N" and chips stay near its text)
+  function ioWidth(n, w) { var i = ioInset(n); return isOpen(n) || isSeq(n) ? Math.min(w - 2 * i, 440) : w - 2 * i; }
+  function ioRoom(n, w, right) { return ioWidth(n, w) - IO.IND - 10 - (right || 0); }
+  // for check-model.mjs: rows drawn and rows whose text is cut, after ioPlace (route)
+  function ioStats(geo) {
+    var o = { boxes: 0, rows: 0, cut: [] };
+    geo.forEach(function (r, id) {
+      var n = byId[id]; if (!n._io) return;
+      o.boxes++;
+      n._io.forEach(function (row) {
+        if (!row.x) return;
+        o.rows++;
+        var L = ioLabel(row.x), f = ioFit(L.text, row.x.loop ? '' : (row.side === 'out' ? row.x.b : row.x.a).name, ioRoom(n, r.w, L.more ? 18 + 7 * String(L.more).length : 0));
+        if (f.cut) o.cut.push({ n: n, x: row.x, side: row.side });
+      });
+    });
+    return o;
+  }
+  function setLabelMode(m) { if (m === 'arrow' || m === 'box' || m === 'off') LMODE = m; return LMODE; }
+
   /* ---------------- edge routing ----------------
      An arrow is a straight line unless a closed box lies on it. Then it bends around box corners (shortest path over
      the corners of nearby boxes, with a small penalty per bend). The route is stored as box corners, not coordinates,
@@ -2233,17 +2399,19 @@ window.archCore = function (MODEL, OPT) {
   // edge style: 'orthogonal' (right-angled, in the gutters, one lane per arrow) or 'straight' (centre to centre, bending round boxes)
   var edgeStyle = MODEL.view && MODEL.view.edges === 'straight' ? 'straight' : 'orthogonal';
   function route(geo, agg) {
+    if (LMODE === 'box') ioPlace(geo, agg);   // labels in the boxes: the rows, and the ports of the arrows at them
     if (edgeStyle === 'orthogonal') return routeOrtho(geo, agg);
-    var closed = [];
+    var closed = [], io = LMODE === 'box';
     geo.forEach(function (r, id) { if (!isOpen(byId[id])) closed.push({ n: byId[id], r: r }); });
     agg.forEach(function (x) {
-      x.via = []; x.blockers = []; x.segs = null;
+      x.via = []; x.blockers = []; x.segs = null; x.sa = null;
       if (x.loop) return;
       var ra = geo.get(x.a.id), rb = geo.get(x.b.id);
       if (!ra || !rb) return;
-      var S = ctr(ra), G = ctr(rb);
+      if (io) ioSides(x, ra, rb);   // from row to row: the line runs between the two ports
+      var S = io ? ioPt(ra, x.sa, x.fa) : ctr(ra), G = io ? ioPt(rb, x.sb, x.fb) : ctr(rb);
       var obs = closed.filter(function (o) { return o.n !== x.a && o.n !== x.b && !within(o.n, x.a) && !within(o.n, x.b); });
-      var p1 = clip(ra, G[0], G[1]), p2 = clip(rb, S[0], S[1]);
+      var p1 = io ? S : clip(ra, G[0], G[1]), p2 = io ? G : clip(rb, S[0], S[1]);
       x.blockers = obs.filter(function (o) { return segRect(p1, p2, inflate(o.r, 3)); }).map(function (o) { return o.n; });
       if (!x.blockers.length) return;
       var box = { x: Math.min(S[0], G[0]) - 300, y: Math.min(S[1], G[1]) - 300, w: Math.abs(S[0] - G[0]) + 600, h: Math.abs(S[1] - G[1]) + 600 };
@@ -2288,6 +2456,7 @@ window.archCore = function (MODEL, OPT) {
     if (x.segs) { var op = orthoPoints(x, geo); if (op) return op; }
     var ra = geo.get(x.a.id), rb = geo.get(x.b.id), mid = [];
     (x.via || []).forEach(function (v) { var r = geo.get(v.id); if (r) mid.push([v.sx < 0 ? r.x - RM : r.x + r.w + RM, v.sy < 0 ? r.y - RM : r.y + r.h + RM]); });
+    if (LMODE === 'box' && x.sa) return [ioPt(ra, x.sa, x.fa)].concat(mid, [ioPt(rb, x.sb, x.fb)]);   // straight, from row to row
     var S = ctr(ra), G = ctr(rb), first = mid.length ? mid[0] : G, last = mid.length ? mid[mid.length - 1] : S;
     return [clip(ra, first[0], first[1])].concat(mid, [clip(rb, last[0], last[1])]);
   }
@@ -2311,7 +2480,7 @@ window.archCore = function (MODEL, OPT) {
     return pts;
   }
   function routeOrtho(geo, agg) {
-    var closed = [], opened = [], bySide = {};
+    var closed = [], opened = [], bySide = {}, io = LMODE === 'box';
     geo.forEach(function (r, id) { (isOpen(byId[id]) ? opened : closed).push({ n: byId[id], r: r }); });
     // 1. sides
     agg.forEach(function (x) {
@@ -2319,6 +2488,7 @@ window.archCore = function (MODEL, OPT) {
       if (x.loop) return;
       var ra = geo.get(x.a.id), rb = geo.get(x.b.id);
       if (!ra || !rb) return;
+      if (io) { ioSides(x, ra, rb); return; }   // labels in the boxes: sides and ports come from the rows (2. is skipped)
       var vgap = Math.max(rb.y - ra.y - ra.h, ra.y - rb.y - rb.h), hgap = Math.max(rb.x - ra.x - ra.w, ra.x - rb.x - rb.w), ca = ctr(ra), cb = ctr(rb);
       var vert = vgap >= 2 * OM ? true : hgap >= 2 * OM ? false : Math.abs(cb[1] - ca[1]) >= Math.abs(cb[0] - ca[0]);
       x.sa = vert ? (cb[1] >= ca[1] ? 'b' : 't') : (cb[0] >= ca[0] ? 'r' : 'l');
@@ -2335,7 +2505,12 @@ window.archCore = function (MODEL, OPT) {
     // 3. paths
     function uniq(list) { list.sort(function (p, q) { return p.c - q.c; }); return list.filter(function (l, i) { return i === 0 || l.c - list[i - 1].c > 0.5; }); }
     function nearest(list, c) { var b = 0; for (var i = 1; i < list.length; i++) if (Math.abs(list[i].c - c) < Math.abs(list[b].c - c)) b = i; return b; }
-    agg.forEach(function (x) {
+    // labels in the boxes: every port is on a side, so arrows from afar run along the gutters that other arrows cross on the
+    // way to their rows; each crossing with an arrow routed before costs XCOST px, so a path takes the gutter that cuts fewer
+    // (short arrows first: they have the fewest ways to go, the long ones then find a gutter around them)
+    var laid = { h: [], v: [] }, XCOST = 60;
+    function span(x) { var a = geo.get(x.a.id), b = geo.get(x.b.id); return a && b ? Math.abs(a.x + a.w * (x.sa === 'r' ? 1 : 0) - b.x - b.w * (x.sb === 'r' ? 1 : 0)) + Math.abs(a.y + a.h * x.fa - b.y - b.h * x.fb) : 0; }
+    (io ? agg.slice().sort(function (p, q) { return span(p) - span(q); }) : agg).forEach(function (x) {
       if (!x.sa) return;
       var ra = geo.get(x.a.id), rb = geo.get(x.b.id), xl = [], yl = [];
       var box = { x: Math.min(ra.x, rb.x) - 260, y: Math.min(ra.y, rb.y) - 260, w: Math.max(ra.x + ra.w, rb.x + rb.w) - Math.min(ra.x, rb.x) + 520, h: Math.max(ra.y + ra.h, rb.y + rb.h) - Math.min(ra.y, rb.y) + 520 };
@@ -2360,6 +2535,14 @@ window.archCore = function (MODEL, OPT) {
       xl = uniq(xl); yl = uniq(yl);
       var s0 = stub(ra, x.sa, x.fa), e0 = stub(rb, x.sb, x.fb), si = nearest(xl, s0[0]), sj = nearest(yl, s0[1]), ei = nearest(xl, e0[0]), ej = nearest(yl, e0[1]);
       var dA = x.sa === 't' || x.sa === 'b' ? 1 : 0, dB = x.sb === 't' || x.sb === 'b' ? 1 : 0, W = xl.length, N = W * yl.length * 2;
+      // (labels in the boxes) on each horizontal grid line, where the vertical stretches already laid cross it; on each vertical, the horizontal ones
+      var crossH = io ? yl.map(function (l) { return laid.v.filter(function (s) { return s[1] < l.c - 0.5 && l.c + 0.5 < s[2]; }).map(function (s) { return s[0]; }); }) : null;
+      var crossV = io ? xl.map(function (l) { return laid.h.filter(function (s) { return s[1] < l.c - 0.5 && l.c + 0.5 < s[2]; }).map(function (s) { return s[0]; }); }) : null;
+      function crossings(d, i0, j0, i1, j1) {
+        var list = d ? crossV[i0] : crossH[j0], a = d ? yl[j0].c : xl[i0].c, b = d ? yl[j1].c : xl[i1].c, lo = Math.min(a, b) + 0.5, hi = Math.max(a, b) - 0.5, n = 0;
+        for (var k = 0; k < list.length; k++) if (list[k] > lo && list[k] < hi) n++;
+        return n;
+      }
       function free(i1, j1, i2, j2) {
         var x1 = Math.min(xl[i1].c, xl[i2].c), x2 = Math.max(xl[i1].c, xl[i2].c), y1 = Math.min(yl[j1].c, yl[j2].c), y2 = Math.max(yl[j1].c, yl[j2].c);
         for (var k = 0; k < solids.length; k++) {
@@ -2389,7 +2572,7 @@ window.archCore = function (MODEL, OPT) {
         for (var sgn = -1; sgn <= 1; sgn += 2) {
           var i1 = d ? i0 : i0 + sgn, j1 = d ? j0 + sgn : j0;
           if (i1 < 0 || j1 < 0 || i1 >= W || j1 >= yl.length || !free(i0, j0, i1, j1)) continue;
-          var nid = ((j1 * W + i1) << 1) | d, cost = g[id] + (d ? Math.abs(yl[j1].c - yl[j0].c) : Math.abs(xl[i1].c - xl[i0].c));
+          var nid = ((j1 * W + i1) << 1) | d, cost = g[id] + (d ? Math.abs(yl[j1].c - yl[j0].c) : Math.abs(xl[i1].c - xl[i0].c)) + (io ? XCOST * crossings(d, i0, j0, i1, j1) : 0);
           if (cost < g[nid]) { g[nid] = cost; prev[nid] = id; push(cost + hd(i1, j1), nid); }
         }
       }
@@ -2405,6 +2588,7 @@ window.archCore = function (MODEL, OPT) {
       }
       if (segs[segs.length - 1].o !== (dB ? 'v' : 'h')) segs.push({ o: dB ? 'v' : 'h', line: ln(dB, ei, ej), extra: 0 });
       x.segs = segs;
+      if (io) { var lp = orthoPoints(x, geo); if (lp) for (q = 0; q + 1 < lp.length; q++) { var P0 = lp[q], P1 = lp[q + 1]; if (Math.abs(P0[1] - P1[1]) < 0.01) laid.h.push([P0[1], Math.min(P0[0], P1[0]), Math.max(P0[0], P1[0])]); else laid.v.push([P0[0], Math.min(P0[1], P1[1]), Math.max(P0[1], P1[1])]); } }
     });
     // 4. lanes: inner segments of different arrows on one gutter line get parallel tracks, moving away from the box the line belongs to
     var groups = {};
@@ -2416,12 +2600,36 @@ window.archCore = function (MODEL, OPT) {
         s.lo = Math.min(p[ax], q2[ax]); s.hi = Math.max(p[ax], q2[ax]); s.c = p[1 - ax];
         s.fixed = i === 0 || i === x.segs.length - 1;   // the stubs at the ports stay where they are; the others make way
         s.ea = x.a; s.eb = x.b;
+        // labels in the boxes: where each end turns, and which way the next stretch goes across this one (−1 / 1)
+        if (io) s.ends = [[p, pts[i - 1]], [q2, pts[i + 2]]].filter(function (e) { return e[1]; }).map(function (e) { var v = e[1][1 - ax] - e[0][1 - ax]; return [e[0][ax], v > 0 ? 1 : v < 0 ? -1 : 0]; });
         (groups[s.o] = groups[s.o] || []).push(s);
       });
     });
+    // labels in the boxes: how many turns cross when segment a takes the lane nearer the box than b (on one gutter line): an
+    // end of b turning towards a inside a's stretch, or an end of a turning towards b inside b's
+    function turns(a, b) {
+      var dir = a.line.off < 0 ? -1 : 1, n = 0;
+      b.ends.forEach(function (e) { if (e[1] === -dir && a.lo < e[0] && e[0] < a.hi) n++; });
+      a.ends.forEach(function (e) { if (e[1] === dir && b.lo < e[0] && e[0] < b.hi) n++; });
+      return n;
+    }
+    // ... so on each gutter line the segments are ordered (the first takes the lane nearest the box) to cross the fewest
+    function nest(list) {
+      for (var i = 0, moves = 0; i < list.length; i++) {
+        for (var j = i + 1; j < list.length && moves < 200; j++) {
+          var a = list[i], b = list[j];
+          if (a.fixed || b.fixed || a.c !== b.c || (a.line.off < 0) !== (b.line.off < 0) || !(a.lo < b.hi + 8 && b.lo < a.hi + 8)) continue;
+          if (turns(b, a) < turns(a, b)) { list.splice(j, 1); list.splice(i, 0, b); moves++; i--; break; }
+        }
+      }
+      return list;
+    }
     Object.keys(groups).forEach(function (k) {
       var placedSegs = [];
-      groups[k].sort(function (p, q) { return (q.fixed ? 1 : 0) - (p.fixed ? 1 : 0) || p.c - q.c || p.lo - q.lo; }).forEach(function (s) {
+      // labels in the boxes: the shorter stretch takes the lane nearer the box, so lines leaving rows one above the other nest;
+      // then the order that crosses fewest turns
+      var sorted = groups[k].sort(function (p, q) { return (q.fixed ? 1 : 0) - (p.fixed ? 1 : 0) || p.c - q.c || (io ? (p.hi - p.lo) - (q.hi - q.lo) : 0) || p.lo - q.lo; });
+      (io ? nest(sorted) : sorted).forEach(function (s) {
         // when a gutter is full, arrows that share an end box may share a lane (they read as one trunk); strangers never do by choice
         var dir = s.line.off < 0 ? -1 : 1, t = 0, lax = false, clash = function (c) { return placedSegs.some(function (u) { return Math.abs(u.c - c) < LANE - 3 && u.lo < s.hi + 8 && s.lo < u.hi + 8 && !(lax && (u.ea === s.ea || u.eb === s.eb || u.ea === s.eb || u.eb === s.ea)); }); };
         // a lane must stay inside the gutter: never closer than 6px to a closed box
@@ -2430,7 +2638,7 @@ window.archCore = function (MODEL, OPT) {
           var order = [0, 1, 2, -1, 3, 4, 5, 6], pick = null, oi, pass;
           for (pass = 0; pass < 2 && pick === null; pass++) { lax = pass === 1; for (oi = 0; oi < order.length; oi++) { var cc = s.c + dir * order[oi] * LANE; if (!clash(cc) && !inBox(cc)) { pick = order[oi]; break; } } }
           t = pick || 0;
-        } else {
+        } else if (!io) {   // (labels in the boxes: a port stays at its row; arrows gathered at one header share it)
           // two stubs in one line (ports of boxes stacked exactly above each other): slide this port a little along its side
           var fo = [0, 1, -1, 2, -2], fi;
           for (fi = 0; fi < fo.length; fi++) if (!clash(s.c + fo[fi] * LANE)) { t = fo[fi] * dir; break; }
@@ -2479,6 +2687,7 @@ window.archCore = function (MODEL, OPT) {
     }
     // labels that could not be placed clear of boxes, titles and other labels (the map draws them as markers)
     out.labels = [];
+    if (LMODE === 'box') { out.rows = ioStats(geo); return out; }   // labels in the boxes: rows drawn, and rows whose text is cut
     placeLabels(geo, agg, null).forEach(function (it) { if (!it.full) out.labels.push({ x: it.x, hits: it.hits }); });
     return out;
   }
@@ -2498,6 +2707,7 @@ window.archCore = function (MODEL, OPT) {
   function setLabelScale(s) {
     LABEL_SCALE = Math.max(0.5, Math.min(2, +s || 0.9));
     Object.keys(LBL0).forEach(function (k) { LBL[k] = k === 'GAP' ? LBL0[k] : LBL0[k] * LABEL_SCALE; });
+    Object.keys(IO0).forEach(function (k) { IO[k] = k === 'HEAD' || k === 'ROW' || k === 'CH' ? IO0[k] * LABEL_SCALE / 0.9 : IO0[k]; });
   }
   setLabelScale(LABEL_SCALE);
   var TRIES = [0.5, 0.4, 0.6, 0.32, 0.68, 0.24, 0.76, 0.16, 0.84];
@@ -2527,7 +2737,7 @@ window.archCore = function (MODEL, OPT) {
     if (!ra || !rb) return null;
     if (x.loop) return [[ra.x + ra.w - 78, ra.y - 38], [ra.x + ra.w - 34, ra.y - 38]];
     var pts = pathPoints(x, geo);
-    if (!x.segs && pts.length === 2 && x.twin) {
+    if (!x.segs && pts.length === 2 && x.twin && LMODE !== 'box') {   // (in the boxes, each runs between rows of its own)
       var ca = ctr(ra), cb = ctr(rb), dx = cb[0] - ca[0], dy = cb[1] - ca[1], len = Math.hypot(dx, dy) || 1, ox = -dy / len * 9, oy = dx / len * 9;
       var q1 = clip(ra, cb[0] + ox, cb[1] + oy), q2 = clip(rb, ca[0] + ox, ca[1] + oy);
       pts = [[q1[0] + ox, q1[1] + oy], [q2[0] + ox, q2[1] + oy]];
@@ -2659,13 +2869,20 @@ window.archCore = function (MODEL, OPT) {
     ev.forEach(function (e) { d += e[1]; depth = Math.max(depth, d); });
     return { have: have, stuck: stuck, lanes: depth ? 2 * OM + (depth - 1) * LANE : 0, labels: stuck ? Math.max(fit, have + stuck * GROW[gt.ax]) : 0 };
   }
+  // labels in the boxes: the arrows as placeLabels() lists them, without labels (gutters then grow for lanes only)
+  function bareArrows(geo, agg) {
+    var out = [];
+    agg.forEach(function (x) { var pts = arrowPoints(x, geo); if (pts) out.push({ x: x, pts: pts, full: true, at: pts[0] }); });
+    return out;
+  }
   function layout() {
     GUT = {};
+    if (LMODE === 'box') ioCollect(aggregate());   // how many rows each box has decides its height
     var geo = layoutOnce(), first = {}, last = {};
     function setSize(gt, size) { var g = GUT[gt.grp] = GUT[gt.grp] || { r: {}, c: {}, n: {} }; g[gt.ax][gt.k] = size - gt.base; }
     // grow (GROUNDS rounds at most), then one more pass that only measures
     for (var round = 0; round <= GROUNDS; round++) {
-      var P = placeLabels(geo, route(geo, aggregate()), null), changed = false;
+      var A0 = route(geo, aggregate()), P = LMODE === 'box' ? bareArrows(geo, A0) : placeLabels(geo, A0, null), changed = false;
       gutterList(geo).forEach(function (gt) {
         var id = gt.grp + '|' + gt.ax + '|' + gt.k, s = gutterNeed(gt, P);
         if (!(id in first)) first[id] = s.stuck;
@@ -2702,7 +2919,13 @@ window.archCore = function (MODEL, OPT) {
     sameKind: sameKind, joinLabels: joinLabels, clip: clip, hit: hit, levelSet: levelSet, openToLevel: openToLevel,
     setEdgeStyle: setEdgeStyle, edgeStyle: function () { return edgeStyle; },
     wrapLabel: wrapLabel, labelSize: labelSize, arrowPoints: arrowPoints, placeLabels: placeLabels, LBL: LBL,
-    gutters: function () { return JSON.parse(JSON.stringify(GUT)); } };
+    gutters: function () { return JSON.parse(JSON.stringify(GUT)); },
+    // labels: 'arrow' | 'box' | 'off'; in the boxes, the IN / OUT sections unfolded by default (side 'in' | 'out') and for one box
+    setLabelMode: setLabelMode, labelMode: function () { return LMODE; }, IO: IO, ioOpen: ioOpen, ioLabel: ioLabel, ioFit: ioFit, ioRoom: ioRoom, ioInset: ioInset, ioWidth: ioWidth,
+    ioDefault: function () { return { 'in': IODEF['in'], out: IODEF.out }; },
+    setIoDefault: function (side, open) { if (side in IODEF) { IODEF[side] = !!open; Object.keys(ioBox).forEach(function (id) { delete ioBox[id][side]; delete ioBox[id]['all' + side]; }); } },
+    setIoBox: function (id, side, open, all) { var o = ioBox[id] = ioBox[id] || {}; o[side] = !!open; o['all' + side] = !!(open && all); },
+    ioBoxes: function () { return ioBox; } };
 };
 /* ---------------- the data layer: schemas, entities, fields and the lines between them ----------------
    window.archData(MODEL) is null without entities; otherwise the Data view's model, layout and lines, without the DOM (the
@@ -7421,7 +7644,7 @@ var GUIDE = [
   'Boxes (elements) have an id, a type and a C4 level. Level 1: person, system (software system), ext (external system), sibling (separate system), at the top level. Level 2: container and store (data store), inside a system. Level 3: component, inside a container or a store. Level 4: code, inside a component; state (a lifecycle state) inside any of those. parent is the box an element sits in.',
   'Relationships (arrows) are the model\'s edges: from uses to, with a label. They are declared between the most specific boxes and drawn between whatever the map shows (a closed box carries the arrows of everything inside it). Scenarios are steps from box to box.',
   'Read: get_model (everything), list_elements, get_element (with its relationships and their index), list_relationships, get_view (what the reader sees), get_layout (the grid cells of a group), get_mermaid (the map as Mermaid text).',
-  'Move the view (the model does not change): open_level (1 to 4), open_boxes, close_boxes, focus_element, select_elements, zoom_to, hide_elements and unhide_elements (a hidden box is left out of the map with what is inside it and its arrows), show_scenario, show_flows, set_theme.',
+  'Move the view (the model does not change): open_level (1 to 4), open_boxes, close_boxes, focus_element, select_elements, zoom_to, hide_elements and unhide_elements (a hidden box is left out of the map with what is inside it and its arrows), show_scenario, show_flows, set_theme, set_labels (the arrow labels on the arrows, or listed in the boxes as IN and OUT rows).',
   'Change the model: add_element, connect_elements, update_element, rename_element, move_element (into another box and/or to a grid cell at: [column, row]), group_elements (a new box around several), delete_element, update_relationship, delete_relationship; apply_edits for several changes at once (one question, one undo step; give id on add_element to use the new box in later edits); undo_edit, redo_edit.',
   'Every change is checked first (ids, then the page\'s validator) and shown to the reader, who applies or rejects it. Wait for the answer. Never click Apply or Reject, or the option to apply edits without asking, on the reader\'s behalf. The reader keeps the result by downloading model.js or the page from the edit bar; get_model returns it.',
   'Ids: letters, digits, - _ and .; made from the name when not given. Layout: each group of boxes sits on a grid; at: [column, row] on every box of a group places them by hand, else the page lays them out.',
@@ -7548,7 +7771,7 @@ var TOOLS = [
     run: function (a, ctx) { return ctx.sparql(a.query); } },
 
   { name: 'get_view', title: 'What the reader is looking at', needs: ['view'],
-    description: 'The current state of the page: tab (map, pins, dynamic, data), selected element ids, the boxes that are open, the boxes hidden on the map, the flows painted, the colour theme, edit mode and how many steps undo and redo have, and (with a data layer) what is selected in the Data view.',
+    description: 'The current state of the page: tab (map, pins, dynamic, data), selected element ids, the boxes that are open, the boxes hidden on the map, the flows painted, the colour theme, where the arrow labels are (labels: mode arrow, box or off, and in / out: the sections unfolded in every box), edit mode and how many steps undo and redo have, and (with a data layer) what is selected in the Data view.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
     run: function (a, ctx) {
@@ -7556,6 +7779,7 @@ var TOOLS = [
       var o = { tab: v.view(), selected: v.selectedIds(), open: open, flows: v.flows ? v.flows().map(function (f) { return f.id; }) : [], theme: (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) || 'auto', editing: !!ctx.editing };
       var d = v.dataSelection ? v.dataSelection() : null; if (d) o.data = d;   // the Data view: entities, field, schema or line selected, keys only
       if (v.hidden) o.hidden = v.hidden();
+      if (v.labels) o.labels = v.labels();   // where arrow labels go: { mode: arrow | box | off, in, out (sections unfolded in every box) }
       if (ctx.edit && ctx.edit.steps) { var st = ctx.edit.steps(); o.undo = st.undo; o.redo = st.redo; }
       return ok(o);
     } },
@@ -7663,7 +7887,8 @@ var TOOLS = [
     inputSchema: { type: 'object', required: ['id'], additionalProperties: false, properties: {
       id: { type: 'string', minLength: 1, maxLength: 120, description: 'A scenario id (get_model lists them under scenarios).' },
       style: { type: 'string', enum: ['collab', 'seq', 'list'], description: 'collab: collaboration diagram · seq: sequence diagram · list: step table.' },
-      level: { type: 'integer', minimum: 1, maximum: 4, description: 'Draw the steps at this level (steps inside one box fold away).' } } },
+      level: { type: 'integer', minimum: 1, maximum: 4, description: 'Draw the steps at this level (steps inside one box fold away).' },
+      zoom: { type: 'number', minimum: 0.25, maximum: 8, description: 'How large to draw it, relative to the view fitted: 1 fits (the default), 2 is twice that size, centred on the current step. For the step list, the text size (0.7 to 2). The page keeps it within its own limits.' } } },
     annotations: { readOnlyHint: false },
     run: function (a, ctx) {
       var sc = ctx.model.scenarios || [], i = -1;
@@ -7672,7 +7897,8 @@ var TOOLS = [
       ctx.view.setView('dynamic'); ctx.view.setScenario(i);
       if (a.level) { try { ctx.view.setDynLevel(String(a.level)); } catch (e) { /* that level has no boxes */ } }
       if (a.style) ctx.view.setDynStyle(a.style);
-      return ok('Showing the scenario "' + sc[i].name + '" (' + sc[i].steps.length + ' steps).');
+      var z = a.zoom != null && ctx.view.setDynZoom ? ctx.view.setDynZoom(a.zoom) : null;   // after the style: a new style fits again
+      return ok('Showing the scenario "' + sc[i].name + '" (' + sc[i].steps.length + ' steps' + (z != null ? ', zoom ' + Math.round(z * 100) / 100 + ' × the fit' : '') + ').');
     } },
 
   { name: 'show_flows', title: 'Paint flows on the map', needs: ['view'],
@@ -7765,6 +7991,21 @@ var TOOLS = [
       if (ctx.view.setTheme) ctx.view.setTheme(a.theme);
       else { var b = typeof document !== 'undefined' && document.querySelector('#theme-menu [data-theme-pick="' + String(a.theme).replace(/["\\]/g, '') + '"]'); if (!b) return err('This page has no theme menu.'); b.click(); }
       return ok('Theme: ' + a.theme + '.');
+    } },
+
+  { name: 'set_labels', title: 'Put the arrow labels on the arrows or in the boxes', needs: ['view'],
+    description: 'Where the map shows the labels of its arrows. arrow: on the arrows (the default). box: in the boxes, each box with arrows lists them under its body in two sections, IN (arrows arriving, "label ← source") and OUT (arrows leaving, "label → target"), and the arrows run to those rows; inputs and outputs say whether those sections are unfolded in every box (by default OUT unfolded and IN folded, so each label shows once, at the box that makes the call; a folded section is one header where its arrows meet). off: no labels. The layout changes with box (boxes grow by their rows). Returns the mode and the sections unfolded.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: {
+      mode: { type: 'string', enum: ['arrow', 'box', 'off'], description: 'arrow · box · off; omit to keep the current one.' },
+      inputs: { type: 'boolean', description: 'Labels in the boxes: unfold the IN section of every box (true) or fold it (false).' },
+      outputs: { type: 'boolean', description: 'Labels in the boxes: unfold the OUT section of every box (true) or fold it (false).' } } },
+    annotations: { readOnlyHint: false },
+    run: function (a, ctx) {
+      if (!ctx.view.setLabels) return err('This page cannot move the arrow labels.');
+      var io = {}; if (typeof a.inputs === 'boolean') io['in'] = a.inputs; if (typeof a.outputs === 'boolean') io.out = a.outputs;
+      if (ctx.view.view && ctx.view.view() !== 'map') ctx.view.setView('map');
+      var r = ctx.view.setLabels(a.mode || ((io['in'] !== undefined || io.out !== undefined) ? 'box' : null), io);
+      return later(ok({ mode: r.mode, inputs: r['in'], outputs: r.out, note: r.mode === 'box' ? 'Labels are in the boxes: IN ' + (r['in'] ? 'unfolded' : 'folded') + ', OUT ' + (r.out ? 'unfolded' : 'folded') + ' in every box.' : r.mode === 'off' ? 'No arrow labels.' : 'Labels are on the arrows.' }));
     } },
 
   { name: 'list_versions', title: 'List the versions of the architecture', needs: ['history'],
@@ -8188,7 +8429,7 @@ function kc(k) { return TONES.indexOf(k) >= 0 ? 'k-tone tone-' + k : 'k-' + k; }
 /* ======================================================================
    state
    ====================================================================== */
-var mode = 'all', selected = null, showLabels = true;
+var mode = 'all', selected = null;   // (where arrow labels go is the core's: C.labelMode(), see the labels button)
 var seqSel = null;         // { id, step }: the message picked in the sequence inside a box
 // edit mode belongs to the editor script (window.ARCH_EDIT); the engine only asks whether it is on
 function editing() { return !!(window.ARCH_EDIT && window.ARCH_EDIT.active); }
@@ -8332,6 +8573,7 @@ function nodeEl(n) {
 function drawNode(n, r) {
   var el = nodeEl(n), seq = !isOpen(n) && isSeq(n), open = isOpen(n) || seq;
   el.setAttribute('transform', 'translate(' + r.x.toFixed(1) + ',' + r.y.toFixed(1) + ')');
+  var bh = ioBody(el, n, r);   // the body's height: all of the box, unless the labels are in the boxes (their sections go under it)
   var boxes = el.querySelectorAll('.box, .sh');
   if (n.t === 'store' && !open) {
     var ry = 10, d = 'M0,' + ry + ' a' + r.w / 2 + ',' + ry + ' 0 0 1 ' + r.w + ',0 v' + (r.h - 2 * ry) + ' a' + r.w / 2 + ',' + ry + ' 0 0 1 ' + (-r.w) + ',0 z';
@@ -8343,14 +8585,14 @@ function drawNode(n, r) {
     el.children[0].setAttribute('y', 3);
   }
   var ring = el.querySelector('.ring'), ini = el.querySelector('.init');
-  if (ring) { ring.setAttribute('x', 4); ring.setAttribute('y', 4); ring.setAttribute('width', r.w - 8); ring.setAttribute('height', r.h - 8); ring.setAttribute('rx', (r.h - 8) / 2); }
-  if (ini) { ini.firstChild.setAttribute('cx', -24); ini.firstChild.setAttribute('cy', r.h / 2); ini.lastChild.setAttribute('d', 'M-18,' + r.h / 2 + ' L-2,' + r.h / 2); }
+  if (ring) { ring.setAttribute('x', 4); ring.setAttribute('y', 4); ring.setAttribute('width', r.w - 8); ring.setAttribute('height', r.h - 8); ring.setAttribute('rx', (Math.min(r.h, bh) - 8) / 2); }
+  if (ini) { ini.firstChild.setAttribute('cx', -24); ini.firstChild.setAttribute('cy', bh / 2); ini.lastChild.setAttribute('d', 'M-18,' + bh / 2 + ' L-2,' + bh / 2); }
   var tag = el.querySelector('.t-tag'), name = el.querySelector('.t-name'), sub = el.querySelector('.t-sub');
   if (open) {
     tag.setAttribute('x', 22); tag.setAttribute('y', 26); tag.setAttribute('text-anchor', 'start'); tag.textContent = n.tag;
     name.setAttribute('x', 22); name.setAttribute('y', 50); name.setAttribute('text-anchor', 'start'); name.textContent = n.name;
   } else {
-    var cy = r.h / 2 + (n.t === 'store' ? 5 : 0) - (n.kids.length || n.images || el.querySelector('.dbadge') ? 6 : 0);   // room for the badges along the bottom
+    var cy = bh / 2 + (n.t === 'store' ? 5 : 0) - (n.kids.length || n.images || el.querySelector('.dbadge') ? 6 : 0);   // room for the badges along the bottom
     tag.setAttribute('x', r.w / 2); tag.setAttribute('y', cy - 16); tag.setAttribute('text-anchor', 'middle');
     tag.textContent = trunc(n.tag, r.w - 20, 12.2);
     name.setAttribute('x', r.w / 2); name.setAttribute('y', cy + 4); name.setAttribute('text-anchor', 'middle');
@@ -8363,10 +8605,10 @@ function drawNode(n, r) {
   var hb = Array.prototype.filter.call(el.children, function (c) { return c.classList.contains('hbtn'); }), right = r.w - 28 - NV * 14;
   hb.forEach(function (b) { var bw = b.querySelector('text').textContent.length * 6.9 + 18; right -= bw; setBtn(b, right, 12, bw); right -= 8; });
   var b = el.querySelector('.badge');
-  if (b) { var bw = b.querySelector('text').textContent.length * 6.9 + 18; setBtn(b, r.w - bw - 10, r.h - 28, bw); }
+  if (b) { var bw = b.querySelector('text').textContent.length * 6.9 + 18; setBtn(b, r.w - bw - 10, bh - 28, bw); }
   var ib = el.querySelector('.ibadge');
   if (ib) {
-    var iw = ib.querySelector('text').textContent.length * 6.9 + 32, ix = open ? right - iw : n.t === 'state' ? (r.w - iw) / 2 : 10, iy = open ? 12 : n.t === 'state' ? r.h - 10 : r.h - 28;
+    var iw = ib.querySelector('text').textContent.length * 6.9 + 32, ix = open ? right - iw : n.t === 'state' ? (r.w - iw) / 2 : 10, iy = open ? 12 : n.t === 'state' ? bh - 10 : bh - 28;
     var irc = ib.querySelector('rect'); irc.setAttribute('x', ix.toFixed(1)); irc.setAttribute('y', iy); irc.setAttribute('width', iw.toFixed(1));
     ib.querySelector('.iic').setAttribute('transform', 'translate(' + (ix + 8).toFixed(1) + ',' + (iy + 4.5) + ')');
     var itx = ib.querySelector('text'); itx.setAttribute('x', (ix + 25).toFixed(1)); itx.setAttribute('y', iy + 14);
@@ -8374,12 +8616,154 @@ function drawNode(n, r) {
   // the data badge: left of the "+ N inside" badge on a closed box (else bottom right), left of the header buttons on an open one
   var dbd = el.querySelector('.dbadge');
   if (dbd) {
-    var dw = dbd.querySelector('text').textContent.length * 6.9 + 30, dx = open ? (ib ? ix - 8 : right) - dw : r.w - 10 - (b ? bw + 8 : 0) - dw, dy = open ? 12 : r.h - 28;
+    var dw = dbd.querySelector('text').textContent.length * 6.9 + 30, dx = open ? (ib ? ix - 8 : right) - dw : r.w - 10 - (b ? bw + 8 : 0) - dw, dy = open ? 12 : bh - 28;
     var drc = dbd.querySelector('rect'); drc.setAttribute('x', dx.toFixed(1)); drc.setAttribute('y', dy); drc.setAttribute('width', dw.toFixed(1));
     dbd.querySelector('.dic').setAttribute('transform', 'translate(' + (dx + 8).toFixed(1) + ',' + (dy + 4.5) + ')');
     var dtx = dbd.querySelector('text'); dtx.setAttribute('x', (dx + 25).toFixed(1)); dtx.setAttribute('y', dy + 14);
   }
   if (seq) drawSeqInner(el, n, r);
+  nodeIo(el, n, r, bh);
+}
+
+/* ---------------- labels in the boxes ----------------
+   With the labels in the boxes (C.labelMode() 'box', the labels button), the core gives each box with arrows its rows
+   (n._io: an IN and an OUT header, the rows of an unfolded section, "+K more") and runs the arrows to them; here they are
+   drawn on a tray under the body. The group is rebuilt only when what it shows changes (ioKey); it fades in while its box
+   grows to its new height, and out while it shrinks back (labels on the arrows again). ioEls: arrow key → the row elements
+   that show it (its rows, or the header or "+K more" row that gathers it), so that hovering a row lights its arrows and the
+   rows at their other ends, and hovering an arrow its rows. A click on a header folds or unfolds that section, on "+K more"
+   shows every row, on a row selects both ends (the panel then lists the relationships between them). */
+var ioEls = new Map(), ioHot = [];
+function ioOn() { return C.labelMode() === 'box'; }
+// the height of a box's body: all of it, unless the labels' sections are under it (also while they fade out)
+function ioBody(el, n, r) {
+  el._ioOn = ioOn() || !!el._ioG;
+  return el._ioOn && n._bh ? Math.min(r.h, n._bh) : r.h;
+}
+function ioArrows(row) { return row.x ? [row.x] : row.list; }
+function ioName(x, side) { return x.loop ? '' : (side === 'out' ? x.b : x.a).name; }
+function ioTitle(x) {
+  var L = x.sums.length ? x.sums : x.labels;
+  return x.a.name + (x.loop ? ' ↻ itself' : ' → ' + x.b.name) + ': ' + L.join(' · ') + (x.raw.length > 1 ? ' (' + x.raw.length + ' relationships)' : '') + (x.note ? ' · ' + x.note : '');
+}
+function ioFlows(x, plan) { var l = plan && plan.arrows.get(x.key); return l ? l : null; }
+function ioKey(n, rows) {
+  var lit = selList().length > 0 || flowsOn.length > 0, plan = flowsOn.length ? flowPlanNow() : null;
+  return [n._w, n._h, n._bh, n.t, isOpen(n) || isSeq(n) ? 'o' : '', C.IO.ROW].concat(rows.map(function (row) {
+    return row.side + (row.head ? 'h' + (row.open ? 1 : 0) + row.count : row.more ? 'm' + row.more : 'r') + '@' + row.y.toFixed(1) + ':' + ioArrows(row).map(function (x) {
+      var f = ioFlows(x, plan);
+      return x.key + '=' + x.text + (lit && hotArrow(x) ? '*' : '') + (f ? '~' + f.map(function (o) { return o.si + '.' + o.nums.join('.'); }).join('/') : '');
+    }).join(',');
+  })).join('|');
+}
+function nodeIo(el, n, r, bh) {
+  var g = el._ioG, rows = ioOn() ? n._io : null;
+  if (!rows || !rows.length) {
+    if (!g) return;
+    if (!rows && r.h > bh + 0.5) { g.setAttribute('opacity', Math.max(0, Math.min(1, (r.h - bh) / (g._full || 1) * 1.6 - 0.6)).toFixed(2)); return; }   // fading out
+    unIo(g); g.remove(); el._ioG = null; return;
+  }
+  var key = ioKey(n, rows);
+  if (!g || g.dataset.key !== key) { if (g) { unIo(g); g.remove(); } g = el._ioG = buildIo(n, rows, n._bh); g.dataset.key = key; g._full = n._h - n._bh; el.appendChild(g); }
+  g.setAttribute('opacity', Math.max(0, 1 - Math.max(0, n._h - r.h) / 60).toFixed(2));   // faint while the box grows to its height
+}
+function unIo(g) { ioEls.forEach(function (l, k) { var m = l.filter(function (e) { return !g.contains(e); }); if (m.length) ioEls.set(k, m); else ioEls.delete(k); }); }
+function buildIo(n, rows, bh) {
+  var IO = C.IO, W = n._w, H = n._h, wide = isOpen(n) || isSeq(n), ins = C.ioInset(n), bot = n.t === 'store' && !wide ? 7 : 3;
+  var g = mk('g', { 'class': 'io' }), plan = flowsOn.length ? flowPlanNow() : null, lit = selList().length > 0 || flowsOn.length > 0;
+  mk('rect', { 'class': 'io-tray', x: ins, y: (bh + 1).toFixed(1), width: W - 2 * ins, height: Math.max(0, H - bot - bh - 1).toFixed(1), rx: 7 }, g);
+  rows.forEach(function (row) {
+    var xs = ioArrows(row), hot = lit && xs.some(hotArrow), rh = row.head ? IO.HEAD : IO.ROW, y = row.y, raw = [];
+    xs.forEach(function (x) { raw = raw.concat(x.raw); });
+    var rg = mk('g', { 'class': (row.head ? 'io-h' : row.more ? 'io-m' : 'io-r ' + kc(row.x.k)) + (hot ? ' hot' : '') + (HU && raw.length ? HU.edgeClass(raw) : ''), 'data-ioside': row.side }, g);
+    rg.setAttribute(row.head ? 'data-iohead' : row.more ? 'data-iomore' : 'data-iorow', row.x ? row.x.key : '1');
+    if (row.x) markModes(rg, row.x.modes);
+    mk('rect', { 'class': 'io-bg', x: ins + 2, y: (y - rh / 2 + 0.5).toFixed(1), width: W - 2 * ins - 4, height: rh - 1, rx: 4 }, rg);
+    var cwid = C.ioWidth(n, W), right = ins + cwid - 6, f = row.x ? ioFlows(row.x, plan) : null, base = (y + 3.8).toFixed(1);
+    // a header or "+K more" that gathers an arrow a flow travels along: the flow's tint and bar (its chips stay on the arrow's own row)
+    var gf = !row.x && plan ? xs.map(function (x) { return ioFlows(x, plan); }).filter(Boolean)[0] : null;
+    if (gf) {
+      mk('rect', { 'class': 'io-fbg flow-' + SCEN[gf[0].si].tone, x: ins + 2, y: (y - rh / 2 + 0.5).toFixed(1), width: W - 2 * ins - 4, height: rh - 1, rx: 4 }, rg);
+      mk('rect', { 'class': 'io-fbar flow-' + SCEN[gf[0].si].tone, x: ins + 2, y: (y - rh / 2 + 1.5).toFixed(1), width: 3, height: rh - 3, rx: 1.5 }, rg);
+    }
+    if (row.head) {
+      var ht = svgEl('text', { 'class': 'io-ht', x: ins + 7, y: base }, rg, (row.open ? '▾ ' : '▸ ') + (row.side === 'in' ? 'IN' : 'OUT') + ' · ');
+      svgEl('tspan', { 'class': 'io-hc' }, ht, String(row.count));
+      svgEl('title', {}, rg, (row.side === 'in' ? row.count + ' arriving' : row.count + ' leaving') + (row.open ? ' · click to fold' : ': ' + row.list.map(function (x) { return ioName(x, row.side) || 'itself'; }).join(', ') + ' · click to unfold'));
+    } else if (row.more) {
+      svgEl('text', { 'class': 'io-t', x: ins + IO.IND, y: base }, rg, '+' + row.more + ' more ▾');
+      svgEl('title', {}, rg, row.list.map(function (x) { return ioLabel(x) + (x.loop ? ' ↻' : (row.side === 'out' ? ' → ' : ' ← ') + ioName(x, row.side)); }).join('\n') + '\nclick to list them all');
+    } else {
+      var x = row.x, L = C.ioLabel(x);
+      if (f) {   // the flows on the map: a bar and a tint in the (first) flow's colour (chips with the step numbers below)
+        mk('rect', { 'class': 'io-fbg flow-' + SCEN[f[0].si].tone, x: ins + 2, y: (y - rh / 2 + 0.5).toFixed(1), width: W - 2 * ins - 4, height: rh - 1, rx: 4 }, rg);
+        mk('rect', { 'class': 'io-fbar flow-' + SCEN[f[0].si].tone, x: ins + 2, y: (y - rh / 2 + 1.5).toFixed(1), width: 3, height: rh - 3, rx: 1.5 }, rg);
+      }
+      if (L.more) {   // a merged arrow: how many labels more
+        var cw = 8 + 7 * String(L.more).length, cg = mk('g', { 'class': 'io-c' }, rg);
+        mk('rect', { x: (right - cw - 6).toFixed(1), y: (y - 7).toFixed(1), width: cw + 6, height: 14, rx: 7 }, cg);
+        svgEl('text', { x: (right - 3).toFixed(1), y: (y + 3.5).toFixed(1), 'text-anchor': 'end' }, cg, '+' + L.more);
+        right -= cw + 10;
+      }
+      if (f) {
+        // chips that would take more than 40% of the row say only where they start ("2…"); the tooltip has every number
+        var full = f.reduce(function (s, o) { return s + chipText(o.nums).length * 6.6 + 16; }, 0) > 0.4 * cwid;
+        f.slice().reverse().forEach(function (o) {
+          var t = full && o.nums.length > 1 ? o.nums[0] + '…' : chipText(o.nums), w = t.length * 6.6 + 12, cg2 = mk('g', { 'class': 'fchip flow-' + SCEN[o.si].tone }, rg);
+          mk('rect', { x: (right - w).toFixed(1), y: (y - 7.5).toFixed(1), width: w.toFixed(1), height: 15, rx: 7.5 }, cg2);
+          svgEl('text', { x: (right - w / 2).toFixed(1), y: (y + 3.6).toFixed(1), 'text-anchor': 'middle' }, cg2, t);
+          right -= w + 4;
+        });
+      }
+      var fit = C.ioFit(L.text, ioName(x, row.side), C.ioRoom(n, W, ins + cwid - 6 - right)), tt = svgEl('text', { 'class': 'io-t', x: ins + IO.IND, y: base }, rg);
+      svgEl('tspan', { 'class': 'io-l' }, tt, fit.label);
+      svgEl('tspan', { 'class': 'io-a' }, tt, x.loop ? ' ↻' : row.side === 'out' ? ' → ' : ' ← ');
+      if (fit.name) svgEl('tspan', { 'class': 'io-n' }, tt, fit.name);
+      svgEl('title', {}, rg, ioTitle(x) + (f ? '\n' + f.map(function (o) { return SCEN[o.si].name + ' · step ' + chipText(o.nums); }).join('\n') : '') + '\nclick: select both ends');
+    }
+    xs.forEach(function (x) { var l = ioEls.get(x.key); if (!l) ioEls.set(x.key, l = []); l.push(rg); if (x.key === hoverKey || x.key === pinKey || ioHot.indexOf(x.key) >= 0) rg.classList.add('reveal'); });
+  });
+  return g;
+}
+function ioLabel(x) { return C.ioLabel(x).text; }
+// light the arrows of a row (and the other rows that show them) while the pointer is on it
+function ioLight(k, on) {
+  on = on || k === hoverKey || k === pinKey || ioHot.indexOf(k) >= 0;
+  var o = edgeEls.get(k); if (o) o.path.classList.toggle('hover', on);
+  (ioEls.get(k) || []).forEach(function (e) { e.classList.toggle('reveal', on); });
+}
+function ioHover(keys) {
+  var was = ioHot; ioHot = keys;
+  was.forEach(function (k) { if (keys.indexOf(k) < 0) ioLight(k, false); });
+  keys.forEach(function (k) { ioLight(k, true); });
+}
+// a camera that keeps box n where it is on screen (its top centre) once the layout has changed
+function anchorCam(n) {
+  var r0 = cur.get(n.id), s = cam.s; if (!r0) return null;
+  var sx = cam.x + (r0.x + r0.w / 2) * s, sy = cam.y + r0.y * s;
+  return function () { var r1 = target.get(n.id); return r1 ? { s: s, x: sx - (r1.x + r1.w / 2) * s, y: sy - r1.y * s } : null; };
+}
+// the camera for a change of every box's height: a fitted map is fitted again, else the selection is centred, else the box
+// nearest the middle of the view stays where it is
+function keepView() {
+  if (!booted || view !== 'map' || !cur.size) return null;
+  if (mapFitted()) return function () { return fitAll(); };
+  var S = selList().filter(function (n) { return cur.get(n.id); }).map(function (n) { return n.id; });
+  if (S.length) return function () { return centerOn(bbox(S), cam.s); };
+  var z = stageSize(), wx = (z.W / 2 - cam.x) / cam.s, wy = (z.H / 2 - cam.y) / cam.s, best = null, bd = Infinity;
+  cur.forEach(function (r, id) { if (isOpen(byId[id])) return; var d = Math.hypot(r.x + r.w / 2 - wx, r.y + r.h / 2 - wy); if (d < bd) { bd = d; best = byId[id]; } });
+  return best ? anchorCam(best) : null;
+}
+// fold or unfold one box's section (all: every row, past the "+K more"); the box stays where it is on screen
+function ioFold(n, side, open, all) { C.setIoBox(n.id, side, open, all); relayout(view === 'map' ? anchorCam(n) : null); }
+function ioClick(el) {
+  var host = el.closest('.nd'), n = host && byId[host.dataset.id], side = el.dataset.ioside; if (!n) return;
+  if (el.hasAttribute('data-iohead')) ioFold(n, side, !C.ioOpen(n.id, side));
+  else if (el.hasAttribute('data-iomore')) ioFold(n, side, true, true);
+  else {
+    var x = agg.filter(function (y) { return y.key === el.dataset.iorow; })[0]; if (!x) return;
+    setSel(x.loop ? [n] : [side === 'out' ? x.b : x.a, n]); seqSel = null; redraw(); renderPanel(); crumb();
+  }
 }
 
 /* ---------------- sequence inside a box ----------------
@@ -8392,14 +8776,14 @@ function seqKey(n) {
 function drawSeqInner(el, n, r) {
   var g = el.querySelector('.seqin'), key = seqKey(n);
   if (!g || g.dataset.key !== key) { if (g) g.remove(); g = buildSeqInner(n); g.dataset.key = key; el.appendChild(g); }
-  var off = Math.abs(r.w - n._w) + Math.abs(r.h - n._h);
+  var off = Math.abs(r.w - n._w) + (el._ioOn ? Math.max(0, n._bh - r.h) : Math.abs(r.h - n._h));   // (with the labels' sections: only the body counts)
   g.setAttribute('opacity', Math.max(0, 1 - off / 240).toFixed(2));
 }
 function buildSeqInner(n) {
   var S = n._seq, sc = SCEN[S.sc], W = n._w, g = mk('g', { 'class': 'seqin flow flow-' + sc.tone });   // drawn in the flow's colour
   var x0 = (W - S.parts.length * SEQ.LW) / 2, X = new Map();
   S.parts.forEach(function (p, i) { X.set(p.n, x0 + i * SEQ.LW + SEQ.LW / 2); });
-  var top = C.GAPS.HEAD, cardY = top + SEQ.BAR, y0 = cardY + SEQ.PH + SEQ.GAP, yEnd = n._h - 10;
+  var top = C.GAPS.HEAD, cardY = top + SEQ.BAR, y0 = cardY + SEQ.PH + SEQ.GAP, yEnd = (n._bh || n._h) - 10;   // _bh: above the labels' sections
   var cur = seqSel && seqSel.id === n.id ? seqSel.step : -1, many = n.seqScen.length > 1;
   // whole-box selection (the box or something around it) keeps every message bright
   var all = !selected || within(n, selected);
@@ -8495,6 +8879,7 @@ function showLabel(prev, key) {
     var on = k === hoverKey || k === pinKey;
     o.lab.classList.toggle('reveal', on); o.path.classList.toggle('hover', on);
     if (on && o.lab.nextSibling) L.labels.appendChild(o.lab);   // on top of the other labels
+    if (ioEls.size) ioLight(k, on);   // labels in the boxes: its rows
   });
 }
 // leaving waits a moment: the revealed label may cover the arrow the pointer came from
@@ -8504,8 +8889,14 @@ function hoverLabel(key) {
   var prev = hoverKey; hoverKey = key; showLabel(prev, key);
 }
 function pinLabel(key) { var prev = pinKey; pinKey = key && key !== pinKey ? key : null; showLabel(prev, pinKey); }
+// labels in the boxes: the arrows as placeLabels() gives them, without labels to place
+function bareArrows(geo) {
+  var m = new Map();
+  agg.forEach(function (x) { var pts = C.arrowPoints(x, geo); if (pts) m.set(x.key, { x: x, pts: pts, lines: [], w: 0, h: 0, at: pts[0], full: true, mark: null, hot: hotArrow(x) }); });
+  return m;
+}
 function drawEdges(geo) {
-  var seen = new Set(), P = C.placeLabels(geo, agg, hotArrow), LB = C.LBL;
+  var io = ioOn(), seen = new Set(), P = io ? bareArrows(geo) : C.placeLabels(geo, agg, hotArrow), LB = C.LBL;
   agg.forEach(function (x) {
     var ra = geo.get(x.a.id), it = P.get(x.key);
     if (!it) return;
@@ -8525,12 +8916,13 @@ function drawEdges(geo) {
       o = { path: path, hit: hitp, lab: lab, mark: mark, text: null }; edgeEls.set(key, o);
     }
     // class, colour and text are refreshed every time: opening a box changes which relationships an arrow stands for
-    var shown = hoverKey === x.key || pinKey === x.key, hc = HU ? HU.edgeClass(x.raw) : '';   // hc: compare mode (history)
+    var shown = hoverKey === x.key || pinKey === x.key || ioHot.indexOf(x.key) >= 0, hc = HU ? HU.edgeClass(x.raw) : '';   // hc: compare mode (history)
     o.path.setAttribute('class', 'e ' + kc(x.k) + (x.dash ? ' dash' : '') + (shown ? ' hover' : '') + hc);
     o.path.setAttribute('marker-end', 'url(#a-' + ((HU && HU.edgeMarker(x.raw)) || x.k) + ')');
     o.lab.setAttribute('class', 'elab ' + kc(x.k) + (it.full ? '' : ' folded') + (shown ? ' reveal' : '') + hc);
+    if (io) o.lab.setAttribute('display', 'none'); else if (o.lab.hasAttribute('display')) o.lab.removeAttribute('display');   // labels in the boxes: none on the arrow
     var textEl = o.lab.children[1];
-    if (o.text !== x.text) { o.text = x.text; textEl.textContent = ''; it.lines.forEach(function (l) { mk('tspan', {}, textEl).textContent = l; }); o.lab.setAttribute('aria-label', 'Arrow label: ' + x.text); }
+    if (!io && o.text !== x.text) { o.text = x.text; textEl.textContent = ''; it.lines.forEach(function (l) { mk('tspan', {}, textEl).textContent = l; }); o.lab.setAttribute('aria-label', 'Arrow label: ' + x.text); }
     markModes(o.path, x.modes); markModes(o.lab, x.modes);
     o.path.classList.toggle('hot', it.hot); o.lab.classList.toggle('hot', it.hot);
     var d;
@@ -8655,7 +9047,7 @@ function drawFlows(geo) {
       var p = mk('path', { 'class': 'fband flow-' + SCEN[f.si].tone + (dim ? ' fdim' : ''), d: o.d }, L.flows);
       if (n > 1) { p.setAttribute('stroke-dasharray', L0 + ' ' + L0 * (n - 1)); p.setAttribute('stroke-dashoffset', String(-k * L0)); }
     });
-    flowChips(o.pts, list, dim, o.lr);
+    if (!(ioOn() && (o.x.rowA || o.x.rowB))) flowChips(o.pts, list, dim, o.lr);   // labels in the boxes: the chips are on its rows
   });
   plan.loose.forEach(function (list) {
     var ra = geo.get(list.a.id), rb = geo.get(list.b.id); if (!ra || !rb) return;
@@ -9717,6 +10109,13 @@ function endPtr(ev) {
   var ek = d.target.closest && d.target.closest('[data-ekey]');
   if (ek) { pinLabel(ek.dataset.ekey); return; }
   if (pinKey) pinLabel(null);
+  // labels in the boxes: a section's header folds or unfolds it, "+K more" shows every row, a row selects both its ends
+  var iox = d.target.closest && d.target.closest('[data-iohead], [data-iomore], [data-iorow]');
+  if (iox) {
+    lastTap = { id: null, t: 0 };
+    if (editing() && window.ARCH_EDIT.onClick && window.ARCH_EDIT.onClick(iox.closest('.nd').dataset.id)) return;   // e.g. picking where a connection goes
+    ioClick(iox); return;
+  }
   // inside a box that shows its sequence: header / scenario buttons, a message, a participant card
   var host = d.target.closest && d.target.closest('.nd');
   var sq = host && (d.target.closest('[data-seqact]') || d.target.closest('[data-seqstep]') || d.target.closest('[data-seqpart]'));
@@ -9747,6 +10146,14 @@ function endPtr(ev) {
 }
 on(svg, 'pointerup', endPtr);
 on(svg, 'pointercancel', endPtr);
+// labels in the boxes: the pointer on a row (a header, "+K more") lights its arrows and the rows at their other ends
+on(svg, 'pointerover', function (ev) {
+  if (!ioEls.size) return;
+  var r = ev.target.closest && ev.target.closest('[data-iohead], [data-iomore], [data-iorow]'), keys = [];
+  if (r) ioEls.forEach(function (l, k) { if (l.indexOf(r) >= 0) keys.push(k); });
+  if (keys.join('\u0000') !== ioHot.join('\u0000')) ioHover(keys);
+});
+on(svg, 'pointerleave', function () { if (ioHot.length) ioHover([]); });
 on(svg, 'wheel', function (ev) {
   ev.preventDefault();
   var r = svg.getBoundingClientRect();
@@ -9820,8 +10227,37 @@ document.getElementById('z-out').onclick = function () { centerZoom(0.8); };
 document.getElementById('z-fit').onclick = function () { var f = fitAll(); cam.x = f.x; cam.y = f.y; cam.s = f.s; fitCam = f; applyCam(); };
 document.querySelectorAll('#levels button').forEach(function (b) { b.onclick = function () { setLevel(+b.dataset.level); }; });
 document.querySelectorAll('#modes button').forEach(function (b) { b.onclick = function () { setMode(b.dataset.mode); }; });
-var lblBtn = document.getElementById('btn-labels');
-lblBtn.onclick = function () { showLabels = !showLabels; svg.classList.toggle('labels', showLabels); dsvg.classList.toggle('labels', showLabels); lblBtn.setAttribute('aria-pressed', String(showLabels)); writeHash(); };
+/* arrow labels: on the arrows (default), in the boxes, or off; the button (L) cycles through them. In the boxes every box with
+   arrows grows an IN and an OUT section (see "labels in the boxes" above); the two buttons next to it fold or unfold that
+   section in every box (and drop the reader's choices for single boxes). The Data view keeps its labels unless they are off. */
+var lblBtn = document.getElementById('btn-labels'), ioSeg = document.getElementById('io-seg'), LBL_NEXT = { arrow: 'box', box: 'off', off: 'arrow' }, LBL_DEFAULT = C.labelMode();
+function syncLabels() {
+  var m = C.labelMode(), d = C.ioDefault();
+  svg.classList.toggle('labels', m === 'arrow'); svg.classList.toggle('iomode', m === 'box'); dsvg.classList.toggle('labels', m !== 'off');
+  lblBtn.textContent = m === 'box' ? 'labels: in boxes' : 'labels'; lblBtn.setAttribute('aria-pressed', String(m !== 'off'));
+  if (!ioSeg) return;
+  ioSeg.hidden = m !== 'box';
+  ioSeg.querySelectorAll('[data-iodef]').forEach(function (b) {
+    var s = b.dataset.iodef, o = d[s], w = s === 'in' ? 'IN' : 'OUT';
+    b.setAttribute('aria-pressed', String(o)); b.textContent = (o ? '▾ ' : '▸ ') + w;
+    b.title = (o ? 'Fold' : 'Unfold') + ' the ' + w + ' section of every box (' + (s === 'in' ? 'the arrows that arrive' : 'the arrows that leave') + ')';
+  });
+}
+// m: 'arrow' | 'box' | 'off'; io (optional): { in, out } unfolded in every box
+function setLabels(m, io) {
+  var was = C.labelMode(), d0 = C.ioDefault(), relay;
+  C.setLabelMode(m);
+  if (io) ['in', 'out'].forEach(function (s) { if (typeof io[s] === 'boolean' && io[s] !== d0[s]) C.setIoDefault(s, io[s]); });
+  relay = (was === 'box') !== (C.labelMode() === 'box') || (C.labelMode() === 'box' && JSON.stringify(C.ioDefault()) !== JSON.stringify(d0));
+  syncLabels();
+  if (relay) relayout(keepView()); else if (view === 'map') redraw();
+  writeHash();
+}
+lblBtn.onclick = function () { setLabels(LBL_NEXT[C.labelMode()]); };
+if (ioSeg) on(ioSeg, 'click', function (ev) {
+  var b = ev.target.closest('[data-iodef]'); if (!b) return;
+  var io = {}; io[b.dataset.iodef] = !C.ioDefault()[b.dataset.iodef]; setLabels('box', io);
+});
 /* arrow style: right-angled (orthogonal) or straight. Only the map's arrows are affected, not the pinned board or the diagrams. */
 var edgesBtn = document.getElementById('btn-edges'), EDGES_DEFAULT = C.edgeStyle();
 function syncEdges() { edgesBtn.textContent = 'edges: ' + (C.edgeStyle() === 'orthogonal' ? 'square' : 'straight'); }
@@ -10053,6 +10489,7 @@ on(document, 'keydown', function (ev) {
   else if (view === 'data' && (ev.key === 'k' || ev.key === 'K')) setKeys(!dKeys);
   else if (view === 'data' && (ev.key === 'j' || ev.key === 'J')) setLines(linesHash() === 'all' ? DLINES0 : { refs: true, struct: true, maps: true });   // every line, or the default
   else if (HAS_DATA && (ev.key === 'a' || ev.key === 'A')) setView('data');
+  else if (view === 'dynamic' && /^[fF0+=-]$/.test(ev.key)) dzKeyDown(ev.key);   // fit, 100 %, zoom in, zoom out (Dynamic)
   else if (ev.key === 'f' || ev.key === 'F') document.getElementById('z-fit').click();
   else if (ev.key === '+' || ev.key === '=') centerZoom(1.25);
   else if (ev.key === '-') centerZoom(0.8);
@@ -10277,9 +10714,11 @@ function renderDyn() {
   var tone = SCEN[dyn.sc] ? SCEN[dyn.sc].tone : '', sw = document.getElementById('dyn-sw');
   document.getElementById('dyn-wrap').className = 'scroll' + (tone ? ' flow flow-' + tone : '');
   if (sw) { sw.className = 'fsw' + (tone ? ' flow-' + tone : ''); sw.title = tone ? 'Flow colour: ' + tone : ''; }
+  dzCheck();   // a new scenario, level or style: the zoom goes back to fit
   if (dyn.style === 'collab') drawCollab(steps);
   else if (dyn.style === 'seq') drawSeq(steps);
   else drawList(steps);
+  dzSync(steps.length);
   if (view === 'dynamic' && !selected) renderPanel();
 }
 function dispName(n) { return dyn.level === 'pins' && !isPinned(n.id) && pins.some(function (id) { return within(byId[id], n); }) ? 'rest of ' + n.name : n.name; }
@@ -10300,8 +10739,8 @@ function drawCollab(steps) {
   colKeys.forEach(function (c, ci) { var list = cols[c], colH = list.length * BH + (list.length - 1) * RGAP;
     list.forEach(function (n, i) { pos.set(n, { x: M + ci * (BW + CGAP), y: M + (H - 2 * M - colH) / 2 + i * (BH + RGAP), w: BW, h: BH }); }); });
   host.setAttribute('viewBox', '-10 -10 ' + (W + 20) + ' ' + (H + 20)); host.classList.add('fit');
-  var ge = svgEl('g', {}, host), gn = svgEl('g', {}, host), gt = svgEl('g', {}, host);
-  var cs = steps[dyn.step];
+  var cg = svgEl('g', { 'class': 'dz-cam' }, host), ge = svgEl('g', {}, cg), gn = svgEl('g', {}, cg), gt = svgEl('g', {}, cg);   // dz-cam: the zoom's camera
+  var cs = steps[dyn.step]; dz.focus = null;
   parts.forEach(function (n) { var r = pos.get(n), el = cardInto(gn, n, r.x, r.y, r.w, r.h, { name: dispName(n) }); if (cs && (cs.a === n || cs.b === n)) el.classList.add('sel'); });
   var pairs = new Map();
   steps.forEach(function (s) { var key = s.a.id + '>' + s.b.id; if (!pairs.has(key)) pairs.set(key, []); pairs.get(key).push(s); });
@@ -10322,6 +10761,7 @@ function drawCollab(steps) {
       if (!boxes.some(function (bx) { return hit(r, bx); }) && !placed.some(function (bx) { return hit(r, bx); })) { at = q; return true; } return false; });
     if (!at) at = [(p1[0] + p2[0]) / 2 + ox * 3, (p1[1] + p2[1]) / 2 + oy * 3];
     placed.push({ x: at[0] - w / 2, y: at[1] - h / 2, w: w, h: h });
+    if (isCur) dz.focus = dzUnion([A, B, placed[placed.length - 1]]);   // what a zoomed-in view brings into view
     var lab = svgEl('g', { 'class': 'dlab' }, gt);
     svgEl('rect', { x: at[0] - w / 2, y: at[1] - h / 2, width: w, height: h, rx: 6 }, lab);
     lines.forEach(function (l, i) {
@@ -10331,14 +10771,15 @@ function drawCollab(steps) {
 }
 
 function drawSeq(steps) {
-  var host = document.getElementById('dyn-seq'); host.innerHTML = '';
+  var host = document.getElementById('dyn-seq'), sk = dzScroll(); host.innerHTML = '';   // zoomed: the scroll stays where the reader left it
   var parts = participants(steps), SW = 260, HEAD = 80, ROW = 40, PADB = 36;
   // Lanes fit the width the view has: stretched up to LMAX each, centred when even that leaves room. When LMIN
   // lanes do not fit, the whole grid is zoomed out (CSS zoom keeps the sticky header and step list working)
   // down to ZMIN; only beyond that does it scroll sideways. A hidden view (width 0) keeps the old 196px lanes.
   var LMIN = 150, LMAX = 260, ZMIN = .7, ww = document.getElementById('dyn-wrap').clientWidth;
   var z = ww && SW + parts.length * LMIN > ww ? Math.max(ZMIN, ww / (SW + parts.length * LMIN)) : 1;
-  host.style.zoom = z < 1 ? String(z) : '';
+  // the reader's zoom (dz) scales that fitted grid as it is (zz); the lanes keep the fitted layout
+  var zz = dzSeqZ(z, ww / 2 / SW); host.style.zoom = zz !== 1 ? String(zz) : '';
   var avail = ww ? Math.floor(ww / z - SW) : parts.length * 196;
   var LW = parts.length ? Math.max(LMIN, Math.min(LMAX, avail / parts.length)) : LMAX;
   var BW = Math.max(parts.length * LW, 400, avail), OX = (BW - parts.length * LW) / 2, CW = Math.min(180, LW - 16);
@@ -10394,22 +10835,25 @@ function drawSeq(steps) {
     svgEl('text', { 'class': 'num-t', x: xa, y: y + 3.5, 'text-anchor': 'middle' }, g, String(s.n));
   });
   // keep the current step in view, below the sticky header and right of the sticky sidebar
-  // (diagram units times z = the wrap's scroll pixels)
+  // (diagram units times zz = the wrap's scroll pixels)
   var wrap = document.getElementById('dyn-wrap');
+  if (sk) { wrap.scrollLeft = sk[0]; wrap.scrollTop = sk[1]; }
   if (cs) {
-    var zH = HEAD * z, zS = SW * z;
-    var top = (HEAD + dyn.step * ROW) * z, viewTop = wrap.scrollTop + zH, viewBot = wrap.scrollTop + wrap.clientHeight;
-    if (top < viewTop + 8 || top + ROW * z > viewBot - 8) wrap.scrollTop = Math.max(0, top - zH - (wrap.clientHeight - zH) / 2);
-    var lo2 = (SW + Math.min(x[cs.a.id], x[cs.b.id]) - 110) * z, hi2 = (SW + Math.max(x[cs.a.id], x[cs.b.id]) + 110) * z;
+    var zH = HEAD * zz, zS = SW * zz;
+    var top = (HEAD + dyn.step * ROW) * zz, viewTop = wrap.scrollTop + zH, viewBot = wrap.scrollTop + wrap.clientHeight;
+    if (top < viewTop + 8 || top + ROW * zz > viewBot - 8) wrap.scrollTop = Math.max(0, top - zH - (wrap.clientHeight - zH) / 2);
+    var lo2 = (SW + Math.min(x[cs.a.id], x[cs.b.id]) - 110) * zz, hi2 = (SW + Math.max(x[cs.a.id], x[cs.b.id]) + 110) * zz;
     if (lo2 < wrap.scrollLeft + zS || hi2 > wrap.scrollLeft + wrap.clientWidth) wrap.scrollLeft = Math.max(0, (lo2 + hi2) / 2 - zS - (wrap.clientWidth - zS) / 2);
   }
 }
 
 // redraw the sequence when its view changes width (window resize, panel, size menu); disconnected in teardown()
-var seqWidth = 0, seqRO = window.ResizeObserver ? new ResizeObserver(function (en) {
-  var w = Math.round(en[0].contentRect.width);
+var seqWidth = 0, seqOW = 0, seqRO = window.ResizeObserver ? new ResizeObserver(function (en) {
+  // zoomed, scrollbars that come or go (the outer width the same) do not lay the lanes out again
+  var w = Math.round(en[0].contentRect.width), ow = en[0].target.offsetWidth, sb = dz.s !== 1 && ow === seqOW; seqOW = ow;
+  if (view === 'dynamic') dzHud();   // the zoom buttons: a row when the view gets short
   if (w === seqWidth) return; seqWidth = w;
-  if (w && view === 'dynamic' && dyn.style === 'seq') renderDyn();
+  if (w && !sb && view === 'dynamic' && dyn.style === 'seq') renderDyn();
 }) : null;
 if (seqRO) seqRO.observe(document.getElementById('dyn-wrap'));
 
@@ -10421,6 +10865,190 @@ function drawList(steps) {
         s.labels.map(esc).join('<br>') + '</td>' + (hasData ? '<td><div class="dchips">' + dStepChips(s.raw) + '</div></td>' : '') + (NV ? '<td>' + (s.modes.length === NV ? '<span class="chip">all</span>' : s.modes.split('').map(chip).join(' ')) + '</td>' : '') + '</tr>';
     }).join('') + '</tbody></table>';
 }
+
+/* ---------------- zoom (Dynamic view) ----------------
+   dz.s is the size relative to the fitted diagram: 1 = fit, what the view shows before any zoom (the collaboration diagram
+   fitted in the view, the sequence diagram fitted to its width or centred, the step table at its usual text size). The
+   collaboration diagram has a camera like the map's (dz.x, dz.y: a translate in viewBox units, applied to its .dz-cam group);
+   the sequence diagram multiplies its fitted CSS zoom by dz.s (the sticky participant header and step column scale with the
+   grid, so they stay aligned with the lanes) and scrolls; the step table scales its text. Kept while stepping and playing
+   (the current step is brought into view); a new scenario, level or style fits again. +, −, fit buttons, keys + − F 0,
+   the wheel (the collaboration diagram as on the map; the sequence and the table scroll, Ctrl + wheel zooms), pinch, and a
+   drag pans when zoomed. In the URL as dynzoom=; export takes the whole diagram whatever the zoom. */
+var dz = { s: 1, x: 0, y: 0, fz: 1, zcap: 2.5, key: '', focus: null, centre: false, anim: null, ht: null, ptrs: new Map(), drag: null, dragEnd: 0, touch: null };
+function dzKey() { return dyn.sc + '|' + dyn.level + '|' + dyn.style; }
+function dzCheck() { var k = dzKey(); if (k !== dz.key) { dz.key = k; dzStopAnim(); dz.s = 1; dz.x = dz.y = 0; dz.centre = false; } }
+function dzStopAnim() { if (dz.anim) { cancelAnimationFrame(dz.anim); dz.anim = null; } }
+function dzFitted() { return dz.s === 1 && !dz.x && !dz.y; }
+function dzSnap(s) { return Math.abs(s - 1) < 0.01 ? 1 : s; }
+function dzUnion(rs) { var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; rs.forEach(function (r) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); }); return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; }
+// the collaboration diagram's viewBox as fitted in its svg (meet): k screen px per unit, (ox, oy) where its origin is on screen
+function dzView() {
+  var host = document.getElementById('dyn-collab'), vb = host.viewBox && host.viewBox.baseVal, r = host.getBoundingClientRect();
+  if (!vb || !vb.width || !vb.height || !r.width || !r.height) return null;
+  var k = Math.min(r.width / vb.width, r.height / vb.height);
+  return { k: k, ox: r.left + (r.width - vb.width * k) / 2 - vb.x * k, oy: r.top + (r.height - vb.height * k) / 2 - vb.y * k, r: r };
+}
+// how far dz.s goes: the collaboration diagram from half the fit to 250 % of its own size; the sequence from 50 % of its
+// own size (smaller, the participants' names are no longer readable) to 250 %, or less where its sticky step column would
+// take more than half the view's width (dz.zcap); the fit always included; the table's text from 70 % to 200 %
+function dzRange() {
+  if (dyn.style === 'list') return [0.7, 2];
+  if (dyn.style === 'seq') return [Math.min(1, 0.5 / dz.fz), Math.max(1, dz.zcap / dz.fz)];
+  var v = dzView(); return [0.5, v ? Math.max(1, 2.5 / v.k) : 4];
+}
+function dzClamp(s) { var r = dzRange(); return Math.max(r[0], Math.min(r[1], s)); }
+// drawSeq: the fitted zoom z times the reader's; cap: the zoom at which the step column takes half the view
+function dzSeqZ(z, cap) { dz.fz = z; dz.zcap = cap > 0 ? Math.min(2.5, cap) : 2.5; dz.s = dzClamp(dz.s); return z * dz.s; }
+function dzScroll() { var w = document.getElementById('dyn-wrap'); return dz.s !== 1 ? [w.scrollLeft, w.scrollTop] : null; }
+function dzApply() {
+  var g = document.querySelector('#dyn-collab .dz-cam'); if (!g) return;
+  if (dzFitted()) g.removeAttribute('transform');
+  else g.setAttribute('transform', 'translate(' + dz.x.toFixed(2) + ',' + dz.y.toFixed(2) + ') scale(' + dz.s.toFixed(4) + ')');
+}
+// after a draw (n: its step count) or a zoom: the camera, the list's text size, the buttons, the URL
+function dzSync(n) {
+  var wrap = document.getElementById('dyn-wrap'), zb = document.getElementById('dyn-zoom'), L = dyn.style === 'list';
+  if (dyn.style !== 'seq') dz.s = dzClamp(dz.s);
+  document.getElementById('dyn-list').style.zoom = L && dz.s !== 1 ? String(dz.s) : '';
+  if (dyn.style === 'collab') { dzApply(); if (n != null) { dzFollow(dz.centre); dz.centre = false; } }
+  wrap.classList.toggle('dz-pan', !L && !dzFitted());
+  if (zb) {
+    if (n != null) zb.hidden = !n;
+    [['dyz-in', L ? 'Larger text (+)' : 'Zoom in (+)'], ['dyz-out', L ? 'Smaller text (−)' : 'Zoom out (−)'], ['dyz-fit', L ? 'Usual text size (F)' : 'Fit (F)']].forEach(function (p) {
+      var b = document.getElementById(p[0]); b.title = p[1]; b.setAttribute('aria-label', p[1].replace(/ \(.\)$/, ''));
+    });
+  }
+  dzHud();
+  if (n == null) { clearTimeout(dz.ht); dz.ht = setTimeout(writeHash, 250); }
+}
+// the buttons: clear of the view's scrollbars, in a row when the view is too short for the column
+function dzHud() {
+  var wrap = document.getElementById('dyn-wrap'), zb = document.getElementById('dyn-zoom'); if (!zb || !wrap.clientHeight) return;
+  zb.style.setProperty('--dz-sbx', Math.max(0, wrap.offsetWidth - wrap.clientWidth) + 'px');
+  zb.style.setProperty('--dz-sby', Math.max(0, wrap.offsetHeight - wrap.clientHeight) + 'px');
+  zb.classList.toggle('dz-row', wrap.clientHeight < 150);
+}
+// the collaboration camera to (s, x, y), animated like the map's
+function dzMoveTo(s, x, y) {
+  dzStopAnim();
+  var c0 = { s: dz.s, x: dz.x, y: dz.y }, t0 = performance.now();
+  function done() { dz.s = s; dz.x = x; dz.y = y; dzApply(); dzSync(); }
+  if (reduce || !document.getElementById('dyn-collab').clientWidth) { done(); return; }
+  function step(now) {
+    var t = Math.min(1, (now - t0) / 380), e = ease(t);
+    dz.s = lerp(c0.s, s, e); dz.x = lerp(c0.x, x, e); dz.y = lerp(c0.y, y, e); dzApply();
+    if (t < 1) dz.anim = requestAnimationFrame(step); else { dz.anim = null; done(); }
+  }
+  dz.anim = requestAnimationFrame(step);
+}
+// zoomed, the current step (its two boxes and its label) is brought into view when it is outside (centred on that axis);
+// centre: centre it anyway (a zoom from the URL or a tool)
+function dzFollow(centre) {
+  var f = dz.focus, v = dzView(); if (!f || !v || dzFitted()) return;
+  var ux0 = (v.r.left - v.ox) / v.k, uy0 = (v.r.top - v.oy) / v.k, uw = v.r.width / v.k, uh = v.r.height / v.k, m = 16 / v.k;
+  var x0 = f.x * dz.s + dz.x, x1 = (f.x + f.w) * dz.s + dz.x, y0 = f.y * dz.s + dz.y, y1 = (f.y + f.h) * dz.s + dz.y, nx = dz.x, ny = dz.y;
+  if (centre || x0 < ux0 + m || x1 > ux0 + uw - m) nx += ux0 + uw / 2 - (x0 + x1) / 2;
+  if (centre || y0 < uy0 + m || y1 > uy0 + uh - m) ny += uy0 + uh / 2 - (y0 + y1) / 2;
+  if (nx !== dz.x || ny !== dz.y) dzMoveTo(dz.s, nx, ny);
+}
+// zoom by f at a point on screen (client px): it stays under the pointer
+function dzZoomAt(f, cx, cy) {
+  if (dyn.style === 'collab') {
+    var v = dzView(); if (!v) return;
+    dzStopAnim();
+    var s = dzSnap(dzClamp(dz.s * f)), ux = (cx - v.ox) / v.k, uy = (cy - v.oy) / v.k; f = s / dz.s;
+    dz.x = ux - (ux - dz.x) * f; dz.y = uy - (uy - dz.y) * f; dz.s = s;
+    if (s === 1 && Math.abs(dz.x) < 0.5 && Math.abs(dz.y) < 0.5) dz.x = dz.y = 0;
+  } else if (dyn.style === 'seq') {
+    var host = document.getElementById('dyn-seq'), wrap = document.getElementById('dyn-wrap'), body = host.querySelector('.seq-body'); if (!body) return;
+    var s2 = dzSnap(dzClamp(dz.s * f)); if (s2 === dz.s) return;
+    var z0 = dz.fz * dz.s, z1 = dz.fz * s2, r0 = body.getBoundingClientRect(), bx = (cx - r0.left) / z0, by = (cy - r0.top) / z0;
+    dz.s = s2; host.style.zoom = z1 !== 1 ? String(z1) : '';
+    var r1 = body.getBoundingClientRect();
+    wrap.scrollLeft += r1.left + bx * z1 - cx; wrap.scrollTop += r1.top + by * z1 - cy;
+  } else dz.s = dzSnap(dzClamp(dz.s * f));
+  dzSync();
+}
+function dzCentre(f) { var w = document.getElementById('dyn-wrap'), r = w.getBoundingClientRect(); dzZoomAt(f, r.left + w.clientWidth / 2, r.top + w.clientHeight / 2); }
+// fit: today's view again (the sequence is laid out for the current width again)
+function dzFit() { if (dyn.style === 'collab') dzMoveTo(1, 0, 0); else if (dz.s !== 1) { dz.s = 1; renderDyn(); dzSync(); } }
+// 0: 100 %, one diagram unit (or the table's usual text) per CSS pixel
+function dz100() { var v = dyn.style === 'collab' && dzView(); dzCentre((dyn.style === 'list' ? 1 : dyn.style === 'seq' ? 1 / dz.fz : v ? 1 / v.k : dz.s) / dz.s); }
+function dzKeyDown(k) { if (k === 'f' || k === 'F') dzFit(); else if (k === '0') dz100(); else dzCentre(k === '-' ? 0.8 : 1.25); }
+// for the URL, the api and the agent tools: the zoom relative to the fit, centred on the current step
+function setDynZoom(s) {
+  s = +s; if (!(s > 0)) return dz.s;
+  dzCheck(); dzStopAnim(); dz.s = dzSnap(s); dz.x = dz.y = 0; dz.centre = dz.s !== 1;
+  if (view === 'dynamic') renderDyn(); else dzSync();
+  return dz.s;
+}
+(function () {
+  var wrap = document.getElementById('dyn-wrap');
+  on(document.getElementById('dyz-in'), 'click', function () { dzCentre(1.25); });
+  on(document.getElementById('dyz-out'), 'click', function () { dzCentre(0.8); });
+  on(document.getElementById('dyz-fit'), 'click', dzFit);
+  // the wheel: on the collaboration diagram as on the map (it zooms, sideways it pans); the sequence and the table keep
+  // scrolling, and Ctrl + wheel (a trackpad pinch) zooms them. A Ctrl + wheel notch is one button press at most.
+  on(wrap, 'wheel', function (ev) {
+    var C = dyn.style === 'collab', step = Math.max(0.8, Math.min(1.25, Math.exp(-ev.deltaY * 0.01)));
+    if (C) {
+      ev.preventDefault();
+      if (ev.ctrlKey) dzZoomAt(step, ev.clientX, ev.clientY);
+      else if (Math.abs(ev.deltaY) >= Math.abs(ev.deltaX)) dzZoomAt(Math.exp(-ev.deltaY * 0.0016), ev.clientX, ev.clientY);
+      else if (!dzFitted()) { var v = dzView(); if (v) { dzStopAnim(); dz.x -= ev.deltaX / v.k; dzSync(); } }
+    } else if (ev.ctrlKey) { ev.preventDefault(); dzZoomAt(step, ev.clientX, ev.clientY); }
+  }, { passive: false });
+  // a drag pans when zoomed: the collaboration camera (any pointer; two fingers pinch), the sequence's scroll (a mouse:
+  // touch scrolls it natively). The click that ends a drag is not a click on a step or a box.
+  on(wrap, 'pointerdown', function (ev) {
+    if (ev.button > 0 || dyn.style === 'list' || !ev.target.closest) return;
+    var C = dyn.style === 'collab';
+    if (C) { if (!ev.target.closest('#dyn-collab')) return; if (ev.isPrimary) dz.ptrs.clear(); dz.ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); }
+    else if (ev.pointerType !== 'mouse' || !ev.target.closest('#dyn-seq')) return;
+    dz.drag = !dzFitted() && (!C || dz.ptrs.size === 1) ? { id: ev.pointerId, x: ev.clientX, y: ev.clientY, sx: C ? dz.x : wrap.scrollLeft, sy: C ? dz.y : wrap.scrollTop, moved: false } : null;
+  });
+  on(wrap, 'pointermove', function (ev) {
+    if (dz.ptrs.has(ev.pointerId)) {
+      var prev = dz.ptrs.get(ev.pointerId), now = { x: ev.clientX, y: ev.clientY }; dz.ptrs.set(ev.pointerId, now);
+      if (dz.ptrs.size === 2) {
+        var pts = Array.from(dz.ptrs.values()), o = pts[0] === now ? pts[1] : pts[0];
+        var d0 = Math.hypot(prev.x - o.x, prev.y - o.y), d1 = Math.hypot(now.x - o.x, now.y - o.y);
+        if (d0 > 0) dzZoomAt(d1 / d0, (now.x + o.x) / 2, (now.y + o.y) / 2);
+        dz.drag = null; return;
+      }
+    }
+    var d = dz.drag; if (!d || d.id !== ev.pointerId) return;
+    var dx = ev.clientX - d.x, dy = ev.clientY - d.y;
+    if (!d.moved) {
+      if (Math.hypot(dx, dy) <= 4) return;
+      d.moved = true; dzStopAnim(); wrap.classList.add('dz-panning');
+      try { wrap.setPointerCapture(ev.pointerId); var sel = window.getSelection(); if (sel) sel.removeAllRanges(); } catch (e) {}   // a pan, not a text selection
+    }
+    if (dyn.style === 'collab') { var v = dzView(); if (v) { dz.x = d.sx + dx / v.k; dz.y = d.sy + dy / v.k; dzApply(); } }
+    else { wrap.scrollLeft = d.sx - dx; wrap.scrollTop = d.sy - dy; }
+  });
+  function end(ev) {
+    dz.ptrs.delete(ev.pointerId);
+    var d = dz.drag; if (!d || d.id !== ev.pointerId) return;
+    dz.drag = null;
+    if (d.moved) { dz.dragEnd = performance.now(); wrap.classList.remove('dz-panning'); dzSync(); }
+  }
+  on(wrap, 'pointerup', end); on(wrap, 'pointercancel', end);
+  on(wrap, 'click', function (ev) { if (performance.now() - dz.dragEnd < 300) { ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);
+  // two fingers on the sequence or the table: touch events, since the browser keeps one-finger scrolling there
+  function far(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+  on(wrap, 'touchstart', function (ev) { dz.touch = dyn.style !== 'collab' && ev.touches.length === 2 ? far(ev.touches) : null; }, { passive: true });
+  on(wrap, 'touchmove', function (ev) {
+    if (dz.touch == null || ev.touches.length !== 2) return;
+    if (ev.cancelable) ev.preventDefault();
+    var t = ev.touches, d = far(t);
+    if (d > 0 && dz.touch > 0) dzZoomAt(d / dz.touch, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
+    dz.touch = d;
+  }, { passive: false });
+  function tend(ev) { if (ev.touches.length < 2) dz.touch = null; }
+  on(wrap, 'touchend', tend, { passive: true }); on(wrap, 'touchcancel', tend, { passive: true });
+})();
 
 function goStep(i) { var n = dynSteps().steps.length; if (!n) return; dyn.step = Math.max(0, Math.min(n - 1, i)); selected = null; renderDyn(); renderPanel(); }
 function stopPlay() { if (dyn.timer) { clearInterval(dyn.timer); dyn.timer = null; } var b = document.getElementById('dyn-play'); if (b) b.textContent = '▶ play'; }
@@ -11335,6 +11963,7 @@ function viewSvg() {
   } else if (view === 'pins' || dyn.style === 'collab') {
     var src = document.getElementById(view === 'pins' ? 'pins' : 'dyn-collab'), v = (src.getAttribute('viewBox') || '0 0 800 600').split(/[\s,]+/).map(Number);
     out = src.cloneNode(true); out.removeAttribute('id'); out.removeAttribute('style'); out.classList.remove('fit');
+    var zcam = out.querySelector('.dz-cam'); if (zcam) zcam.removeAttribute('transform');   // the whole diagram, whatever the zoom
     w = v[2]; h = v[3];
     var b0 = mk('g', {}); mk('rect', { x: v[0], y: v[1], width: v[2], height: v[3], style: 'fill: var(--bg)' }, b0); out.insertBefore(b0, out.firstChild);
   } else if (dyn.style === 'seq') {
@@ -11683,7 +12312,7 @@ if (mmd) {
 /* ======================================================================
    URL state. The hash mirrors what is on screen, so any view can be linked, reloaded or screenshotted:
    #level=3  #open=api,orders  #sel=place-order  #variant=cloud  #labels=0  #theme=dark
-   #view=pins  #view=dynamic&scenario=checkout&at=3&style=seq&step=4  #panel=closed  #mm=min
+   #view=pins  #view=dynamic&scenario=checkout&at=3&style=seq&step=4&dynzoom=2 (dynzoom: × the fit)  #panel=closed  #mm=min
    #flows=upload,review  #legend=min (the flows legend folded; legend=full unfolds it)  #hide=web,minio (boxes hidden on the map)
    #edit=1 (edit mode: the editor opens it at load, with the edits kept in this browser)
    #mmd=flowchart | flowchart-lr | c4 (the Mermaid panel open, with that syntax)
@@ -11708,6 +12337,7 @@ function writeHash() {
   if (hidden.size) p.push('hide=' + hiddenIds().map(enc).join(','));   // boxes hidden on the map
   if (editing()) p.push('edit=1');   // edit mode (the editor reads it at load)
   if (view === 'dynamic' && SCEN[dyn.sc]) p.push('scenario=' + enc(SCEN[dyn.sc].id), 'at=' + dyn.level, 'style=' + dyn.style, 'step=' + (dyn.step + 1));
+  if (view === 'dynamic' && Math.round(dz.s * 100) !== 100) p.push('dynzoom=' + Math.round(dz.s * 100) / 100);   // the Dynamic view's zoom, × the fit
   // the Data view's selection: entity=a,b (the last is the primary one) · field=<entity>.<field> · schema=<id> · line=<key>; keys=1
   if (view === 'data' && HAS_DATA) {
     if (dsel.ents.length) p.push('entity=' + dsel.ents.map(enc).join(','));
@@ -11721,7 +12351,8 @@ function writeHash() {
   var sqs = Array.from(seqView.keys()).filter(function (id) { return isSeq(byId[id]) && visible(byId[id]); });
   if (sqs.length) p.push('seq=' + sqs.map(function (id) { return enc(id) + ':' + enc(SCEN[seqView.get(id)].id); }).join(','));
   if (seqSel && view === 'map') p.push('seqstep=' + enc(seqSel.id) + ':' + (seqSel.step + 1));
-  if (!showLabels) p.push('labels=0');
+  if (C.labelMode() !== LBL_DEFAULT) p.push('labels=' + ({ arrow: 'arrow', box: 'box', off: '0' })[C.labelMode()]);   // labels in the boxes, or off
+  if (C.labelMode() === 'box' && (C.ioDefault()['in'] || !C.ioDefault().out)) p.push('io=' + (['in', 'out'].filter(function (s) { return C.ioDefault()[s]; }).join(',') || 'none'));   // the sections unfolded in every box
   if (C.edgeStyle() !== EDGES_DEFAULT) p.push('edges=' + C.edgeStyle());
   if (theme !== THEME_DEFAULT) p.push('theme=' + theme);
   if (!panelOpen()) p.push('panel=closed');
@@ -11786,7 +12417,10 @@ if (HAS_DATA) {
   if (H.dzoom) dZoomId = H.dzoom;
 }
 if (H.edges) { C.setEdgeStyle(H.edges); syncEdges(); }
-if (H.labels === '0') { showLabels = false; svg.classList.remove('labels'); dsvg.classList.remove('labels'); lblBtn.setAttribute('aria-pressed', 'false'); }
+// labels=0 (or off): no arrow labels · labels=box: in the boxes, io=in,out (or in, out, none): the sections unfolded in every box
+if (H.labels) C.setLabelMode(H.labels === '0' || H.labels === 'off' ? 'off' : H.labels === 'box' || H.labels === 'boxes' ? 'box' : 'arrow');
+if (H.io) { var hio = String(H.io).split(','); C.setIoDefault('in', hio.indexOf('in') >= 0); C.setIoDefault('out', hio.indexOf('out') >= 0); }
+syncLabels();
 if (H.variant) VCH.forEach(function (c) { if (VBY[c].id === H.variant) mode = c; });
 if (mode !== 'all') { svg.setAttribute('data-mode', mode); document.querySelectorAll('#modes button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); }); }
 if (HAS_DYN) {
@@ -11794,6 +12428,7 @@ if (HAS_DYN) {
   if (LEVELS.map(String).concat(['map', 'pins']).indexOf(H.at) >= 0) { dyn.level = H.at; autoStyle(); }
   if (['collab', 'seq', 'list'].indexOf(H.style) >= 0) { dyn.style = H.style; dyn.styleChosen = true; }
   if (+H.step > 0) dyn.step = Math.floor(+H.step) - 1;
+  if (+H.dynzoom > 0) { dz.key = dzKey(); dz.s = dzSnap(+H.dynzoom); dz.centre = true; }   // dynzoom=2: twice the fitted size, on the current step
   syncDyn();
 }
 // a restart (the editor) can ask for boxes to open and one to select, on top of what the URL says
@@ -11833,6 +12468,7 @@ window.ARCH_EXPLORER = { ready: true, errors: [], warnings: CHECK.warnings,
   api: { setView: setView, setLevel: setLevel, setMode: setMode, reveal: function (id) { reveal(byId[id]); }, toggle: function (id) { toggle(byId[id]); },
     setScenario: function (i) { scSel.value = String(i); scSel.onchange(); }, setDynStyle: function (s) { document.querySelector('#dyn-style [data-st="' + s + '"]').click(); },
     setDynLevel: function (l) { document.querySelector('#dyn-level [data-lv="' + l + '"]').click(); }, sourceUrl: function (id) { return repoUrl(byId[id]); },
+    dynZoom: function () { return dz.s; }, setDynZoom: setDynZoom,   // the Dynamic view's zoom, × the fit (1 = fit)
     showSeq: function (id, scenarioId) { var j = -1; SCEN.forEach(function (s, i) { if (s.id === scenarioId) j = i; }); showSeq(byId[id], j >= 0 ? j : undefined); },
     showBoxes: function (id) { showBoxes(byId[id]); }, pickSeqStep: function (id, i) { pickSeqStep(byId[id], i); },
     // for the editor (and tests): read what is drawn, convert screen points, select, redraw
@@ -11844,6 +12480,9 @@ window.ARCH_EXPLORER = { ready: true, errors: [], warnings: CHECK.warnings,
     // for the agent tools (tools script): select several boxes (their parents open), pick a colour theme
     selectIds: function (ids) { var l = (ids || []).map(function (id) { return byId[id]; }).filter(Boolean); if (view !== 'map') setView('map'); if (l.some(isHidden)) { unhideFor(l); syncHidden(); } setSel(l); l.forEach(function (n) { ancestors(n).forEach(function (a) { expanded.add(a.id); seqView.delete(a.id); }); }); seqSel = null; relayout(); afterSel(); },
     setTheme: pickTheme,
+    // where arrow labels go ('arrow' | 'box' | 'off') and, in the boxes, the sections unfolded in every box ({ in, out })
+    labels: function () { var d = C.ioDefault(); return { mode: C.labelMode(), 'in': d['in'], out: d.out }; },
+    setLabels: function (m, io) { setLabels(m === 'box' || m === 'off' || m === 'arrow' ? m : C.labelMode(), io); return { mode: C.labelMode(), 'in': C.ioDefault()['in'], out: C.ioDefault().out }; },
     // flows on the map: scenario ids in, the ones now on out (with their colours); [] turns them off
     setFlows: function (ids) { if (view !== 'map') setView('map'); setFlows(scIndexes(ids)); return flowsOn.map(function (si) { return { id: SCEN[si].id, name: SCEN[si].name, color: SCEN[si].tone, steps: liftedSteps(si, rep).steps.length }; }); },
     flows: function () { return flowsOn.map(function (si) { return { id: SCEN[si].id, name: SCEN[si].name, color: SCEN[si].tone }; }); },
@@ -11884,7 +12523,7 @@ if (HU) { HU.ready(); writeHash(); }   // the hash names the version shown (writ
 function teardown() {
   AC.abort(); if (HU) HU.stop();
   stopPlay(); stopSeqPlay(); if (anim) cancelAnimationFrame(anim); clearTimeout(relayout._guard); clearTimeout(hoverT);
-  if (seqRO) seqRO.disconnect();
+  if (seqRO) seqRO.disconnect(); dzStopAnim(); clearTimeout(dz.ht); document.getElementById('dyn-list').style.zoom = '';
   if (mapRO) mapRO.disconnect();
   if (dRO) dRO.disconnect(); if (dAnim) cancelAnimationFrame(dAnim);
   [L.bounds, L.edges, L.nodes, L.labels, L.flows, L.ftags, document.getElementById('mm'), DL.clusters, DL.flows, DL.links, DL.cards, DL.labels, DL.ftags, dmm].forEach(function (g) { if (g) while (g.firstChild) g.removeChild(g.firstChild); });
@@ -11895,7 +12534,7 @@ function teardown() {
   if (flowsBtn) { flowsBtn.textContent = 'flows ▾'; flowsBtn.setAttribute('aria-pressed', 'false'); flowsBtn.setAttribute('aria-expanded', 'false'); }
   ['pins', 'dyn-collab', 'dyn-seq', 'dyn-list'].forEach(function (id) { document.getElementById(id).innerHTML = ''; });
   panel.innerHTML = '';
-  svg.classList.remove('has-sel', 'panning', 'lowzoom'); svg.classList.add('labels'); svg.removeAttribute('data-mode');
+  svg.classList.remove('has-sel', 'panning', 'lowzoom', 'iomode'); svg.classList.add('labels'); svg.removeAttribute('data-mode');
   dsvg.classList.remove('has-sel', 'panning', 'lowzoom'); dsvg.classList.add('labels');
   if (scModal.open) scModal.close();
   [exportMenu, themeMenu, sizeMenu, hits, flowsMenu].forEach(function (m) { if (m) m.hidden = true; });

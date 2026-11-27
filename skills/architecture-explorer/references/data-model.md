@@ -102,6 +102,8 @@ Closed boxes have a fixed size per type. The numbers are characters; longer text
 | `ext` | 224 × 96 | 22 | 27 | 28 |
 | `state` | 200 × 68 | 19 | 24 | 25 |
 
+When the reader puts the arrow labels in the boxes (features.md, "Labels in the boxes"), a box grows by its IN and OUT rows (its width stays), and a row holds `label → target` in about (w − 46) / 6.3 characters: 35 on a container, 33 on a person, 23 on a state, 4 fewer when the row carries a `+N`. A label of up to about 20 characters leaves room for the other box's name; longer text is cut with "…", the name first.
+
 A child should have a deeper level than its parent (system → container/store → component → code). Top-level boxes should be `person`, `system`, `ext` or `sibling`. Both are warnings, not errors. Levels that have no nodes disappear from the toolbar, the stats and the pinned board, so a model with only levels 1 and 2 is valid.
 
 ### `kind` (colour)

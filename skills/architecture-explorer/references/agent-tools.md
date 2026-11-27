@@ -42,6 +42,7 @@ Every edit tool is checked first (its own checks, then the page's validator), sh
 | [`get_entity`](#get_entity) | Get one data entity | model, data | page, MCP server |
 | [`show_data`](#show_data) | Show data in the Data view | view, data | page |
 | [`set_theme`](#set_theme) | Change the colour theme | view | page |
+| [`set_labels`](#set_labels) | Put the arrow labels on the arrows or in the boxes | view | page |
 | [`list_versions`](#list_versions) | List the versions of the architecture | history | page |
 | [`compare_versions`](#compare_versions) | Compare two versions | history | page |
 | [`show_version`](#show_version) | Show one version | history | page |
@@ -149,7 +150,7 @@ Run a SPARQL 1.1 SELECT or ASK query over the model's RDF graph (C4 ontology ter
 
 **What the reader is looking at** · needs view · page · read-only
 
-The current state of the page: tab (map, pins, dynamic, data), selected element ids, the boxes that are open, the boxes hidden on the map, the flows painted, the colour theme, edit mode and how many steps undo and redo have, and (with a data layer) what is selected in the Data view.
+The current state of the page: tab (map, pins, dynamic, data), selected element ids, the boxes that are open, the boxes hidden on the map, the flows painted, the colour theme, where the arrow labels are (labels: mode arrow, box or off, and in / out: the sections unfolded in every box), edit mode and how many steps undo and redo have, and (with a data layer) what is selected in the Data view.
 
 No arguments.
 
@@ -255,6 +256,7 @@ Open the Dynamic tab on one scenario (a key flow / use case), drawn as a collabo
 | `id` | string | required | A scenario id (get_model lists them under scenarios). |
 | `style` | `collab`, `seq`, `list` |  | collab: collaboration diagram · seq: sequence diagram · list: step table. |
 | `level` | integer |  | Draw the steps at this level (steps inside one box fold away). |
+| `zoom` | number |  | How large to draw it, relative to the view fitted: 1 fits (the default), 2 is twice that size, centred on the current step. For the step list, the text size (0.7 to 2). The page keeps it within its own limits. |
 
 ### show_flows
 
@@ -309,6 +311,18 @@ Switch the page's colour theme. auto follows the system's light or dark setting.
 | Argument | Type | | Description |
 |---|---|---|---|
 | `theme` | string | required | auto, light, dark, contrast, paper, blueprint or graphite. |
+
+### set_labels
+
+**Put the arrow labels on the arrows or in the boxes** · needs view · page · changes the view
+
+Where the map shows the labels of its arrows. arrow: on the arrows (the default). box: in the boxes, each box with arrows lists them under its body in two sections, IN (arrows arriving, "label ← source") and OUT (arrows leaving, "label → target"), and the arrows run to those rows; inputs and outputs say whether those sections are unfolded in every box (by default OUT unfolded and IN folded, so each label shows once, at the box that makes the call; a folded section is one header where its arrows meet). off: no labels. The layout changes with box (boxes grow by their rows). Returns the mode and the sections unfolded.
+
+| Argument | Type | | Description |
+|---|---|---|---|
+| `mode` | `arrow`, `box`, `off` |  | arrow · box · off; omit to keep the current one. |
+| `inputs` | boolean |  | Labels in the boxes: unfold the IN section of every box (true) or fold it (false). |
+| `outputs` | boolean |  | Labels in the boxes: unfold the OUT section of every box (true) or fold it (false). |
 
 ### list_versions
 

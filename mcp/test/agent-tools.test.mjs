@@ -90,6 +90,12 @@ test('view tools: hide and show boxes (map, hash, bar, panel button, X), open an
   await call(page, 'show_scenario', { id: 'annotate', style: 'collab', level: 2 });
   await settle();
   assert.match(await page.$eval('#dyn-collab', (e) => e.textContent), /Web app/);
+  // zoomed: twice the fitted size, in the URL; the export is still the whole diagram
+  assert.match(await call(page, 'show_scenario', { id: 'annotate', style: 'collab', level: 2, zoom: 2 }), /zoom 2 × the fit/);
+  await settle();
+  assert.match(await page.evaluate(() => location.hash), /&dynzoom=2(&|$)/);
+  assert.match(await page.$eval('#dyn-collab .dz-cam', (e) => e.getAttribute('transform')), /scale\(2\.0000\)/);
+  assert.doesNotMatch(await page.evaluate(() => window.ARCH_EXPLORER.viewSvg()), /dz-cam" transform/);
   await call(page, 'open_level', { level: 2 });
   // the panel's button, then X with a box selected, then Shift+X shows them all
   await call(page, 'focus_element', { id: 'worker' });

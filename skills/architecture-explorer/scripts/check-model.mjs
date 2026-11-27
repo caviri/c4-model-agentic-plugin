@@ -146,6 +146,27 @@ if (C && !noLayout) {
   info.push('LAYOUT   total (' + style + ' arrows): ' + (style === 'straight' ? bends + ' bent around a box, ' : overlaps + ' lying on another arrow, ') + crosses + ' crossings, ' + behindTotal + ' left behind a box, ' + folded + ' label collisions (drawn as markers)' +
     (bends + crosses ?'  (to straighten: put the two ends in neighbouring cells with at: [col, row] on every box of that group)' : ''));
   if (behindTotal) warnings.push(behindTotal + ' arrow(s) could not be routed around a box (see BEHIND lines): move one end next to the other with "at".');
+  // the same groups with the labels in the boxes (the labels button, #labels=box): each arrow runs from its OUT row to its
+  // IN row; rows whose text is cut with "…" (the page shows it whole on hover). Information only.
+  if (C.setLabelMode) {
+    C.setLabelMode('box');
+    const seenB = new Set(), cutList = [];
+    let crossB = 0, overB = 0, behindB = 0, rows = 0;
+    for (const g of groups) {
+      C.expanded.clear(); g.open.forEach((id) => C.expanded.add(id));
+      const geo = C.layout(), agg = C.route(geo, C.aggregate()), A = C.analyse(geo, agg);
+      const kid = (n) => (g.node ? n.p === g.node.id : !n.p), touches = (x) => kid(x.a) || kid(x.b);
+      for (const [p, q] of A.crossings) if (touches(p) && touches(q) && !seenB.has('c' + p.key + '|' + q.key)) { seenB.add('c' + p.key + '|' + q.key); crossB++; }
+      for (const [p, q] of A.overlaps || []) if (touches(p) && touches(q) && !seenB.has('o' + p.key + '|' + q.key)) { seenB.add('o' + p.key + '|' + q.key); overB++; }
+      for (const b of A.behind) if (b.boxes.some(kid) && !seenB.has('b' + b.x.key)) { seenB.add('b' + b.x.key); behindB++; }
+      if (A.rows) A.rows.cut.forEach((c) => { const k = 'r' + c.n.id + '|' + c.side + '|' + c.x.key; if (kid(c.n) && !seenB.has(k)) { seenB.add(k); cutList.push(c); } });
+      if (A.rows) geo.forEach((r, id) => { const n = C.byId[id]; if (kid(n) && n._io && !seenB.has('n' + id)) { seenB.add('n' + id); rows += n._io.filter((row) => row.x).length; } });
+    }
+    C.setLabelMode('arrow');
+    info.push('LAYOUT   labels in the boxes (' + style + ' arrows, OUT unfolded, IN folded): ' + overB + ' lying on another arrow, ' + crossB + ' crossings, ' + behindB + ' left behind a box, ' +
+      cutList.length + ' of ' + rows + ' rows cut with "…" (shown whole on hover)');
+    if (verbose) for (const c of cutList) info.push('  cut     ' + c.side.toUpperCase() + ' row of "' + nm(c.n) + '": ' + C.ioLabel(c.x).text + (c.side === 'out' ? ' → ' + nm(c.x.b) : ' ← ' + nm(c.x.a)));
+  }
 }
 
 for (const e of errors) console.log('ERROR    ' + e);

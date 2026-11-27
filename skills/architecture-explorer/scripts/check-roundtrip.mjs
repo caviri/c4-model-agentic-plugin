@@ -9,7 +9,9 @@
 //   4. With Chrome or Edge (screenshot.mjs): the page built from the original model.js and the page recreated from the graph
 //      look the same, pixel for pixel: the map at level 2, the main container opened, a lifecycle, a sequence diagram, and the
 //      Data view when the model has entities. A state whose two screenshots differ is shot once more, both pages: the
-//      page loads its web fonts from the network, and a shot taken while they arrive can lay text out 1px apart.
+//      page loads its web fonts from the network, and a shot taken while they arrive can lay text out 1px apart. If they
+//      still differ, the difference passes only when it is small (≤ 200 px) and lies where the original page differs
+//      from itself between its two shots (anti-aliasing noise on a panel edge), and is reported as such.
 //   The template is read once and every page of the run is built from that copy, so edits to it during the run do not count.
 // Usage: node check-roundtrip.mjs [model.js | page.html ...] [--template explorer.html] [--no-shots] [--keep dir]
 //   Without a model: the template's own placeholder model. Turtle and JSON-LD need rete-graph (or n3 / jsonld) to parse,
@@ -103,6 +105,27 @@ function samePicture(f1, f2) {
   let diff = 0; for (let i = 0; i < pa.px.length; i += pa.bpp) if (pa.px.compare(pb.px, i, i + pa.bpp, i, i + pa.bpp) !== 0) diff++;
   return diff === 0 ? 'identical pixels' : null;
 }
+// how two shots differ: the number of pixels and their bounding box ({ n: 0 } when equal; null when unreadable)
+function pixelDiff(f1, f2) {
+  if (!existsSync(f1) || !existsSync(f2)) return null;
+  const pa = pngPixels(readFileSync(f1)), pb = pngPixels(readFileSync(f2));
+  if (!pa || !pb || pa.w !== pb.w || pa.h !== pb.h || pa.bpp !== pb.bpp) return null;
+  const d = { n: 0, x0: Infinity, y0: Infinity, x1: -1, y1: -1 }, row = pa.w * pa.bpp;
+  for (let i = 0; i < pa.px.length; i += pa.bpp) {
+    if (pa.px.compare(pb.px, i, i + pa.bpp, i, i + pa.bpp) === 0) continue;
+    const y = Math.floor(i / row), x = (i % row) / pa.bpp;
+    d.n++; d.x0 = Math.min(d.x0, x); d.y0 = Math.min(d.y0, y); d.x1 = Math.max(d.x1, x); d.y1 = Math.max(d.y1, y);
+  }
+  return d;
+}
+// a difference between the two pages that is no bigger than, and inside, the difference between two shots of the same
+// page is rendering noise (anti-aliasing of a panel edge that changes from one shot to the next), not a lost field
+function onlyNoise(cross, selves) {
+  const self = selves.filter((s) => s && s.n > 0);
+  if (!cross || !self.length || cross.n > 200) return false;
+  const m = 4, inside = self.some((s) => cross.x0 >= s.x0 - m && cross.y0 >= s.y0 - m && cross.x1 <= s.x1 + m && cross.y1 <= s.y1 + m);
+  return inside && cross.n <= 2 * Math.max(...self.map((s) => s.n));
+}
 
 const cases = inputs.length ? inputs : [template];
 for (const input of cases) {
@@ -189,6 +212,11 @@ for (const input of cases) {
       const a = join(again.original, '01' + f.slice(2)), b = join(again['from-rdf'], '01' + f.slice(2));
       how = existsSync(a) && existsSync(b) && samePicture(a, b);
       if (how) how += ' (on a second shot of both pages: the first two differed)';
+      else {   // still different: is it more than the original page differs from itself between two shots?
+        const cross = pixelDiff(a, b), selves = [pixelDiff(join(shots.original, f), a), pixelDiff(other, b)];
+        if (onlyNoise(cross, selves)) how = cross.n + ' pixel(s) differ, inside the area where the original page differs from itself between two shots (' +
+          Math.max(...selves.map((s) => (s ? s.n : 0))) + ' px): rendering noise, not the graph';
+      }
     }
     if (how) console.log('OK       screenshot ' + f.replace(/^\d+-/, '').replace(/\.png$/, '') + ': ' + how);
     else fail('screenshot ' + f + ' differs between the original page and the page recreated from the graph (twice)');

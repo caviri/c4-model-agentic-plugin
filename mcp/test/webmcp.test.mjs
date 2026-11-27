@@ -17,7 +17,7 @@ const withoutTools = (h) => h.replace(/<script id="tools">[\s\S]*?<\/script>\s*/
 // the example has a data layer, so the data tools (get_entity, list_schemas, show_data) are there too; the page has the
 // editor, so the edit tools are registered from the start (the first edit the reader applies turns edit mode on)
 const READ_AND_VIEW = ['close_boxes', 'focus_element', 'get_element', 'get_entity', 'get_instructions', 'get_layout', 'get_mermaid', 'get_model', 'get_rdf', 'get_view', 'hide_elements',
-  'list_elements', 'list_relationships', 'list_schemas', 'open_boxes', 'open_level', 'select_elements', 'set_theme', 'show_data', 'show_flows', 'show_scenario', 'unhide_elements', 'zoom_to'];
+  'list_elements', 'list_relationships', 'list_schemas', 'open_boxes', 'open_level', 'select_elements', 'set_labels', 'set_theme', 'show_data', 'show_flows', 'show_scenario', 'unhide_elements', 'zoom_to'];
 const EDIT = ['add_element', 'apply_edits', 'connect_elements', 'delete_element', 'delete_relationship', 'group_elements', 'move_element', 'redo_edit', 'rename_element', 'undo_edit', 'update_element', 'update_relationship'];
 let withFlag, without, files = {};
 
@@ -81,6 +81,14 @@ test('explorer: the tools register and answer on the example', { skip }, async (
   assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), 'dark');
   assert.match(await call(page, 'set_theme', { theme: 'neon' }), /^Error: Unknown theme/);
   assert.match(await call(page, 'open_level', { level: 3 }), /level 3/);
+  await settle();
+  // the arrow labels in the boxes: rows under the boxes, in the URL and in get_view; back on the arrows
+  const lb = JSON.parse(await call(page, 'set_labels', { mode: 'box', inputs: true }));
+  assert.deepEqual([lb.mode, lb.inputs, lb.outputs], ['box', true, true]);
+  await settle();
+  assert.ok(await page.evaluate(() => location.hash.includes('labels=box') && location.hash.includes('io=in,out') && document.querySelectorAll('#map .io-r').length > 0), 'rows drawn, in the URL');
+  assert.equal(JSON.parse(await call(page, 'get_view', {})).labels.mode, 'box');
+  assert.equal(JSON.parse(await call(page, 'set_labels', { mode: 'arrow' })).mode, 'arrow');
   await settle();
   // flows on the map: two scenarios painted in their colours, in the URL, in get_view; [] turns them off
   const fl = JSON.parse(await call(page, 'show_flows', { ids: ['upload', 'review'] }));

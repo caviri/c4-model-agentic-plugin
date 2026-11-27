@@ -32,7 +32,8 @@ Relationships are declared once, between the most specific elements known, and d
 A closed container therefore shows every relationship of the things inside it. Arrows are **squared** by default,
 running in the gaps between boxes on separate lanes; ++e++ switches to **straight** arrows that bend around boxes.
 An arrow label that would still overlap another label or a box is folded into a small `···` marker on its arrow:
-point at the arrow or the marker (or select one of its ends) to read it. ++l++ hides or shows the labels.
+point at the arrow or the marker (or select one of its ends) to read it. ++l++ moves the labels into the boxes (see
+[Labels in the boxes](#labels-in-the-boxes)), then hides them, then puts them back on the arrows.
 
 **Selecting several boxes.** ++ctrl++ + click (++cmd++ + click on macOS, or ++shift++ + click anywhere) adds a box to
 the selection or takes it out. The selected boxes, everything inside them and every box at the other end of one of
@@ -77,6 +78,13 @@ diagram or a step table. Draw it at any level, on the boxes open on the map, or 
 inside one box are folded away. Step through with ++left++ ++right++, or play it with ++space++. **☰ all scenarios**
 (++s++) lists every scenario with a short explanation, the elements it passes through and its length.
 
+**Zoom** in and out with the **+**, **−** and **⤢** (fit) buttons at the bottom right, as on the map, with ++"+"++
+++"-"++ ++f++ and ++0++ (100 %), or with a pinch. The collaboration diagram zooms with the wheel at the pointer and pans
+with a drag, like the map; the sequence diagram keeps the wheel for scrolling (++ctrl++ + wheel zooms) and its participant
+header stays on top, aligned with the lanes; on the step table the buttons change the text size. The zoom stays while you
+step or play, and the current step is brought into view; another scenario, level or style fits again. Export still
+saves the whole diagram.
+
 A scenario can also be read as a **use case**: its primary actor, goal, trigger, preconditions and outcome are listed
 under its description in the panel, when the model has them.
 
@@ -105,6 +113,20 @@ edges (callers on the left, what it calls on the right). Switch scenario with **
 click a message for the code behind it, or select a part and show its own sequence to go one level deeper.
 
 ![A scenario drawn inside the API container on the map](img/explorer-sequence-in-box.png){ .shot }
+
+### Labels in the boxes
+
+Press **labels** (or ++l++) once and the arrow labels move into the boxes (`#labels=box`). Every box with arrows lists
+them under its body in two sections: **OUT** (the arrows it sends, `label → target`) and **IN** (the arrows it
+receives, `label ← source`), and each arrow runs from its OUT row to its IN row, on the side facing the other box. By
+default OUT is unfolded and IN folded, so each label shows once, at the box that makes the call; the arrows of a folded
+section meet at its header. Click a header to fold or unfold it in that box, or use **▸ IN** / **▾ OUT** in the
+toolbar for every box (`#io=in,out`). A row cut with "…" shows whole on hover; `+2` on a row means it carries more
+labels, and a click on a row selects both its ends, so the panel lists every relationship between them. Selection,
+flows (the rows take the flow's colour and its step numbers), compare mode, hidden boxes and exports all follow;
+the Mermaid text keeps its labels on the arrows.
+
+![The example at the container level with the API service open and the labels in the boxes: each component lists its outgoing arrows as rows, "label → target", and the arrows leave from those rows](img/explorer-io.png){ .shot }
 
 ### Data
 
@@ -313,7 +335,8 @@ and the Mermaid text leaves them out too. The Pinned board and the Dynamic and D
 |---|---|
 | ++1++ to ++4++ | Open the map to that level |
 | ++"/"++ | Search |
-| ++f++, ++"+"++, ++"-"++ | Fit, zoom in, zoom out (the map, or the Data view when it is shown) |
+| ++f++, ++"+"++, ++"-"++ | Fit, zoom in, zoom out (the map, or the Data view or the Dynamic view when it is shown; on the step table, the text size) |
+| ++0++ | Dynamic: 100 % |
 | ++m++, ++b++, ++d++, ++a++ | Map, Pinned board, Dynamic, Data (only when the model has entities) |
 | ++k++ | Data view: keys only (identifiers, references, unique and referenced fields) |
 | ++j++ | Data view: every line, or back to the default (`maps` lines on demand) |
@@ -323,7 +346,7 @@ and the Mermaid text leaves them out too. The Pinned board and the Dynamic and D
 | ++tab++, ++enter++, ++space++ on a box | Focus, select, open or close it |
 | ++s++ | Map: the sequence inside the selected box, or its boxes again · Dynamic: the list of all scenarios |
 | ++g++ | Map: the Mermaid panel, open or closed |
-| ++l++, ++e++, ++t++ | Arrow labels, arrow style (squared or straight), next colour theme (the `theme ▾` menu lists them all) |
+| ++l++, ++e++, ++t++ | Arrow labels (on the arrows, in the boxes, off), arrow style (squared or straight), next colour theme (the `theme ▾` menu lists them all) |
 | ++w++ | Map and Data view: the flows menu, to paint scenarios on the map or on the data |
 | ++i++ | Hide or show the details panel (the editor sidebar in edit mode; the bottom sheet on a phone) |
 | ++o++ | Minimize or restore the minimap |
@@ -354,13 +377,15 @@ reloaded or screenshotted. Parameters are joined with `&`, for example `index.ht
 | `variant=cloud` | The variant filter |
 | `hide=web,minio` | Boxes hidden on the map |
 | `edit=1` | Edit mode, with the edits kept in this browser restored |
-| `labels=0` | Arrow labels off |
+| `labels=0`, `labels=box` | Arrow labels off, or in the boxes |
+| `io=in,out`, `io=in`, `io=none` | Labels in the boxes: the sections unfolded in every box (default `io=out`: OUT unfolded, IN folded) |
 | `edges=straight`, `edges=orthogonal` | Arrow style, when it differs from the model's default |
 | `theme=paper` | Colour theme for this visit (`auto` or a theme name); not saved |
 | `view=pins`, `view=dynamic`, `view=data` | The Pinned board, the Dynamic view or the Data view (`#pins`, `#dynamic`, `#data` work too) |
 | `entity=tasks`, `field=tasks.status`, `schema=pg`, `line=f:images.uploaded_by` | Data view: the entities selected, one field, one schema or one line |
 | `keys=1`, `lines=all`, `dzoom=pg` | Data view: keys only; the kinds of line drawn always (`refs`, `struct`, `maps`, `all`, `none`); open zoomed to a schema or entity |
 | `scenario=checkout&at=3&style=seq&step=4` | Dynamic view: scenario id, level (`1`–`4`, `map`, `pins`), style (`collab`, `seq`, `list`), step from 1 |
+| `dynzoom=2` | Dynamic view: the zoom, as a multiple of the fitted view (the step table: its text size), centred on the current step |
 | `seq=api:checkout,worker` | Boxes showing the sequence inside, each with a scenario id (default: the first one through that box) |
 | `seqstep=api:3` | The message picked in that box's sequence, from 1 |
 | `zoom=api` | Fit the camera to that box instead of the whole map (read only) |
