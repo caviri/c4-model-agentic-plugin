@@ -391,9 +391,12 @@ table is a red ghost, the new one green, and the change list says `exports (was 
 
 When the history regenerates a model for a commit that has none, `prepare` lists the schemas and entities whose
 `path` changed (a migration, a JSON Schema) next to the boxes, so only those are updated. The example's own history
-has the data layer arrive in one real version: open
-[`#view=data&ver=30df7d5&cmp=24b46bd`](example/explorer.md#view=data&ver=30df7d5&cmp=24b46bd) to see its 7 schemas,
-30 entities and 41 relations drawn as added.
+uses it: the three earlier versions got their data layer afterwards, regenerated from the code at each commit
+(the PostgreSQL tables, MinIO buckets, RQ messages, API JSON and the COCO file, then defined only by `build_coco()` in
+`worker/jobs/export_coco.py`), and marked as regenerated. Open
+[`#view=data&ver=30df7d5&cmp=24b46bd`](example/explorer.md#view=data&ver=30df7d5&cmp=24b46bd) to see what the last
+commit added: the annotation vocabulary and the task JSON-LD context in green with their 33 relations, and the COCO
+file in amber, now described by its JSON Schema.
 
 ## ChatGPT and Claude (MCP)
 

@@ -72,8 +72,8 @@ context to draw.
   **storage_key** to follow the object key into MinIO; press ++w++ and tick a flow to see what its steps read and
   write.
 - Use the history bar along the bottom: **▴ History** (++h++) lists the four versions with their changes, and
-  **⇄ compare** (++c++) draws what changed between two of them (in the Data view, the data layer arriving in the last
-  one).
+  **⇄ compare** (++c++) draws what changed between two of them (in the Data view, the vocabulary, the JSON-LD context and the COCO JSON Schema arriving in
+  the last one; the three earlier versions got their data layer regenerated from the code at each commit).
 - Press **✎ edit**, drag a type from the sidebar's Add section onto the map, then undo it.
 - Use **export** to download the diagram on screen, or the architecture as JSON-LD, Turtle or a `.rete` graph, in
   the terms of the [ontology](../ontology/index.md).

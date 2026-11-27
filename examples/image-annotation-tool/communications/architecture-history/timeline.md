@@ -1,17 +1,17 @@
 # Architecture history: Image Annotation Tool
 
-4 versions of `examples/image-annotation-tool/communications/architecture-explorer/model.js` · resolution **all** · generated 2026-11-25 by arch-history.mjs
+4 versions of `examples/image-annotation-tool/communications/architecture-explorer/model.js` · resolution **all** · generated 2026-11-27 by arch-history.mjs
 
 | # | version | date | by | what | change |
 |---:|---|---|---|---|---|
-| 1 | `888fcad` | 2026-11-19 | caviri | Add C4 model plugin: exploration, deck and architecture exp… | first version: 64 nodes, 69 edges, 4 scenarios |
-| 2 | `1e415ac` | 2026-11-19 | caviri | Ontology: publish the C4 architecture ontology, Turtle expo… | ~2 scenarios (+16 −0 triples) |
-| 3 | `24b46bd` | 2026-11-19 | caviri | Explorer: images on elements, colours per flow, compare rol… | ~3 boxes, ~3 scenarios (+44 −0 triples) |
-| 4 | `30df7d5` (main) | 2026-11-25 | caviri | Data layer: schemas, entities and fields in the explorer, R… | +7 schemas, +30 entities, +41 relations, ~7 arrows, ~4 scenarios, ~1 setting (+2643 −1 triples) |
+| 1 | `888fcad` | 2026-11-27 | architecture-history skill (Claude; data layer added from the code at the commit) | model regenerated for 888fcad | first version: 64 nodes, 69 edges, 4 scenarios, 5 schemas, 20 entities |
+| 2 | `1e415ac` | 2026-11-27 | architecture-history skill (Claude; data layer added from the code at the commit) | model regenerated for 1e415ac | ~2 scenarios (+16 −0 triples) |
+| 3 | `24b46bd` | 2026-11-27 | architecture-history skill (Claude; data layer added from the code at the commit) | model regenerated for 24b46bd | ~3 boxes, ~3 scenarios (+44 −0 triples) |
+| 4 | `30df7d5` | 2026-11-25 | caviri | Data layer: schemas, entities and fields in the explorer, R… | +2 schemas, +10 entities, +33 relations, ~1 schema, ~4 entities, ~15 fields, ~1 setting (+755 −28 triples) |
 
-## `1e415ac`: Ontology: publish the C4 architecture ontology, Turtle export, lossless RDF round trip
+## `1e415ac`: model regenerated for 1e415ac
 
-From `888fcad`. caviri, 2026-11-19, [`1e415ac`](https://github.com/caviri/c4-model-agentic-plugin/commit/1e415ac8413eb9e53fd1e596e04e3bb446097b15). Triples: +16 −0 (1 of them presentation only, c4v:).
+From `888fcad`. architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`. Triples: +16 −0 (1 of them presentation only, c4v:).
 
 ### Scenarios
 
@@ -20,9 +20,9 @@ From `888fcad`. caviri, 2026-11-19, [`1e415ac`](https://github.com/caviri/c4-mod
 - **modified** `export` Export approved tasks (COCO) · actor: ∅ → admin · goal: ∅ → Download every approved annotation as one COCO-style JSON f… · trigger: ∅ → The admin clicks "Export approved annotations" on the admin… · preconditions: ∅ → ["Signed in with the admin role: POST /api/exports and GET … · outcome: ∅ → The worker writes exports/export-<id>.coco.json to MinIO an…  
   caviri, 2026-11-19, [`1e415ac`](https://github.com/caviri/c4-model-agentic-plugin/commit/1e415ac8413eb9e53fd1e596e04e3bb446097b15)
 
-## `24b46bd`: Explorer: images on elements, colours per flow, compare roll-up, editor sidebar
+## `24b46bd`: model regenerated for 24b46bd
 
-From `1e415ac`. caviri, 2026-11-19, [`24b46bd`](https://github.com/caviri/c4-model-agentic-plugin/commit/24b46bd4c76756e902fce43b04bb82f1e0488135). Triples: +44 −0 (6 of them presentation only, c4v:).
+From `1e415ac`. architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`. Triples: +44 −0 (6 of them presentation only, c4v:).
 
 ### Boxes
 
@@ -42,50 +42,14 @@ From `1e415ac`. caviri, 2026-11-19, [`24b46bd`](https://github.com/caviri/c4-mod
 - **modified** `export` Export approved tasks (COCO) · color: ∅ → teal  
   caviri, 2026-11-19, [`24b46bd`](https://github.com/caviri/c4-model-agentic-plugin/commit/24b46bd4c76756e902fce43b04bb82f1e0488135)
 
-## `30df7d5` (main): Data layer: schemas, entities and fields in the explorer, RDF, history, importers
+## `30df7d5`: Data layer: schemas, entities and fields in the explorer, RDF, history, importers
 
-From `24b46bd`. caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb). Triples: +2643 −1 (137 of them presentation only, c4v:).
-
-### Arrows
-
-- **modified** `canvas` → `minio` "GET presigned URLs" · reads: ∅ → ["bucket-images"]  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **modified** `get-current-user` → `models` "loads User by token sub" · reads: ∅ → ["users"]  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **modified** `login` → `models` "SELECT user by email" · reads: ∅ → ["users.email","users.password_hash","users.role"]  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **modified** `seed` → `models` "inserts demo users" · reads: ∅ → ["users"] · writes: ∅ → ["users"]  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **modified** `list-tasks` → `models` "SELECT tasks" · reads: ∅ → ["tasks.status","tasks.assignee_id","tasks.created_at"]  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **modified** `enqueue-thumbnail` → `redis` "enqueue "thumbnails"" · writes: ∅ → ["job-thumbnail"]  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **modified** `enqueue-export` → `redis` "enqueue "exports"" · writes: ∅ → ["job-export"]  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-
-### Scenarios
-
-- **modified** `upload` Upload a batch + thumbnails · steps: ~12  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **modified** `annotate` Annotate + submit · steps: ~11  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **modified** `review` Review: reject, rework, approve · steps: ~8  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **modified** `export` Export approved tasks (COCO) · steps: ~14  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
+From `24b46bd`. caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb). Triples: +755 −28 (51 of them presentation only, c4v:).
 
 ### Schemas
 
-- **added** `pg` PostgreSQL schema (relational)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `buckets` MinIO buckets (object-store)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `rq` RQ job messages (queue)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `coco` COCO export file (json-schema)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `api-json` API JSON payloads (api)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
+- **modified** `coco` COCO export file (json-schema) · format: python → json-schema · path: worker/jobs/export_coco.py → schemas/coco-export.schema.json · line: 24 → ∅ · tech: ["JSON"] → ["JSON","JSON Schema 2020-12"]  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
 - **added** `vocab` Annotation vocabulary (ontology)  
   caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
 - **added** `task-ld` Task JSON-LD context (other)  
@@ -93,46 +57,14 @@ From `24b46bd`. caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-mod
 
 ### Entities
 
-- **added** `users` (table)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `images` (table)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `tasks` (table)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `annotations` (table)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `reviews` (table)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `exports` (table)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `bucket-images` images (bucket)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `bucket-thumbnails` thumbnails (bucket)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `bucket-exports` exports (bucket)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `job-thumbnail` generate_thumbnail(image_id) (message)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `job-export` export_approved(export_id) (message)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `coco-file` CocoExport (object)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `coco-image` CocoImage (object)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `coco-annotation` CocoAnnotation (object)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `coco-category` CocoCategory (object)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `task-json` task (object)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `image-json` image (object)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `box-json` box (object)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `review-json` last_review (object)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `export-json` export (object)  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
+- **modified** `coco-file` CocoExport (object) · iri: ∅ → https://example.org/iat/schemas/coco-export.schema.json · path: worker/jobs/export_coco.py → schemas/coco-export.schema.json · line: 44 → 4 · fields: ~images, ~annotations, ~categories  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-image` CocoImage (object) · iri: ∅ → https://example.org/iat/schemas/coco-export.schema.json#/$d… · path: worker/jobs/export_coco.py → schemas/coco-export.schema.json · line: 31 → 27 · fields: ~id, ~file_name, ~width, ~height  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-annotation` CocoAnnotation (object) · iri: ∅ → https://example.org/iat/schemas/coco-export.schema.json#/$d… · path: worker/jobs/export_coco.py → schemas/coco-export.schema.json · line: 35 → 38 · fields: ~id, ~image_id, ~category_id, ~bbox, ~area, ~iscrowd  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-category` CocoCategory (object) · iri: ∅ → https://example.org/iat/schemas/coco-export.schema.json#/$d… · path: worker/jobs/export_coco.py → schemas/coco-export.schema.json · line: 47 → 62 · fields: ~id, ~name  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
 - **added** `iat-user` iat:User (class)  
   caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
 - **added** `iat-admin` iat:Admin (class)  
@@ -154,24 +86,41 @@ From `24b46bd`. caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-mod
 - **added** `task-context` task.context.jsonld (document)  
   caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
 
+### Fields
+
+- **modified** `coco-file.images` (CocoImage[]) · line: 45 → 10  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-file.annotations` (CocoAnnotation[]) · line: 46 → 15  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-file.categories` (CocoCategory[]) · line: 47 → 20  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-image.id` (integer) · line: 31 → 32  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-image.file_name` (string) · line: 31 → 33  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-image.width` (integer \| null) · line: 31 → 34  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-image.height` (integer \| null) · line: 31 → 35  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-annotation.id` (integer) · line: 36 → 43  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-annotation.image_id` (integer) · line: 37 → 44  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-annotation.category_id` (integer) · line: 38 → 45  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-annotation.bbox` (number[4]) · line: 39 → 46  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-annotation.area` (number) · line: 40 → 58  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-annotation.iscrowd` (integer) · desc: Always 0. → Always 0 ("const": 0). · line: 41 → 59  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-category.id` (integer) · line: 33 → 67  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+- **modified** `coco-category.name` (string) · line: 47 → 68  
+  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb); architecture-history skill (Claude; data layer added from the code at the commit), 2026-11-27, `regeneration`
+
 ### Relations
 
-- **added** `task-json.image` → `image-json` contains  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `task-json.annotations` → `box-json` contains  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `task-json.last_review` → `review-json` contains  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `coco-file.images` → `coco-image` contains  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `coco-file.annotations` → `coco-annotation` contains  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `coco-file.categories` → `coco-category` contains  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `bucket-exports.body` → `coco-file` contains "JSON body"  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
-- **added** `review-json` → `reviews` maps "latest row"  
-  caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
 - **added** `iat-admin` → `iat-user` extends  
   caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
 - **added** `iat-annotator` → `iat-user` extends  

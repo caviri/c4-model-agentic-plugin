@@ -331,7 +331,8 @@ Details: [`mcp/README.md`](mcp/README.md) and
 project (people annotate images, every annotation is reviewed; web app, API, worker, Postgres,
 Redis and MinIO in Docker Compose). It is not meant to be run. It is the test fixture for the
 plugin, and its [`communications/`](examples/image-annotation-tool/communications/) folder holds
-the output the plugin produced for it, with the model's real history (four committed versions).
+the output the plugin produced for it, with the model's real history (four committed versions; the data layer was
+regenerated into the three earlier ones from the code at each commit, and is marked as regenerated).
 Its data layer has 7 schemas, taken from its code and its `db/migrations/` and `schemas/` files:
 the PostgreSQL tables, the MinIO buckets, the RQ job messages, the COCO export file (JSON Schema),
 the API's JSON, a small OWL vocabulary of the domain and a JSON-LD context; 30 entities, 140

@@ -1,0 +1,11 @@
+{
+  "ref": "24b46bd",
+  "sha": "24b46bd4c76756e902fce43b04bb82f1e0488135",
+  "base": "24b46bd4c76756e902fce43b04bb82f1e0488135",
+  "date": "2026-11-27T12:31:23.758Z",
+  "by": "architecture-history skill (Claude; data layer added from the code at the commit)",
+  "byKind": "software",
+  "changedFiles": [],
+  "affectedNodes": [],
+  "note": "The commit's own model.js, unchanged, plus the data layer of 30df7d5 as the code at this commit supports it: the PostgreSQL, MinIO, RQ, COCO and API JSON schemas; not the annotation vocabulary or the task JSON-LD context (schemas/annotation-vocabulary.ttl and schemas/task.context.jsonld arrived in 30df7d5) nor their maps relations; the COCO schema defined by build_coco() in worker/jobs/export_coco.py (schemas/coco-export.schema.json arrived in 30df7d5); reads/writes on 45 scenario steps and 7 edges, matched by (from, to, label), none unmatched."
+}

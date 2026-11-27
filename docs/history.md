@@ -202,8 +202,12 @@ messages the dataset and the page carry. Credentials in a remote URL are never e
 ## Real history and demonstration data
 
 The example in this repository is real: its model has four committed versions (the first model; use-case fields on
-two scenarios; three illustrative wireframes and a flow colour; then the data layer, with 7 schemas, 30 entities and 41
-relations), and the published explorer has that history embedded. To show merges, pull requests, releases, a stale model and a branch comparison,
+two scenarios; three illustrative wireframes and a flow colour; then the data layer). The data layer was added to the
+three earlier versions afterwards, from the code at each commit (`prepare --archive`, then `adopt --by-kind software`),
+so those versions are marked regenerated and the data triples are credited to the skill, not to the commit's author:
+the 5 schemas that code already had (PostgreSQL, MinIO, RQ, the COCO file as `build_coco()` built it, the API JSON).
+The last version adds the annotation vocabulary, the JSON-LD context and the COCO JSON Schema file (+2 schemas,
++10 entities, +33 relations). The published explorer has that history embedded. To show merges, pull requests, releases, a stale model and a branch comparison,
 `skills/architecture-history/scripts/make-demo-history.mjs` replays a made-up evolution of the same project into a
 new repository, with fictional authors and invented dates. Its schema migrates with the code: three columns of
 `images` arrive with the thumbnail worker, and the table `export_jobs` is renamed `exports` before v1.0. A history

@@ -16,7 +16,7 @@
      adopt <ref>         check a regenerated model and keep it for the history (<out>/models/<sha>.model.js)
      validate [file]     SHACL-validate a dataset (default <out>/history.nq) against ontology/c4-history-shapes.ttl
    Exit code: 0 ok, 1 done but something needs attention (a ref needs its model regenerated, SHACL violations), 2 error. */
-import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, copyFileSync, rmSync } from 'node:fs';
 import { dirname, resolve, join, relative, isAbsolute, posix, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -39,7 +39,7 @@ const PLUGIN_ROOT = resolve(here, '..', '..', '..');
 
 // ------------------------------------------------------------------ arguments
 const VALUED = new Set(['project', 'model', 'out', 'ref', 'resolution', 'range', 'refs', 'pr', 'template', 'rete-module', 'base', 'iri-base', 'max-versions',
-  'by', 'shapes', 'head', 'c4-shapes', 'note', 'model-file']);
+  'by', 'by-kind', 'shapes', 'head', 'c4-shapes', 'note', 'model-file']);
 const opt = { pr: [] }, pos = [];
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
@@ -681,7 +681,7 @@ function finishVersions(versions, ctx) {
         v.anchor = R.base || lastModelCommit(v.at);
         v.activity = 'regeneration:' + v.at;
         ACTS.set(v.activity, { id: v.activity, kind: 'regeneration', date: R.date || null, agents: [agent(R.by || 'architecture-history skill', null, R.byKind || 'software')],
-          title: 'model regenerated for ' + short(v.at) + (R.base ? ' from ' + short(R.base) : ''), base: R.base || null, files: R.changedFiles || [] });
+          title: 'model regenerated for ' + short(v.at) + (R.base && R.base !== v.at ? ' from ' + short(R.base) : ''), base: R.base || null, files: R.changedFiles || [] });
         v.date = R.date || (commit(v.at) || {}).committed;
       }
     }
@@ -913,7 +913,8 @@ function addVersion(Q, v, seq) {
     for (const c of v.covers) Q.add(s, T('c4h', 'coversCommit'), actIri('commit:' + c));
   }
   if (v.kind === 'pr' || (v.pr && v.pr.number)) { Q.add(s, T('c4h', 'pullRequest'), actIri('pr:' + v.pr.number)); if (ACTS.has('pr:' + v.pr.number)) acts0.push('pr:' + v.pr.number); }
-  if (v.entry.origin === 'regenerated' && v.anchor) Q.add(s, T('prov', 'wasDerivedFrom'), iri(C.base + 'version:' + v.anchor));
+  // the version it started from; not when it started from this commit's own model (that is no other version: c4h:baseSha says it)
+  if (v.entry.origin === 'regenerated' && v.anchor && v.anchor !== v.at) Q.add(s, T('prov', 'wasDerivedFrom'), iri(C.base + 'version:' + v.anchor));
   const acts = [v.activity].concat(acts0), ags = v.agents.slice();
   if (v.modelCommit) { commitActivity(v.modelCommit); acts.push('commit:' + v.modelCommit); }
   if (v.kind === 'squash') acts.push(...v.covers.map((c) => 'commit:' + c));
@@ -1561,8 +1562,10 @@ async function cmdPrepare() {
     mkdirSync(dir, { recursive: true });
     const tarFile = dir + '.tar';
     git(['archive', '--format=tar', '-o', tarFile, sha]);
-    const tar = run('tar', ['-xf', tarFile, '-C', dir]);
-    if (!tar.ok) die('could not unpack ' + tarFile + ': ' + tar.err.trim());
+    // relative names, run from the parent folder: GNU tar (Git Bash) reads "C:\…" as a remote host:path
+    const tar = run('tar', ['-xf', basename(tarFile), '-C', basename(dir)], { cwd: dirname(dir) });
+    rmSync(tarFile, { force: true });
+    if (!tar.ok) { rmSync(dir, { recursive: true, force: true }); die('could not unpack ' + tarFile + ': ' + tar.err.trim()); }   // no empty folder for a later REUSE
     say('EXPORT', sha + ' → ' + dir + '  (git archive: nothing is registered in the repository)');
   } else {
     git(['worktree', 'add', '--detach', dir, sha]);
@@ -1592,7 +1595,8 @@ async function cmdPrepare() {
 }
 async function cmdAdopt() {
   setup();
-  const ref = pos[0]; if (!ref) die('usage: adopt <ref> [--model-file <path>] [--by <name>] [--keep]');
+  const ref = pos[0]; if (!ref) die('usage: adopt <ref> [--model-file <path>] [--by <name>] [--by-kind person|software] [--keep]');
+  if (opt['by-kind'] && !['person', 'software'].includes(opt['by-kind'])) die('--by-kind is person or software');
   const sha = revParse(ref), dir = workdirFor(sha);
   const file = resolve(opt['model-file'] || join(dir, C.modelPath));
   if (!existsSync(file)) die('no regenerated model at ' + file + ' (run prepare first, or pass --model-file)');
@@ -1605,7 +1609,7 @@ async function cmdAdopt() {
   if (r.status !== 0) die('the regenerated model does not pass check-model.mjs' + (root ? ' --root ' + root : '') + '; fix it and run adopt again', 1);
   mkdirSync(join(C.out, 'models'), { recursive: true });
   copyFileSync(file, overrideFile(sha));
-  const meta = { ref, sha, base: plan.base || lastModelCommit(sha), date: new Date().toISOString(), by: opt.by || 'architecture-history skill', byKind: opt.by ? 'person' : 'software',
+  const meta = { ref, sha, base: plan.base || lastModelCommit(sha), date: new Date().toISOString(), by: opt.by || 'architecture-history skill', byKind: opt['by-kind'] || (opt.by ? 'person' : 'software'),
     changedFiles: (plan.changes || []).map((c) => c.path), affectedNodes: plan.affectedNodes || [], note: opt.note || undefined };
   writeFileSync(join(C.out, 'models', sha + '.json'), JSON.stringify(meta, null, 2) + '\n');
   say('KEPT', overrideFile(sha) + '  (used for ' + short(sha) + ' from now on; provenance: regenerated by ' + meta.by + ')');
@@ -1646,6 +1650,7 @@ Options
   --fetch               pr: fetch refs/pull/N/head from origin when the head is not in the clone
   --archive             prepare: export with git archive instead of a worktree (nothing registered in .git)
   --by <name>           adopt: who regenerated the model (default: the architecture-history skill, a software agent)
+  --by-kind <k>         adopt: person (the default with --by) or software (a tool or an AI agent named by --by)
   --template <file>     explorer template whose RDF mapping is used (default: the architecture-explorer skill's)
   --shapes <file>       SHACL shapes (default ontology/c4-history-shapes.ttl); --c4-shapes <file> for the version graphs
   --rete-module <file>  path to rete-graph's dist/index.js; --no-rete, --no-validate`);

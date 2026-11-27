@@ -105,8 +105,10 @@ Regenerate incrementally. Never in the user's checkout: no checkout, stash, rese
    and every line be inside its file at that commit), keeps it as `communications/architecture-history/models/<sha>.model.js`
    with a sidecar `<sha>.json` (base, date, who, changed files), and removes the worktree (`--keep` to keep it).
 4. Rebuild the history. The regenerated version has `c4h:modelOrigin c4h:Regenerated`, is attributed to whoever
-   regenerated it (`--by "<name>"` on adopt; default the skill, a `prov:SoftwareAgent`), dated when it was regenerated,
-   and `prov:wasDerivedFrom` the version it started from. It is never presented as the commit author's work.
+   regenerated it (`--by "<name>"` on adopt, a person unless `--by-kind software` says it is a tool or an AI agent;
+   default the skill, a `prov:SoftwareAgent`), dated when it was regenerated, and `prov:wasDerivedFrom` the version it
+   started from (none when it started from the commit's own model: `c4h:baseSha` names it). It is never presented as
+   the commit author's work.
 
 For a ref with no earlier model at all, `prepare <sha> --base <ref with a model>` starts from the nearest model you
 choose; with none anywhere, build one with the architecture-explorer skill inside the worktree first.
@@ -154,6 +156,6 @@ Never present demo provenance as real, and never invent provenance for a real re
 | `validate [file.nq]` | nothing (pyshacl route: a `-shacl.nt` copy next to the file) | SHACL violations |
 
 Options: `--project`, `--model`, `--out`, `--ref`, `--resolution`, `--range`, `--squash`, `--refs`, `--pr`, `--worktree`,
-`--emails`, `--demo`, `--iri-base`, `--with-graphs`, `--fetch`, `--archive`, `--base` (prepare, pr), `--by` (adopt),
+`--emails`, `--demo`, `--iri-base`, `--with-graphs`, `--fetch`, `--archive`, `--base` (prepare, pr), `--by`, `--by-kind` (adopt),
 `--template`, `--shapes`, `--c4-shapes`, `--rete-module`, `--no-rete`, `--no-validate`, `--max-versions`. `H help`
 prints them with their defaults.
