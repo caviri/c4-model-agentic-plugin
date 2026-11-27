@@ -405,5 +405,5 @@ The [MCP server](mcp.md) has the same data layer:
 - `list_schemas` and `get_entity` read a model's data layer: the schemas, where each lives, and one entity with its
   fields, lines in and out, and the steps and arrows that read or write it.
 - `show_explorer` opens the Data tab (`view.tab: "data"`, `view.entity: "tasks.status"`), and in the chat's view and
-  in a browser with [WebMCP](mcp.md#webmcp-agents-in-the-browser) the agent can call `show_data` to open it on an
+  in a browser with [WebMCP](agents.md) the agent can call `show_data` to open it on an
   entity, a field or a schema, optionally keys only.

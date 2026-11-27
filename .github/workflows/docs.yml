@@ -28,6 +28,10 @@ jobs:
       - run: python -m pip install -r docs/requirements.txt
       # --strict fails on broken links, missing snippet files and a missing example build
       - run: mkdocs build --strict
+        env:
+          # optional: a WebMCP origin-trial token for https://caviri.github.io (Settings → Secrets and variables →
+          # Actions → Variables). docs/hooks.py adds it to the empty explorer and the example's pages; empty: nothing
+          WEBMCP_ORIGIN_TRIAL: ${{ vars.WEBMCP_ORIGIN_TRIAL }}
       - if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
       - if: github.event_name != 'pull_request'

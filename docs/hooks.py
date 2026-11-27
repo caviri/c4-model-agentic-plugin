@@ -5,12 +5,21 @@
   them in a frame. The example
   folder stays the single source: rebuild the example and the docs pick it up.
 - docs/landing/ is the hand-made landing page. It replaces the index.html MkDocs writes for docs/index.md.
+- docs/playground/index.html, the empty explorer (built by build-explorer.mjs from docs/playground/model.js), is
+  published at explorer/, full screen, the way the landing page replaces the home page; the explorer guide is
+  explorer-guide/. Old links to guide sections (explorer/#mermaid) are sent on to explorer-guide/#mermaid by a small
+  script added to that page only, so the explorer's own URL states (explorer/#level=2) keep working.
+- WEBMCP_ORIGIN_TRIAL (an environment variable of the docs build) or extra.webmcp_origin_trial in mkdocs.yml: a WebMCP
+  origin-trial token for the site's origin, added as <meta http-equiv="origin-trial"> to the empty explorer and the
+  example's explorer and deck. Without it nothing is added (the pages then need the browser flag).
 - The plugin icon (.claude-plugin/) becomes the site's logo and favicon under assets/.
 - The ontology's Turtle files (ontology/**/*.ttl) are published as they are under ontology/, so the namespace
   .../ontology/c4# has its file at .../ontology/c4.ttl. The term reference pages (docs/ontology/c4.md, c4-data.md,
   c4-view.md, c4-history.md) are generated from those files at build time: a page holding <!-- terms: ontology/c4.ttl -->
   gets a section per term there, anchored by its local name, so .../ontology/c4#Container lands on it.
 """
+import html
+import os
 import re
 import shutil
 from pathlib import Path
@@ -22,6 +31,32 @@ OUTPUT = ROOT / "examples" / "image-annotation-tool" / "communications"
 LANDING = ROOT / "docs" / "landing"
 ONTOLOGY = ROOT / "ontology"
 ICONS = {"assets/icon.svg": ROOT / ".claude-plugin" / "icon-source.svg", "assets/icon.png": ROOT / ".claude-plugin" / "icon.png"}
+PLAYGROUND = ROOT / "docs" / "playground"
+
+# /explorer/ was the explorer guide: a bare anchor there (#mermaid, #edit-mode) is a guide section, so it goes on to
+# explorer-guide/; the explorer's own states (#level=2, #view=data, and #map, #pins, #dynamic, #data alone) stay
+GUIDE_ANCHORS = (
+    "<script>/* docs: old links to the explorer guide's sections */(function () { var h = location.hash.slice(1); "
+    "if (h && h.indexOf('=') < 0 && !/^(map|pins|dynamic|data)$/.test(h)) location.replace('../explorer-guide/#' + h); })();</script>\n"
+)
+
+
+def origin_trial(config):
+    """The <meta> that turns WebMCP on for the site's origin, when a token is configured (else nothing)."""
+    token = (os.environ.get("WEBMCP_ORIGIN_TRIAL") or (config.get("extra") or {}).get("webmcp_origin_trial") or "").strip()
+    return f'<meta http-equiv="origin-trial" content="{html.escape(token, quote=True)}">\n' if token else ""
+
+
+def into_head(page, extra):
+    """extra right after <head>, before the page's own scripts (an origin-trial token must be there when they run)."""
+    if not extra:
+        return page
+    m = re.search(r"<head(\s[^>]*)?>\n?", page, re.I)
+    if not m:
+        raise ValueError("docs/hooks.py: a published page has no <head>")
+    c = re.compile(r"<meta charset[^>]*>\n?", re.I).match(page, m.end())   # after the charset, when it comes first
+    at = c.end() if c else m.end()
+    return page[:at] + extra + page[at:]
 
 # site path -> (source folder, files to copy; index.html is required)
 DEMOS = {
@@ -142,9 +177,19 @@ def on_post_build(config, **kwargs):
         for name in names:
             if (source / name).is_file():
                 shutil.copy2(source / name, dest / name)
+        page = dest / "index.html"
+        page.write_text(into_head(page.read_text(encoding="utf-8"), origin_trial(config)), encoding="utf-8")
         # the images a page shows from files next to it (build-explorer.mjs copies them there): img/ goes along
         if (source / "img").is_dir():
             shutil.copytree(source / "img", dest / "img", dirs_exist_ok=True)
+
+    # the empty explorer, full screen at explorer/
+    if not (PLAYGROUND / "index.html").is_file():
+        raise FileNotFoundError("docs/hooks.py: docs/playground/index.html is missing; build it with build-explorer.mjs")
+    (site / "explorer").mkdir(parents=True, exist_ok=True)
+    page = (PLAYGROUND / "index.html").read_text(encoding="utf-8")
+    icon = '<link rel="icon" href="../assets/icon.png">\n'   # the site's icon (the page has none of its own)
+    (site / "explorer" / "index.html").write_text(into_head(page, GUIDE_ANCHORS + icon + origin_trial(config)), encoding="utf-8")
 
     for target, source in ICONS.items():
         (site / target).parent.mkdir(parents=True, exist_ok=True)
@@ -161,4 +206,5 @@ def on_serve(server, config, builder, **kwargs):
     server.watch(str(OUTPUT))
     server.watch(str(LANDING))
     server.watch(str(ONTOLOGY))
+    server.watch(str(PLAYGROUND))
     return server

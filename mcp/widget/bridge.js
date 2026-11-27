@@ -225,9 +225,8 @@
         return r.error ? { isError: true, content: [{ type: 'text', text: r.error }] } : { content: [{ type: 'text', text: r.text }] };
       });
     };
-    var editBtn = document.getElementById('btn-edit');
-    if (editBtn && typeof MutationObserver === 'function') new MutationObserver(function () { if (W.host) app.sendToolListChanged().catch(function () {}); })
-      .observe(editBtn, { attributes: true, attributeFilter: ['aria-pressed'] });
+    // the edit tools are listed whether edit mode is on or not (the first edit the reader applies turns it on), so the list
+    // changes only with the model (a history, a data layer: load() below)
   }
   app.ontoolinput = function (p) {
     input = (p && p.arguments) || {};

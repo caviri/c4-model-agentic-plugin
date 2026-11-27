@@ -10,6 +10,12 @@ optionally, pictures and the data schemas. The rendering engine around it never 
 a newer template at any time.
 
 [:octicons-arrow-right-24: Open the live example](example/explorer.md){ .md-button .md-button--primary }
+[:octicons-arrow-right-24: Start from an empty explorer](https://caviri.github.io/c4-model-agentic-plugin/explorer/){ .md-button }
+
+The [empty explorer](https://caviri.github.io/c4-model-agentic-plugin/explorer/) is this page with nothing on its map:
+add boxes by hand (**✎ Add a box**), let an AI agent build the map ([Agents in the page](agents.md)), or open a
+`model.js`. Your edits stay in your browser until you download them (`model.js`, the page, JSON-LD, Turtle, `.rete`,
+Mermaid).
 
 ![Architecture explorer, container level](img/explorer-map.png){ .shot }
 
@@ -268,6 +274,11 @@ is checked by the page's validator before it is made, and can be undone (++ctrl+
 the browser until you download them: `model.js` to rebuild from, the whole `page` with the new model inside, or the
 graph as JSON-LD, Turtle (`.ttl`) or `.rete`. Try it on the [live example](example/explorer.md).
 
+`#edit=1` in the address opens the page in edit mode, with the edits kept in your browser already restored, and the
+address keeps it while you edit, so a reload brings you back where you were. A model with no boxes at all
+(`nodes: []`) is a valid start: the map then offers **✎ Add a box**, an agent ([Agents in the page](agents.md)), or
+**Open a model…** (a `model.js`, the MODEL as JSON, an explorer page, or an RDF graph as N-Triples).
+
 ### Versions and compare mode
 
 Built with the history of its model (`--history`, from the `architecture-history` skill), the page gets a history
@@ -280,12 +291,21 @@ authors, pull request and changes; click a change to go to it. See [History and 
 
 ### Agent tools
 
-The page offers its own tools to an AI agent in the browser through
-[WebMCP](mcp.md#webmcp-agents-in-the-browser), where the browser has it: read the model, open levels, select boxes,
-show a scenario or paint flows, list the schemas and open the Data view on a table or a field, get the map as
-Mermaid text (`get_mermaid`), and, in edit mode, propose edits that wait for you to click **Apply**. Elsewhere
-nothing changes. The [MCP server](mcp.md) offers the same tools in its chat view, and the ones that only read a model
-as server tools.
+The page offers its own tools to an AI agent: read the model, open levels and boxes, hide boxes, zoom, show a
+scenario or paint flows, open the Data view on a table or a field, get the map as Mermaid text, and change the model:
+add, connect, change, move, group and delete boxes and arrows, many at once, and undo. Every change waits for you to
+click **Apply** in a bar on the page (or, if you allow it for the tab, applies with a running count and a stop
+button), and is one undoable edit. A browser with [WebMCP](agents.md) lists the tools to its agent; an agent that runs
+JavaScript in the page (Claude Code through Claude in Chrome, Playwright) calls `window.archTools.call(…)`. See
+[Agents in the page](agents.md). The [MCP server](mcp.md) offers the same tools in its chat view, and the ones that
+read a model as server tools.
+
+### Hiding boxes
+
+"Hide on the map" in a box's details panel, or ++x++, leaves the selected boxes out of the map with what is inside
+them and their arrows, to make room for the part you are looking at; the model does not change. A bar under the
+breadcrumb lists them, with **show** for each and **show all** (++shift+x++). The URL carries them (`#hide=web,minio`),
+and the Mermaid text leaves them out too. The Pinned board and the Dynamic and Data views still show them.
 
 ### Keyboard
 
@@ -298,6 +318,7 @@ as server tools.
 | ++k++ | Data view: keys only (identifiers, references, unique and referenced fields) |
 | ++j++ | Data view: every line, or back to the default (`maps` lines on demand) |
 | ++p++ | Pin or unpin the selected box (every selected box) |
+| ++x++, ++shift+x++ | Hide the selected boxes on the map; show every hidden box again |
 | ++ctrl++ / ++cmd++ / ++shift++ + click, or + ++enter++ on a focused box | Add the box to the selection, or take it out (Map and Pinned board) |
 | ++tab++, ++enter++, ++space++ on a box | Focus, select, open or close it |
 | ++s++ | Map: the sequence inside the selected box, or its boxes again · Dynamic: the list of all scenarios |
@@ -331,6 +352,8 @@ reloaded or screenshotted. Parameters are joined with `&`, for example `index.ht
 | `open=api,orders` | Exactly these boxes open (and their ancestors) |
 | `sel=place-order`, `sel=a,b,c` | The selected box, or several |
 | `variant=cloud` | The variant filter |
+| `hide=web,minio` | Boxes hidden on the map |
+| `edit=1` | Edit mode, with the edits kept in this browser restored |
 | `labels=0` | Arrow labels off |
 | `edges=straight`, `edges=orthogonal` | Arrow style, when it differs from the model's default |
 | `theme=paper` | Colour theme for this visit (`auto` or a theme name); not saved |

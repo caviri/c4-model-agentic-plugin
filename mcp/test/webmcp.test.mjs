@@ -14,8 +14,11 @@ const chrome = findChrome();
 const skip = !chrome && 'no Chrome or Edge found (set CHROME_PATH)';
 const noFonts = (h) => h.replace(/<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '');
 const withoutTools = (h) => h.replace(/<script id="tools">[\s\S]*?<\/script>\s*/, '');
-// the example has a data layer, so the data tools (get_entity, list_schemas, show_data) are there too
-const READ_AND_VIEW = ['focus_element', 'get_element', 'get_entity', 'get_mermaid', 'get_model', 'get_rdf', 'get_view', 'list_elements', 'list_schemas', 'open_level', 'select_elements', 'set_theme', 'show_data', 'show_flows', 'show_scenario'];
+// the example has a data layer, so the data tools (get_entity, list_schemas, show_data) are there too; the page has the
+// editor, so the edit tools are registered from the start (the first edit the reader applies turns edit mode on)
+const READ_AND_VIEW = ['close_boxes', 'focus_element', 'get_element', 'get_entity', 'get_instructions', 'get_layout', 'get_mermaid', 'get_model', 'get_rdf', 'get_view', 'hide_elements',
+  'list_elements', 'list_relationships', 'list_schemas', 'open_boxes', 'open_level', 'select_elements', 'set_theme', 'show_data', 'show_flows', 'show_scenario', 'unhide_elements', 'zoom_to'];
+const EDIT = ['add_element', 'apply_edits', 'connect_elements', 'delete_element', 'delete_relationship', 'group_elements', 'move_element', 'redo_edit', 'rename_element', 'undo_edit', 'update_element', 'update_relationship'];
 let withFlag, without, files = {};
 
 before(async () => {
@@ -48,7 +51,7 @@ test('explorer: the tools register and answer on the example', { skip }, async (
   const { page, errs } = await open(withFlag, files.explorer);
   assert.equal(await page.evaluate(() => typeof document.modelContext), 'object');
   await page.waitForFunction(() => window.ARCH_TOOLS && window.ARCH_TOOLS.page && window.ARCH_TOOLS.page.registered && window.ARCH_TOOLS.page.registered().length > 0);
-  assert.deepEqual(await tools(page), READ_AND_VIEW);
+  assert.deepEqual(await tools(page), READ_AND_VIEW.concat(EDIT).sort());
   const ann = await page.evaluate(async () => (await document.modelContext.getTools()).find((t) => t.name === 'get_model').annotations);
   assert.equal(ann.readOnlyHint, true); assert.equal(ann.untrustedContentHint, true);
 
@@ -93,22 +96,23 @@ test('explorer: the tools register and answer on the example', { skip }, async (
   await page.close();
 });
 
-test('explorer: edit tools appear in edit mode and wait for the reader to confirm', { skip }, async () => {
+test('explorer: edit tools are there from the start and wait for the reader; the first one applied turns edit mode on', { skip }, async () => {
   const { page, errs } = await open(withFlag, files.explorer);
-  await page.evaluate(() => { window.__changes = 0; document.modelContext.addEventListener('toolchange', () => window.__changes++); });
-  await page.click('#btn-edit');
-  await page.waitForFunction(() => window.__changes > 0, { timeout: 5000 });
+  await page.waitForFunction(() => window.ARCH_TOOLS.page.registered && window.ARCH_TOOLS.page.registered().length > 0);
   const names = await tools(page);
-  for (const n of ['add_element', 'connect_elements', 'rename_element']) assert.ok(names.includes(n), n);
+  for (const n of EDIT) assert.ok(names.includes(n), n);
+  assert.equal(await page.evaluate(() => window.ARCH_EDIT.active), false, 'edit mode is off');
   // add: nothing changes until Apply
   await page.evaluate(async () => { const t = (await document.modelContext.getTools()).find((x) => x.name === 'add_element'); window.__p = document.modelContext.executeTool(t, { type: 'component', name: 'Search index', parent: 'api', desc: 'Added by an agent.' }); });
   await page.waitForSelector('#tools-confirm', { visible: true, timeout: 5000 });
-  assert.match(await page.$eval('#tools-confirm', (e) => e.textContent), /Add the component "Search index" inside "API service"\?/);
+  const bar = await page.$eval('#tools-confirm', (e) => e.textContent);
+  assert.match(bar, /Add the component "Search index" inside "API service"\?/); assert.match(bar, /Applying turns edit mode on/);
   await settle(300);
-  assert.equal(await page.evaluate(() => window.ARCH_EDIT.model().nodes.some((n) => n.id === 'search-index')), false, 'not applied before the reader confirms');
+  assert.equal(await page.evaluate(() => window.MODEL.nodes.some((n) => n.id === 'search-index')), false, 'not applied before the reader confirms');
   await page.screenshot({ path: join(OUT, 'webmcp-02-confirm-bar.png') });
   await page.click('#tools-confirm [data-confirm="yes"]');
   assert.match(await page.evaluate(() => window.__p), /Added "Search index" \(search-index\)/);
+  assert.equal(await page.evaluate(() => window.ARCH_EDIT.active), true, 'edit mode is on');
   await settle();
   assert.equal(await page.evaluate(() => window.ARCH_EDIT.model().nodes.some((n) => n.id === 'search-index' && n.parent === 'api')), true);
   assert.equal(await page.evaluate(() => window.ARCH_EXPLORER.counts.nodes), 65);
@@ -119,10 +123,11 @@ test('explorer: edit tools appear in edit mode and wait for the reader to confir
   assert.match(await page.evaluate(() => window.__q), /^Error: The reader did not apply this change/);
   assert.equal(await page.evaluate(() => window.ARCH_EDIT.model().nodes.find((n) => n.id === 'api').name), EXAMPLE.nodes.find((n) => n.id === 'api').name);
   // an invalid edit is refused before anyone is asked
-  assert.match(await call(page, 'connect_elements', { from: 'api', to: 'ghost', label: 'calls' }), /^Error: No element with id "ghost"/);
-  // leaving edit mode takes the edit tools away
+  assert.match(await call(page, 'connect_elements', { from: 'api', to: 'ghost', label: 'calls' }), /^Error: Not changed: No element with id "ghost"/);
+  // leaving edit mode keeps the edit tools (the next edit turns it on again)
   await page.click('[data-ed="done"]');
-  await page.waitForFunction(async () => !(await document.modelContext.getTools()).some((t) => t.name === 'add_element'), { timeout: 5000 });
+  await settle(300);
+  assert.ok((await tools(page)).includes('add_element'));
   assert.deepEqual(errs, []);
   await page.close();
 });
@@ -150,6 +155,7 @@ test('explorer without WebMCP: nothing registers and the page draws exactly as w
   const a = await open(without, files.explorer);
   assert.equal(await a.page.evaluate(() => typeof document.modelContext), 'undefined');
   assert.equal(await a.page.evaluate(() => typeof window.ARCH_TOOLS.page.registered), 'undefined', 'no registration attempted');
+  assert.ok(await a.page.evaluate(() => typeof window.archTools.call === 'function' && window.archTools.list().some((t) => t.name === 'apply_edits')), 'the bridge for browser automation is there');
   await settle(800);
   const sa = await snap(a.page), pa = await a.page.screenshot();
   assert.deepEqual(a.errs, []); await a.page.close();

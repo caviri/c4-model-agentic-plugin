@@ -71,7 +71,8 @@ test('the view draws the example from a real tool result, with no console errors
   // app tools: the explorer's own registry, offered to the host's agent
   const tools = await page.evaluate(async () => (await window.bridge.listTools({})).tools.map((t) => t.name));
   for (const n of ['get_model', 'list_elements', 'get_element', 'focus_element', 'select_elements', 'show_scenario', 'open_level', 'set_theme', 'get_view']) assert.ok(tools.includes(n), n + ' in ' + tools);
-  assert.ok(!tools.includes('add_element'), 'edit tools only in edit mode');
+  assert.ok(tools.includes('add_element') && tools.includes('apply_edits') && tools.includes('hide_elements'), 'the edit and view tools are listed from the start');
+  assert.ok(!tools.includes('edit_model') && !tools.includes('query_sparql'), 'not the server\'s own tools');
   const el = await page.evaluate(async () => JSON.parse((await window.bridge.callTool({ name: 'get_element', arguments: { id: 'api' } })).content[0].text));
   assert.equal(el.name, EXAMPLE.nodes.find((n) => n.id === 'api').name);
 

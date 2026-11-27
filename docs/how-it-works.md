@@ -58,7 +58,7 @@ schemas, tables and fields, imported from the migrations and schema files with `
 the boxes they live in and the steps that read and write them. The build script puts it into the explorer template,
 validates it, and writes the same model as an RDF graph in the terms of the plugin's [ontology](ontology/index.md).
 Where the architecture should also live in the repository (a README, `docs/`, a pull request), the map can be written
-as [Mermaid](explorer.md#mermaid) diagrams. See [Architecture explorer](explorer.md), [Schemas and data](data.md) and
+as [Mermaid](explorer-guide.md#mermaid) diagrams. See [Architecture explorer](explorer-guide.md), [Schemas and data](data.md) and
 [RDF export](rdf.md).
 
 ## 3. Check

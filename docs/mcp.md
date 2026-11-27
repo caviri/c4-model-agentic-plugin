@@ -93,9 +93,10 @@ you describe in the chat instead of a repository.
 | `show_explorer` | The interactive view; `view` picks the level, open boxes, selection, tab (`data` for the [Data view](data.md)), an `entity` or `entity.field` to select there, scenario, style, theme and `flows` (scenario ids painted on the map); `history` adds the timeline. |
 | `build_explorer_page` | The standalone page as an embedded `text/html` resource (about 800 KB, more with embedded images). |
 | `import_schema` | Schema files as text (SQL DDL, JSON Schema, OpenAPI 3 in JSON, OWL / RDFS / SHACL, JSON-LD contexts; up to 40 in one call) → the model's `schemas`, `entities` and `relations`. With `model`, the drift against its entities and the validator's verdict on the merged model. |
-| `list_elements`, `get_element`, `query_sparql` | The explorer's own [agent tools](#webmcp-agents-in-the-browser) that read a model, with the model as an argument. |
+| `list_elements`, `get_element`, `list_relationships`, `get_layout`, `query_sparql` | The explorer's own [agent tools](agents.md) that read a model, with the model as an argument: the boxes, one box with its relationships (each with its index), the relationships, the grid cells of a group, SPARQL over the graph. |
+| `edit_model` | The page's edit operations as a function: a model and a list of edits (add, connect, change, rename, move to another box or grid cell, group, delete boxes; change or delete relationships), all or none, back the edited model, checked with the validator. |
 | `list_schemas`, `get_entity` | The same for the data layer: the schemas and where each lives; one entity with its fields, lines in and out, and the steps and arrows that read or write it. |
-| `get_mermaid` | The map as [Mermaid](explorer.md#mermaid) text, flowchart (`TB` or `LR`) or C4, for a level, the boxes given open, or the model's opening view: for a README, a pull request or an issue. |
+| `get_mermaid` | The map as [Mermaid](explorer-guide.md#mermaid) text, flowchart (`TB` or `LR`) or C4, for a level, the boxes given open, or the model's opening view: for a README, a pull request or an issue. |
 
 Resources: the method, `data-model.md`, `rdf-graph.md`, `features.md`, the explore-project skill files, `c4.ttl`,
 `c4-data.ttl`, `c4-view.ttl`, `c4-shapes.ttl`, `EXTENDING.md`, a generated ontology summary and the example model, for
@@ -130,12 +131,13 @@ domains at all.
   the chat, pass it as a data URI (keep it small: the model is limited to 1.5 MB of JSON, and models up to 100 KB travel
   inside the tool result). The bundled example (`c4-explorer://examples/image-annotation-tool/model.json`) carries its
   wireframes that way.
-- **Mermaid.** The map's [Mermaid panel](explorer.md#mermaid) (`G`) opens in the view too, without its preview:
+- **Mermaid.** The map's [Mermaid panel](explorer-guide.md#mermaid) (`G`) opens in the view too, without its preview:
   the preview needs mermaid.js from a CDN, and the view loads nothing. The text, Copy and the downloads work.
-- **Agents.** The view also offers the explorer's [agent tools](#webmcp-agents-in-the-browser) to the chat's
+- **Agents.** The view also offers the explorer's [agent tools](agents.md) to the chat's
   assistant as MCP Apps *app tools*, so it can open a level, select boxes, show a scenario, paint flows
-  (`show_flows`), open the Data view on a table or a field (`show_data`), or get what the map shows as Mermaid text
-  (`get_mermaid`) in the view you have open.
+  (`show_flows`), open the Data view on a table or a field (`show_data`), hide or zoom to boxes, get what the map shows
+  as Mermaid text (`get_mermaid`), or change the model (each change asked in the view, as in the page) in the view you
+  have open.
   Claude offers app tools to a limited set of organizations so far.
 - **History.** With `history` (a `history.json` from the [history skill](history.md)) the view shows the history
   bar along its bottom edge, the version list and compare mode; without it the bar stays hidden.
@@ -193,31 +195,16 @@ The server is one Node process (Node 20+), configured by environment variables (
 ## WebMCP: agents in the browser
 
 [WebMCP](https://webmachinelearning.github.io/webmcp/) lets a web page offer tools to an AI agent running in the
-browser, through `document.modelContext`, with no server. The pages this plugin produces use it when the browser has
-it:
+browser, with no server. The pages this plugin produces use it when the browser has it:
 
-- **The explorer** registers the explorer's agent tools: `get_model`, `get_rdf`, `list_elements`, `get_element`,
-  `get_view`, `get_mermaid`, `open_level`, `focus_element`, `select_elements`, `show_scenario`, `show_flows`, `set_theme`; with a data
-  layer, `list_schemas`, `get_entity`, `show_data`; with a history, `list_versions`, `compare_versions`, `show_version`; in edit mode only, `add_element`, `connect_elements`,
-  `rename_element`. An edit never applies on its own: a bar on the page shows what the agent asks for, and nothing
-  changes until you click **Apply** (and it can be undone). `query_sparql` is offered by the MCP server only, because
-  in the page its engine would have to be downloaded.
+- **The explorer** registers its agent tools: read the model, move the view (open levels and boxes, hide boxes, zoom),
+  and change the model (add, connect, change, move, group and delete boxes and arrows, many at once, undo), each change
+  shown to you in a bar on the page before it is made. Agents without WebMCP (Claude Code through Claude in Chrome,
+  Playwright) call the same tools with `window.archTools.call(…)`. See
+  [Agents in the page](agents.md): browser support (November 2026), how to turn it on, examples, the safety model and
+  the full tool list.
 - **The deck** registers `get_outline`, `get_slide_text`, `go_to_slide`, `next_slide` and `previous_slide`.
 
-The explorer's tools are defined once, in the template (`window.ARCH_TOOLS`), and used three ways: by WebMCP in the
-page, as app tools in the MCP view, and by the MCP server for the tools that only read a model. Both pages detect the
-API: without `document.modelContext` nothing is registered and nothing changes (the tests compare the page with and
-without the tools block, pixel for pixel).
-
-!!! warning "Browser support, November 2026"
-    WebMCP is a draft of the W3C Web Machine Learning Community Group, not a standard. Chrome has it behind
-    `chrome://flags/#enable-webmcp-testing` and in an origin trial (from Chrome 149), Edge in an origin trial (from 150).
-    ChatGPT Desktop acts as an agent for it, and Brave announced support in Leo for its January 2027 release. WebKit
-    (Safari) **opposes** it ([standards position #670](https://github.com/WebKit/standards-positions/issues/670)),
-    and Mozilla's position is **neutral** ([#1412](https://github.com/mozilla/standards-positions/issues/1412)).
-    An origin trial needs a token for the page's origin, which a file opened from disk does not have: to try the tools
-    today, turn on the flag.
-
-    The spec moved the API from `navigator.modelContext` to `document.modelContext`; the pages use
-    `document.modelContext` and fall back to `navigator.modelContext` for older builds and polyfills. A W3C polyfill
-    exists (`@w3c/webmcp-polyfill`); the pages do not load it themselves.
+The explorer's tools are defined once, in the template (`window.ARCH_TOOLS`), and used by WebMCP in the page, as app
+tools in the MCP view, and by this server for the ones that read a model (and `edit_model`). Both pages detect the API:
+without it nothing is registered and nothing changes.

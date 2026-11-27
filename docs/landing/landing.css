@@ -189,6 +189,7 @@ section[id] { scroll-margin-top: var(--nav-h); }
 /* ---------- bands ---------- */
 .band { padding: clamp(72px, 9vw, 120px) 0; border-top: 1px solid var(--line); }
 .split-head { display: flex; flex-wrap: wrap; gap: 20px 40px; align-items: flex-end; justify-content: space-between; margin-bottom: 36px; }
+.split-ctas { display: flex; flex-wrap: wrap; gap: 12px; }
 
 /* pipeline */
 .pipeline { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; counter-reset: s; }

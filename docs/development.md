@@ -131,13 +131,23 @@ method=Image.Quantize.FASTOCTREE)`; the default median cut shifts small areas su
 ## Build these docs
 
 The site is [MkDocs](https://www.mkdocs.org/) with the [Material](https://squidfunk.github.io/mkdocs-material/)
-theme. Three things keep it from duplicating the repository:
+theme. These keep it from duplicating the repository:
 
 - **Reference pages include the skills' guides** with `pymdownx.snippets` (`--8<-- "skills/..."`), so they are
   edited in one place.
 - **`docs/hooks.py` copies the example's generated explorer and deck** into the built site under `demo/`. The
   pages under [Example](example/index.md) show them in a frame, under an example bar
   (`docs/overrides/example.html`).
+- **The empty explorer is a built page**, `docs/playground/index.html`, made from `docs/playground/model.js` (an empty
+  model) with `node skills/architecture-explorer/scripts/build-explorer.mjs docs/playground/model.js
+  docs/playground/index.html --no-rdf`. Rebuild it whenever the template changes: `mcp/test/agent-tools.test.mjs`
+  fails while it is out of date. The hook publishes it full screen at `explorer/` (the guide is `explorer-guide/`) with
+  a small script that sends old guide links (`explorer/#mermaid`) on to `explorer-guide/#mermaid`. With
+  `WEBMCP_ORIGIN_TRIAL` set in the build's environment (or `extra.webmcp_origin_trial` in `mkdocs.yml`), it adds that
+  WebMCP origin-trial token to the empty explorer and the example's pages ([Agents in the page](agents.md#turn-it-on)).
+- **The agent tools' reference is generated**: `node skills/architecture-explorer/scripts/list-tools.mjs --write`
+  writes `skills/architecture-explorer/references/agent-tools.md` from the template's tools, and
+  [Agents in the page](agents.md) and [Reference → Agent tools](reference/explorer-agent-tools.md) include it.
 - **The ontology is published from `ontology/`**: the hook adds every `ontology/**/*.ttl` to the site as is
   (`/ontology/c4.ttl`), and generates the term pages ([core](ontology/c4.md), [data](ontology/c4-data.md),
   [view](ontology/c4-view.md), [history](ontology/c4-history.md)) from the Turtle files with rdflib, so the namespace

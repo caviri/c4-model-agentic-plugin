@@ -10,7 +10,9 @@ import { EXAMPLE, OUT, REPO, MCP, OFFLINE, brokenModel, shaclBrokenModel, stdioC
 import { readTriples } from '../lib/rdf.mjs';
 import { normalizeModel, rdf } from '../lib/template.mjs';
 
-const TOOLS = ['get_method', 'github_tree', 'github_read_file', 'github_search', 'validate_model', 'export_rdf', 'model_from_rdf', 'show_explorer', 'build_explorer_page', 'import_schema', 'list_elements', 'get_element', 'get_mermaid', 'query_sparql', 'list_schemas', 'get_entity'];
+// the explorer's agent tools the server offers: the ones that read a model, and edit_model (the page's apply_edits as a pure
+// function: a model in, the edited model out); never the page's view or edit tools
+const TOOLS = ['get_method', 'github_tree', 'github_read_file', 'github_search', 'validate_model', 'export_rdf', 'model_from_rdf', 'show_explorer', 'build_explorer_page', 'import_schema', 'list_elements', 'get_element', 'list_relationships', 'get_layout', 'get_mermaid', 'query_sparql', 'list_schemas', 'get_entity', 'edit_model'];
 const IAT = join(REPO, 'examples/image-annotation-tool');
 const read = (f) => readFileSync(join(IAT, f), 'utf8');
 const TRIPLES = rdf(EXAMPLE, []).tripleCount;
@@ -237,6 +239,41 @@ for (const transport of ['stdio', 'http']) {
       const noData = JSON.parse(JSON.stringify(EXAMPLE)); delete noData.entities; delete noData.schemas; delete noData.relations;
       for (const e of noData.edges) { delete e.reads; delete e.writes; } for (const s of noData.scenarios) for (const st of s.steps) { delete st.reads; delete st.writes; }
       assert.equal((await c.callTool({ name: 'list_schemas', arguments: { model: noData } })).isError, true);
+    });
+
+    test('relationships, layout and edit_model: the page\'s edit operations as a pure function', async () => {
+      const lr = JSON.parse(textOf(await c.callTool({ name: 'list_relationships', arguments: { model: EXAMPLE, of: 'worker' } })));
+      assert.ok(lr.count > 0 && lr.relationships.every((r) => Number.isInteger(r.index) && EXAMPLE.edges[r.index].from === r.from && EXAMPLE.edges[r.index].to === r.to));
+      const g = JSON.parse(textOf(await c.callTool({ name: 'get_element', arguments: { model: EXAMPLE, id: 'worker' } })));
+      assert.ok(g.uses.every((u) => Number.isInteger(u.edge)), 'get_element gives each relationship its index');
+      const lay = JSON.parse(textOf(await c.callTool({ name: 'get_layout', arguments: { model: EXAMPLE, parent: 'iat' } })));
+      assert.equal(lay.byHand, true); assert.deepEqual(lay.children.find((k) => k.id === 'worker').at, EXAMPLE.nodes.find((n) => n.id === 'worker').at);
+      const names = (await c.listTools()).tools.map((t) => t.name);
+      for (const n of ['hide_elements', 'open_boxes', 'zoom_to', 'add_element', 'apply_edits', 'undo_edit', 'get_view', 'get_instructions']) assert.ok(!names.includes(n), n + ' is a page tool');
+      const edits = [
+        { op: 'add_element', type: 'component', name: 'Routes', parent: 'api', id: 'routes' },
+        { op: 'move_element', id: 'tasks', parent: 'routes' },
+        { op: 'group_elements', ids: ['images', 'export'], type: 'component', name: 'Files', id: 'files' },
+        { op: 'move_element', id: 'worker', at: [2, 2] },
+        { op: 'connect_elements', from: 'web', to: 'redis', label: 'reads cache' },
+        { op: 'update_relationship', from: 'web', to: 'redis', set: { label: 'peeks', dashed: true } },
+        { op: 'delete_element', id: 'minio-init' },
+      ];
+      const r = JSON.parse(textOf(await c.callTool({ name: 'edit_model', arguments: { model: EXAMPLE, edits } })));
+      assert.equal(r.applied.length, edits.length);
+      const by = Object.fromEntries(r.model.nodes.map((n) => [n.id, n]));
+      assert.equal(by.tasks.parent, 'routes'); assert.equal(by.images.parent, 'files'); assert.deepEqual(by.worker.at, [2, 2]); assert.equal(by['minio-init'], undefined);
+      assert.ok(r.model.edges.some((e) => e.from === 'web' && e.to === 'redis' && e.label === 'peeks' && e.dashed));
+      // the validator's verdict (grouping components into a component breaks C4's nesting, which only SHACL refuses)
+      const v = await c.callTool({ name: 'validate_model', arguments: { model: r.model } });
+      assert.deepEqual(v.structuredContent.errors.filter((x) => !/^SHACL/.test(x)), []);
+      assert.ok(r.notes.some((x) => /In C4 a component goes inside a container/.test(x)), 'edit_model notes the C4 nesting');
+      // all or none: the second edit fails, so nothing is returned
+      const bad = await c.callTool({ name: 'edit_model', arguments: { model: EXAMPLE, edits: [{ op: 'rename_element', id: 'api', name: 'API' }, { op: 'delete_element', id: 'api' }] } });
+      assert.equal(bad.isError, true); assert.match(textOf(bad), /edit 2 \(delete_element\): "API" has 11 boxes inside it/);
+      // from an empty model
+      const e = JSON.parse(textOf(await c.callTool({ name: 'edit_model', arguments: { model: { project: { name: 'New' }, nodes: [] }, edits: [{ op: 'add_element', type: 'system', name: 'Shop', id: 'shop' }, { op: 'add_element', type: 'container', name: 'Web', parent: 'shop' }] } })));
+      assert.deepEqual(e.model.nodes.map((n) => n.id), ['shop', 'web']);
     });
 
     test('github tools on the public repository (live)', { skip: OFFLINE && 'C4_MCP_OFFLINE=1' }, async () => {

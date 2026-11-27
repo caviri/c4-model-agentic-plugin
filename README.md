@@ -18,7 +18,8 @@ Around them:
 Each page is one HTML file (pictures, if any, sit in an `img/` folder beside it or inside the page). The reader needs
 no server and no build step.
 
-**Documentation and live example:** [caviri.github.io/c4-model-agentic-plugin](https://caviri.github.io/c4-model-agentic-plugin/)
+**Documentation and live example:** [caviri.github.io/c4-model-agentic-plugin](https://caviri.github.io/c4-model-agentic-plugin/) ·
+**Try an empty explorer:** [caviri.github.io/c4-model-agentic-plugin/explorer](https://caviri.github.io/c4-model-agentic-plugin/explorer/) (build a map by hand or with an AI agent)
 
 ![Architecture explorer, container level](docs/img/explorer-map.png)
 
@@ -175,6 +176,11 @@ pinned where needed.
 - **Edit mode** (`✎ edit`): an editor sidebar with an Add section to drag new boxes onto the map,
   an outline of the whole model to reorder and re-parent by drag, and the properties of what is
   selected. Every change is validated and undoable; download the new `model.js`, the page or the graph.
+- **Hide boxes** (`X`, or the panel's "Hide on the map") to leave them out of the map with their arrows, without
+  changing the model; a bar lists them, with "show all".
+- **Agents in the page**: an AI agent can read the model, open, hide and zoom, and add, connect, move, group and
+  delete boxes, through WebMCP or, from Claude Code with Claude in Chrome, `window.archTools.call(…)`. Every change
+  waits for your click in the page. See [Agents in the page](https://caviri.github.io/c4-model-agentic-plugin/agents/).
 
 | | |
 |---|---|
@@ -184,7 +190,7 @@ pinned where needed.
 
 The example's pictures are wireframes labelled illustrative: that project was never run.
 Every shortcut and URL parameter is listed in the
-[explorer guide](https://caviri.github.io/c4-model-agentic-plugin/explorer/).
+[explorer guide](https://caviri.github.io/c4-model-agentic-plugin/explorer-guide/).
 
 Rebuild an explorer after editing its model, from the project root:
 
@@ -311,9 +317,10 @@ read it, and `get_mermaid` returns the map as Mermaid text.
 - Host it with [`mcp/Dockerfile`](mcp/Dockerfile) or as a Hugging Face Space ([`mcp/deploy/huggingface/`](mcp/deploy/huggingface/)).
 
 The explorer and the deck are also **WebMCP** pages: in a browser with `document.modelContext` (Chrome behind a flag
-or origin trial) an in-browser agent can read the model, open levels, select boxes, show scenarios, open the Data
-view on a table, or turn slides, and, in the explorer's edit mode, propose edits you confirm on the page. Elsewhere
-nothing changes.
+or origin trial) an in-browser agent can read the model, open levels and boxes, hide boxes, show scenarios, open the
+Data view on a table, or turn slides, and change the explorer's model with edits you apply on the page. Agents that run
+JavaScript in the page instead (Claude in Chrome, Playwright) use `window.archTools`. Elsewhere nothing changes. See
+[Agents in the page](https://caviri.github.io/c4-model-agentic-plugin/agents/).
 
 Details: [`mcp/README.md`](mcp/README.md) and
 [ChatGPT and Claude (MCP)](https://caviri.github.io/c4-model-agentic-plugin/mcp/) in the documentation.

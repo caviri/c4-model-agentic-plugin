@@ -1,8 +1,8 @@
 // The explorer's agent tools (window.ARCH_TOOLS), on the server. The registry is the template's <script id="tools">
 // block (the one the page registers with WebMCP and the MCP Apps view offers as app tools), run in a sandbox with the
-// template's validator, RDF mapping, core and Mermaid export (get_mermaid). The server offers the tools that only read a
-// model (needs ⊆ model, sparql),
-// with the model as an extra argument.
+// template's validator, RDF mapping, core and Mermaid export (get_mermaid). The server offers the tools that only need a
+// model (needs ⊆ model, sparql, data: the ones that read it, and edit_model, which returns an edited copy), with the
+// model as an extra argument; never the page's view and edit tools (needs view or edit: the server has no page).
 import { Worker } from 'node:worker_threads';
 import vm from 'node:vm';
 import { template } from './template.mjs';

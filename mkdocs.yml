@@ -10,7 +10,8 @@ edit_uri: edit/main/docs/
 copyright: Licensed under Apache-2.0
 
 # The reference pages include the skills' own guides (pymdownx.snippets), and docs/hooks.py copies the
-# example's generated explorer and deck into the built site, so neither is duplicated in docs/.
+# example's generated explorer and deck into the built site, so neither is duplicated in docs/. It also publishes
+# the empty explorer (docs/playground/index.html) full screen at explorer/; the explorer guide is explorer-guide/.
 hooks:
   - docs/hooks.py
 exclude_docs: |
@@ -18,6 +19,7 @@ exclude_docs: |
   __pycache__/
   landing/
   overrides/
+  playground/
   requirements.txt
 
 theme:
@@ -95,7 +97,10 @@ nav:
   - Getting started: getting-started.md
   - How it works: how-it-works.md
   - Guides:
-      - Architecture explorer: explorer.md
+      - Architecture explorer: explorer-guide.md
+      # the empty explorer is a page of its own (docs/hooks.py), not a MkDocs page: linked by its address
+      - Empty explorer: https://caviri.github.io/c4-model-agentic-plugin/explorer/
+      - Agents in the page (WebMCP): agents.md
       - Schemas and data: data.md
       - Project deck: deck.md
       - RDF export: rdf.md
@@ -119,6 +124,7 @@ nav:
           - Data model: reference/explorer-data-model.md
           - Features and layout: reference/explorer-features.md
           - RDF graph: reference/explorer-rdf-graph.md
+          - Agent tools: reference/explorer-agent-tools.md
       - History:
           - Workflows: reference/history-workflows.md
           - History graph: reference/history-graph.md

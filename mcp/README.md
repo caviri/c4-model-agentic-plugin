@@ -72,18 +72,22 @@ validator in the template.
 | `build_explorer_page` | `model`, `history?` | The standalone page as an embedded `text/html` resource. |
 | `import_schema` | `text` + `format?` + `path?`, or `sources: [{ text, format?, path? }]` (≤40); `schema?`, `name?`, `in?`, `desc?`, `id_prefix?` (a string, or `{ "<kind \| format \| file \| id>": value }` per schema); `match_names?`, `guess_refs?`; `model?` | The data layer (`schemas`, `entities`, `relations`) as JSON text and in `structuredContent.fragment`, a summary per schema and entity, warnings; with `model`, the drift against its entities and the validator's verdict on the merged model. |
 | `list_elements` | `model`, `level?`, `type?`, `parent?`, `limit?` | JSON: id, type, level, name, parent. |
-| `get_element` | `model`, `id` | JSON: details, parent, children, uses / used by (including what is inside it), source, scenarios. |
+| `get_element` | `model`, `id` | JSON: details, parent, children, uses / used by (including what is inside it, each with the relationship's index), source, scenarios. |
+| `list_relationships` | `model`, `of?`, `from?`, `to?`, `limit?` | JSON: the relationships as declared, each with its index, ends, names, label. |
+| `get_layout` | `model`, `parent?` | JSON: the boxes of one group with their grid cells (`at`), and whether the group is laid out by hand. |
 | `query_sparql` | `model`, `query` | JSON rows (SELECT), a boolean (ASK) or triples; 10 s and 500 rows at most; no updates, no `SERVICE`. |
 | `list_schemas` | `model`, `schema?`, `limit?` | JSON: the data layer's schemas, where each lives, their entities (a model with entities only). |
 | `get_entity` | `model`, `id` | JSON: one entity, its fields, links in and out, the scenario steps and edges that read or write it. |
+| `edit_model` | `model`, `edits` (each `{ op, …}`: `add_element`, `connect_elements`, `update_element`, `rename_element`, `move_element`, `group_elements`, `delete_element`, `update_relationship`, `delete_relationship`) | JSON: the edited model, what each edit did, C4 placement notes and the validator's warnings; all or none. The page's `apply_edits` as a pure function. |
 
 `import_schema` runs the plugin's importer (`skills/architecture-explorer/scripts/schema-import-core.mjs`, the same code
 as `import-schema.mjs`): SQL DDL (PostgreSQL first; MySQL and SQLite tolerated; migrations applied in order), JSON Schema
 (2020-12, draft-07), OpenAPI 3 / Swagger 2 in JSON, OWL / RDFS / SHACL / SKOS in Turtle, N-Triples or JSON-LD
 (rete-graph), and JSON-LD contexts. YAML is refused with a request to send JSON.
 
-`list_elements`, `get_element`, `query_sparql`, `list_schemas` and `get_entity` come from the explorer template's tool
-registry (`window.ARCH_TOOLS`, see [WebMCP](#webmcp)); the server adds the `model` argument.
+`list_elements`, `get_element`, `list_relationships`, `get_layout`, `query_sparql`, `list_schemas`, `get_entity` and
+`edit_model` come from the explorer template's tool registry (`window.ARCH_TOOLS`, see [WebMCP](#webmcp)); the server
+adds the `model` argument. The page's view and edit tools are not offered here: the server has no page.
 
 Resources: `ui://c4-explorer/explorer.html` (the view), `c4-explorer://method`, `c4-explorer://reference/{data-model,
 rdf-graph,features}.md`, `c4-explorer://skill/{explore-project,exploration-playbook,questions}.md`,
@@ -124,8 +128,9 @@ Packages: `@modelcontextprotocol/sdk` 1.32.2 (server, low-level `Server` for han
   (`ui/download-file`) when the host offers it; source links to `app.openLink`; the page's `.rete` builder
   (`window.rete.build`) to `app.callServerTool('export_rdf')`, so no CDN is ever fetched. The editor's edits stay in
   memory in the view. ChatGPT's `window.openai.toolOutput` / `toolInput` are read too, as a fallback.
-- **App tools**: the template's agent tools are offered to the host's agent (`onlisttools` / `oncalltool`); the list
-  changes with edit mode and history (`sendToolListChanged`).
+- **App tools**: the template's agent tools are offered to the host's agent (`onlisttools` / `oncalltool`), the edit
+  tools included (each change asked in the view, the first one turning edit mode on); the list changes with the
+  history (`sendToolListChanged`).
 - **Text fallback.** Every UI tool also returns a meaningful text result. The server cannot register "UI" and
   "text-only" tool variants per client: over stateless HTTP the client capabilities of `initialize` are not known when
   `tools/list` arrives. Hosts without MCP Apps ignore `_meta.ui` and show the text.
@@ -136,19 +141,23 @@ The explorer template defines its agent tools once (`<script id="tools">`, `wind
 description, JSON Schema, annotations, needs, handler. Three consumers use the same code:
 
 1. **The page**, through [WebMCP](https://webmachinelearning.github.io/webmcp/) (`document.modelContext.registerTool`,
-   W3C Web Machine Learning CG draft): read-only and view tools at load, history tools when versions are embedded,
-   edit tools only in edit mode (registered and unregistered with an `AbortSignal`). Edits are checked against the
-   validator, then shown in an in-page bar (no blocking dialog; the spec has no confirmation mechanism yet), and
-   applied through the editor (`ARCH_EDIT.apply`, undoable) only after **Apply**.
+   W3C Web Machine Learning CG draft; registered with an `AbortSignal`): read, view and edit tools at load (the edit
+   tools whenever the page has the editor), history tools when versions are embedded; and always through
+   `window.archTools.list()` / `call(name, args)` for browser automation that cannot see WebMCP. Edits are checked
+   (their own rules, then the validator), shown in an in-page bar (no blocking dialog; only a real click answers it),
+   and applied through the editor (`ARCH_EDIT.apply`, one undoable step, edit mode turned on) only after **Apply**,
+   unless the reader ticked the bar's opt-in for the tab. See the docs' [Agents in the page](https://caviri.github.io/c4-model-agentic-plugin/agents/).
 2. **The MCP Apps view**, as app tools (above).
-3. **This server**: tools whose needs are only `model` (and `sparql`, which only the server has) become MCP tools.
+3. **This server**: tools whose needs are only `model` (and `sparql`, which only the server has) become MCP tools,
+   with `edit_model` (`page: false`) for building a model edit by edit.
 
 The deck template has its own small block (`<!-- BEGIN WEBMCP -->`): `get_outline`, `get_slide_text`,
 `go_to_slide`, `next_slide`, `previous_slide`.
 
-Support (November 2026): Chrome behind `chrome://flags/#enable-webmcp-testing` and in an origin trial from 149; Edge
-origin trial from 150; ChatGPT Desktop as an agent; Brave's Leo announced for January 2027. WebKit opposes it
-(standards position #670); Mozilla is neutral (#1412). Both blocks feature-detect: without `document.modelContext`
+Support (27 November 2026): Chrome behind `chrome://flags/#enable-webmcp-testing` and in an origin trial from 149
+(extended to 162); Edge in an origin trial (until 30 March 2027); ChatGPT Desktop as an agent ("site tools"); Brave
+testing it with Leo in Nightly. WebKit opposes it (standards position #670); Mozilla is neutral (#1412, reopened for
+review in November 2026). Both blocks feature-detect: without `document.modelContext`
 (or the older `navigator.modelContext`) they register nothing and change nothing.
 
 ## Privacy and security
@@ -209,6 +218,12 @@ C4_MCP_OFFLINE=1 npm test    # skips the live GitHub test
   results, edit confirmation, history), the same page without WebMCP compared with the page without the tools block
   (same DOM, identical screenshot), the example deck built with the WebMCP block, and the deck build unchanged apart
   from the block.
+- `test/agent-tools.test.mjs`: every view and edit tool with a stubbed `document.modelContext` (hide and show with the
+  hash, the bar, the panel button and `X`; open, close, zoom, `get_layout`; update, move to another box and to a cell,
+  group, delete with and without cascade, relationships, a batch asked once, a refusal, a scripted click ignored, the
+  opt-in, undo and redo), `window.archTools` without WebMCP, and the docs' empty explorer (`docs/playground`).
+- `test/tools-reference.test.mjs`: `skills/architecture-explorer/references/agent-tools.md` is what
+  `scripts/list-tools.mjs` writes from the template.
 
 ## Files
 

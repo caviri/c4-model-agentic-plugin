@@ -113,7 +113,7 @@ Both pages are built from sources kept next to them, so you can edit and rebuild
     The build validates the model, checks every source path and image, reports arrows that bend or cross, and
     writes `architecture.jsonld` and `architecture.ttl`. See the [data model](reference/explorer-data-model.md).
     You can also edit the model in the page itself (`✎ edit`) and download the new `model.js`; see
-    [Edit the model in the page](explorer.md#edit-the-model-in-the-page).
+    [Edit the model in the page](explorer-guide.md#edit-the-model-in-the-page).
 
     After a migration or a schema change, `import-schema.mjs <files> --check communications/architecture-explorer/model.js`
     lists where the model's tables and fields no longer match the source; see
@@ -141,10 +141,10 @@ Pages site. These docs do the same with the [example](example/index.md).
 
 To put the architecture in the repository itself, `model-to-mermaid.mjs` writes the map as Mermaid diagrams that
 GitHub and GitLab draw in Markdown (`--all --out docs/architecture.md`: the context, the containers and each
-container's components); see [Mermaid in your README](explorer.md#mermaid-in-your-readme).
+container's components); see [Mermaid in your README](explorer-guide.md#mermaid-in-your-readme).
 
 The explorer loads its web fonts from Google Fonts and needs nothing else from the network, except for the
-`.rete` download (see [RDF export](rdf.md)), the preview of the [Mermaid panel](explorer.md#mermaid) (mermaid.js from
+`.rete` download (see [RDF export](rdf.md)), the preview of the [Mermaid panel](explorer-guide.md#mermaid) (mermaid.js from
 jsDelivr, loaded when the panel opens) and pictures given as web addresses. Pictures given as files sit in
 `img/` next to the page: publish that folder too, or build with `--embed-images` to put them inside the page. The
 deck loads reveal.js from a CDN unless it was built with `--inline-js`.

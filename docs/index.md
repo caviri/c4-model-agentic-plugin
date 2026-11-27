@@ -13,7 +13,7 @@ architecture map you can open from the system context down to the code, and a re
 project. Every box points to a file.
 
 The map draws runtime flows in colour, state machines and pictures of what users see, edits its own model in the
-browser, and gives any view as Mermaid text for a README ([Architecture explorer](explorer.md)). Its Data view draws the schemas (SQL tables, JSON Schemas, ontologies,
+browser, and gives any view as Mermaid text for a README ([Architecture explorer](explorer-guide.md)). Its Data view draws the schemas (SQL tables, JSON Schemas, ontologies,
 JSON-LD contexts, object stores, queues) joined field to field and linked to the flow steps that use them
 ([Schemas and data](data.md)). The architecture is also an RDF graph in a published
 [C4 ontology](ontology/index.md) ([RDF export](rdf.md)); its git history becomes versions you can compare

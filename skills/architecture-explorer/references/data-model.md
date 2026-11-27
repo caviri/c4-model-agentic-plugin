@@ -21,7 +21,7 @@ The page validates the model at boot. Errors replace the page with a list of wha
 | Field | Required | What it drives |
 |---|---|---|
 | `project` | yes | Toolbar title, document title, intro text, pin storage key |
-| `nodes` | yes | Every box on the map, at every level |
+| `nodes` | yes | Every box on the map, at every level. `[]` is allowed (a warning): the page then shows an empty map with ways to start (features.md, "An empty map") |
 | `edges` | no, but expected | Arrows, the "Uses / Used by" lists, pinned-board arrows, automatic layout |
 | `scenarios` | no | The Dynamic tab (hidden when absent or empty) |
 | `schemas` | no | Data models and where each lives (a database, a bucket, a queue, an API, an ontology): the clusters of the Data tab. See "Data: schemas, entities, relations" |
