@@ -16,6 +16,7 @@ RUN cd mcp && npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cac
 COPY skills/architecture-explorer/templates skills/architecture-explorer/templates
 COPY skills/architecture-explorer/references skills/architecture-explorer/references
 COPY skills/architecture-explorer/scripts/schema-import-core.mjs skills/architecture-explorer/scripts/schema-import-core.mjs
+COPY skills/architecture-explorer/scripts/icon-library.mjs skills/architecture-explorer/scripts/icon-library.mjs
 COPY skills/architecture-history/scripts/history-core.js skills/architecture-history/scripts/history-core.js
 COPY skills/explore-project skills/explore-project
 COPY ontology ontology

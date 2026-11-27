@@ -10,16 +10,18 @@ window.MODEL = {
 
   nodes: [
     // ───────────── Level 1: context ─────────────
-    { id: 'admin', at: [2, 0], type: 'person', name: 'Admin', sub: 'uploads batches · exports',
+    // icons: built-in names (user, photo, terminal …, Tabler Icons) and technology logos (si:<slug>, Simple Icons; trademarks of
+    // their owners, shown to identify the technology), resolved by build-explorer.mjs into the page
+    { id: 'admin', at: [2, 0], type: 'person', name: 'Admin', icon: 'user', sub: 'uploads batches · exports',
       desc: 'Uploads batches of images and triggers exports of approved annotations. Role "admin" in the users table.',
       path: 'README.md', line: 14 },
-    { id: 'annotator', at: [0, 0], type: 'person', name: 'Annotator', sub: 'draws + labels boxes',
+    { id: 'annotator', at: [0, 0], type: 'person', name: 'Annotator', icon: 'user', sub: 'draws + labels boxes',
       desc: 'Claims a task, draws and labels bounding boxes on the image, submits it for review, and fixes rejected tasks.',
       path: 'README.md', line: 15 },
-    { id: 'reviewer', at: [1, 0], type: 'person', name: 'Reviewer', sub: 'approves or rejects',
+    { id: 'reviewer', at: [1, 0], type: 'person', name: 'Reviewer', icon: 'user', sub: 'approves or rejects',
       desc: 'Works through the review queue and approves each submitted task or rejects it with a mandatory comment.',
       path: 'README.md', line: 16 },
-    { id: 'iat', at: [0, 1], type: 'system', name: 'Image Annotation Tool', sub: 'annotate · review · export', path: '',
+    { id: 'iat', at: [0, 1], type: 'system', name: 'Image Annotation Tool', icon: 'photo', sub: 'annotate · review · export', path: '',
       desc: 'Bounding-box annotation with a review step. Each uploaded image gets exactly one task; only approved tasks are exported as COCO-style JSON.',
       notes: [
         'Everything runs from one docker-compose.yml; there are no external systems. PostgreSQL, Redis and MinIO come from public images.',
@@ -27,14 +29,14 @@ window.MODEL = {
       ] },
 
     // ───────────── Level 2: containers and stores ─────────────
-    { id: 'web', at: [0, 0], parent: 'iat', type: 'container', name: 'Web app', tag: 'CONTAINER · REACT + NGINX',
+    { id: 'web', at: [0, 0], parent: 'iat', type: 'container', name: 'Web app', icon: 'si:react', tag: 'CONTAINER · REACT + NGINX',
       sub: 'SPA · one page per role', tech: ['TypeScript', 'React 18', 'react-router 6', 'Vite', 'nginx 1.27'], path: 'web/',
       desc: 'React single-page app built with Vite and served by nginx. The same nginx proxies /api/ to the API container, so the browser only ever talks to one origin for API calls.',
       notes: [
         'Published on host port 3000 (container port 80).',
         'Images, thumbnails and export files are NOT proxied: the browser fetches them straight from MinIO through presigned URLs.'
       ] },
-    { id: 'api', at: [1, 0], parent: 'iat', type: 'container', kind: 'highlight', name: 'API service', tag: 'CONTAINER · FASTAPI',
+    { id: 'api', at: [1, 0], parent: 'iat', type: 'container', kind: 'highlight', name: 'API service', icon: 'si:fastapi', tag: 'CONTAINER · FASTAPI',
       sub: 'REST · auth · task rules', tech: ['Python 3.12', 'FastAPI', 'SQLAlchemy 2', 'PyJWT', 'boto3', 'RQ'], path: 'api/',
       desc: 'Owns all business rules: login, image upload, task claiming, annotations, review decisions and export requests. The only writer of task status.',
       notes: [
@@ -42,14 +44,14 @@ window.MODEL = {
         'Published on host port 8000; OpenAPI docs at /docs. GET /api/health is the only route without auth besides login.',
         'Only enqueues background jobs, by dotted path, so it never imports worker code.'
       ] },
-    { id: 'worker', at: [1, 2], parent: 'iat', type: 'container', name: 'Worker', tag: 'CONTAINER · RQ WORKER',
+    { id: 'worker', at: [1, 2], parent: 'iat', type: 'container', name: 'Worker', icon: 'si:python', tag: 'CONTAINER · RQ WORKER',
       sub: 'thumbnails · COCO export', tech: ['Python 3.12', 'RQ', 'Pillow', 'SQLAlchemy Core', 'boto3'], path: 'worker/',
       desc: 'Background worker that consumes the "thumbnails" and "exports" queues from Redis and runs the matching job.',
       notes: [
         'Talks to PostgreSQL and MinIO directly through worker/clients.py; it never calls the API.',
         'No retry or failure queue is configured in the code.'
       ] },
-    { id: 'postgres', at: [1, 1], parent: 'iat', type: 'store', name: 'PostgreSQL', tag: 'DATA STORE · POSTGRES 16',
+    { id: 'postgres', at: [1, 1], parent: 'iat', type: 'store', name: 'PostgreSQL', icon: 'si:postgresql', tag: 'DATA STORE · POSTGRES 16',
       sub: 'users · tasks · boxes · reviews', tech: ['PostgreSQL 16'], path: 'db/migrations/001_init.sql',
       desc: 'System of record: users, images, tasks, annotations, reviews and exports.',
       notes: [
@@ -57,17 +59,17 @@ window.MODEL = {
         'CHECK constraints repeat the allowed task statuses, review decisions and export statuses.',
         'tasks.image_id is UNIQUE: exactly one task per image.'
       ] },
-    { id: 'redis', at: [2, 1], parent: 'iat', type: 'store', name: 'Redis', tag: 'QUEUE · REDIS 7',
+    { id: 'redis', at: [2, 1], parent: 'iat', type: 'store', name: 'Redis', icon: 'si:redis', tag: 'QUEUE · REDIS 7',
       sub: 'RQ queues: thumbnails · exports', tech: ['Redis 7', 'RQ'], path: 'docker-compose.yml', line: 46,
       desc: 'Job queue between the API (producer) and the worker (consumer). Two RQ queues: "thumbnails" and "exports".' },
-    { id: 'minio', at: [0, 1], parent: 'iat', type: 'store', name: 'MinIO', tag: 'OBJECT STORE · S3 API',
+    { id: 'minio', at: [0, 1], parent: 'iat', type: 'store', name: 'MinIO', icon: 'si:minio', tag: 'OBJECT STORE · S3 API',
       sub: 'images · thumbnails · exports', tech: ['MinIO', 'S3 API'], path: 'docker-compose.yml', line: 51,
       desc: 'S3-compatible object storage with three buckets: original images, thumbnails and export files.',
       notes: [
         'Internal endpoint S3_ENDPOINT (http://minio:9000) for uploads; S3_PUBLIC_ENDPOINT (http://localhost:9000) is what presigned URLs are signed against.',
         'Console on host port 9001.'
       ] },
-    { id: 'minio-init', at: [0, 2], parent: 'iat', type: 'container', kind: 'plain', dashed: true, name: 'minio-init', tag: 'ONE-SHOT JOB · MC',
+    { id: 'minio-init', at: [0, 2], parent: 'iat', type: 'container', kind: 'plain', dashed: true, name: 'minio-init', icon: 'terminal', tag: 'ONE-SHOT JOB · MC',
       sub: 'creates buckets · exits', tech: ['minio/mc'], path: 'docker-compose.yml', line: 62,
       desc: 'One-shot container that creates the three buckets and exits. The API and the worker wait for it to complete successfully before starting.' },
 
@@ -97,15 +99,15 @@ window.MODEL = {
     { id: 'canvas', at: [0, 1], parent: 'web', type: 'component', name: 'BoundingBoxCanvas', sub: 'draw boxes on image', path: 'web/src/components/BoundingBoxCanvas.tsx', line: 15,
       desc: 'Shows an image with its boxes. In edit mode dragging draws a new box and double-click removes one; without onChange it is read-only (review).',
       notes: ['Boxes are stored in original-image pixels; screen coordinates are divided by the display scale.', 'Boxes smaller than 2 px in either direction are discarded.'] },
-    { id: 'client', at: [1, 1], parent: 'web', type: 'component', name: 'API client', sub: 'fetch /api · bearer token', path: 'web/src/api/client.ts',
+    { id: 'client', at: [1, 1], parent: 'web', type: 'component', name: 'API client', icon: 'api', sub: 'fetch /api · bearer token', path: 'web/src/api/client.ts',
       desc: 'Thin typed wrapper around fetch for every API call. Keeps the JWT and the role in localStorage and adds the Authorization header.',
       notes: ['All calls go to the relative path /api, which nginx proxies to the API container.', 'claimNextTask() turns any failure (including 404 "no pending tasks") into null.'] },
-    { id: 'nginx', at: [2, 2], parent: 'web', type: 'component', name: 'nginx', tag: 'COMPONENT · NGINX', sub: 'static files · /api proxy', path: 'web/nginx.conf',
+    { id: 'nginx', at: [2, 2], parent: 'web', type: 'component', name: 'nginx', icon: 'si:nginx', tag: 'COMPONENT · NGINX', sub: 'static files · /api proxy', path: 'web/nginx.conf',
       desc: 'Serves the built SPA with an index.html fallback for client-side routes and proxies /api/ to http://api:8000.',
       notes: ['client_max_body_size 200m, because image batches are uploaded through the API.'] },
 
     // ───────────── Level 3: API components ─────────────
-    { id: 'auth', at: [2, 3], parent: 'api', type: 'component', name: 'Auth', sub: 'login · JWT · role checks', path: 'api/app/auth.py',
+    { id: 'auth', at: [2, 3], parent: 'api', type: 'component', name: 'Auth', icon: 'fingerprint', sub: 'login · JWT · role checks', path: 'api/app/auth.py',
       desc: 'Password login, HS256 bearer tokens and the role-check dependencies used by every router.',
       notes: ['Every router depends on it: Depends(require_role(...)) for role-restricted routes, Depends(get_current_user) for the rest. These cross-cutting dependencies are not drawn as arrows.', 'JWT_SECRET defaults to "change-me"; JWT_TTL_MINUTES defaults to 480.', 'Roles: admin, annotator, reviewer.'] },
     { id: 'images', at: [2, 1], parent: 'api', type: 'component', name: 'Images routes', tag: 'COMPONENT · /api/images', sub: 'batch upload', path: 'api/app/routes/images.py',
@@ -127,16 +129,16 @@ window.MODEL = {
         'Pure logic with no database or framework imports; unit-tested in api/tests/test_state_machine.py.',
         'approved is the only terminal status (TERMINAL_STATUSES).'
       ] },
-    { id: 'models', at: [1, 2], parent: 'api', type: 'component', name: 'ORM models + session', sub: 'SQLAlchemy · 6 tables', path: 'api/app/models.py',
+    { id: 'models', at: [1, 2], parent: 'api', type: 'component', name: 'ORM models + session', icon: 'table', sub: 'SQLAlchemy · 6 tables', path: 'api/app/models.py',
       desc: 'SQLAlchemy models User, Image, Task, Annotation, Review and Export, with the engine and the per-request session from api/app/db.py.',
       notes: ['The schema itself is owned by db/migrations/001_init.sql; the models only map it.', 'get_db() (api/app/db.py line 20) yields one session per request.', 'Route handlers use the Session directly; there is no repository layer.'] },
-    { id: 'storage', at: [2, 2], parent: 'api', type: 'component', name: 'Object storage client', sub: 'upload · presign', path: 'api/app/storage.py',
+    { id: 'storage', at: [2, 2], parent: 'api', type: 'component', name: 'Object storage client', icon: 'bucket', sub: 'upload · presign', path: 'api/app/storage.py',
       desc: 'boto3 wrapper for MinIO. Uses two clients: an internal one for uploads and a public one for signing URLs the browser will fetch.' },
-    { id: 'queue', at: [3, 2], parent: 'api', type: 'component', name: 'Job queue client', sub: 'enqueue only', path: 'api/app/queue.py',
+    { id: 'queue', at: [3, 2], parent: 'api', type: 'component', name: 'Job queue client', icon: 'stack-push', sub: 'enqueue only', path: 'api/app/queue.py',
       desc: 'RQ producer. Jobs are referenced by dotted path so the API does not import worker code.' },
 
     // ───────────── Level 3: worker components ─────────────
-    { id: 'wmain', parent: 'worker', type: 'component', name: 'Worker entrypoint', sub: 'RQ Worker loop', path: 'worker/main.py', line: 16,
+    { id: 'wmain', parent: 'worker', type: 'component', name: 'Worker entrypoint', icon: 'cpu', sub: 'RQ Worker loop', path: 'worker/main.py', line: 16,
       desc: 'Connects to Redis and runs an RQ Worker on the queues "thumbnails" and "exports".' },
     { id: 'thumb', parent: 'worker', type: 'component', name: 'Thumbnail job', tag: 'COMPONENT · RQ JOB', sub: 'generate_thumbnail(image_id)', path: 'worker/jobs/thumbnail.py', line: 14,
       desc: 'Reads the original image, records its width and height, and stores a JPEG thumbnail of at most 320 x 320.',
@@ -240,7 +242,7 @@ window.MODEL = {
     { from: 'admin-page', to: 'client', label: 'uploadBatch · requestExport' },
 
     // web → api (through the nginx proxy)
-    { from: 'nginx', to: 'api', label: 'proxies /api/' },
+    { from: 'nginx', to: 'api', label: 'proxies /api/', icon: 'world-www' },   // HTTP
     { from: 'client', to: 'login', label: 'POST /api/auth/login' },
     { from: 'client', to: 'upload-batch', label: 'POST /api/images' },
     { from: 'client', to: 'claim-next', label: 'POST /api/tasks/next' },
@@ -288,7 +290,7 @@ window.MODEL = {
     { from: 'review-task', to: 'models', label: 'INSERT Review' },
     { from: 'request-export', to: 'models', label: 'INSERT Export (queued)' },
     { from: 'get-export', to: 'models', label: 'loads Export' },
-    { from: 'models', to: 'postgres', label: 'SQL (SQLAlchemy)' },
+    { from: 'models', to: 'postgres', label: 'SQL (SQLAlchemy)', icon: 'sql' },
 
     // api: storage and queue
     { from: 'task-to-dict', to: 'image-to-dict', label: 'embeds image' },
@@ -298,8 +300,8 @@ window.MODEL = {
     { from: 'upload-image', to: 'minio', label: 'PUT originals' },
     { from: 'upload-batch', to: 'enqueue-thumbnail', label: 'per image, after commit' },
     { from: 'request-export', to: 'enqueue-export', label: 'enqueue export' },
-    { from: 'enqueue-thumbnail', to: 'redis', label: 'enqueue "thumbnails"', writes: ['job-thumbnail'], dashed: true },
-    { from: 'enqueue-export', to: 'redis', label: 'enqueue "exports"', writes: ['job-export'], dashed: true },
+    { from: 'enqueue-thumbnail', to: 'redis', label: 'enqueue "thumbnails"', writes: ['job-thumbnail'], dashed: true, icon: 'stack-push' },
+    { from: 'enqueue-export', to: 'redis', label: 'enqueue "exports"', writes: ['job-export'], dashed: true, icon: 'stack-push' },
 
     // worker
     { from: 'wmain', to: 'redis', label: 'consumes jobs', dashed: true },
@@ -452,25 +454,25 @@ window.MODEL = {
 
   // ───────────── Data layer: the data models, where they live, and how their identifiers connect ─────────────
   schemas: [
-    { id: 'pg', name: 'PostgreSQL schema', kind: 'relational', format: 'sql', in: 'postgres', tech: ['PostgreSQL 16', 'SQLAlchemy 2'],
+    { id: 'pg', name: 'PostgreSQL schema', icon: 'si:postgresql', kind: 'relational', format: 'sql', in: 'postgres', tech: ['PostgreSQL 16', 'SQLAlchemy 2'],
       path: 'db/migrations/001_init.sql',
       desc: 'The system of record: six tables created once by db/migrations/001_init.sql. The API maps them with SQLAlchemy models; the worker uses plain SQL.' },
-    { id: 'buckets', name: 'MinIO buckets', kind: 'object-store', in: 'minio', tech: ['MinIO', 'S3 API'],
+    { id: 'buckets', name: 'MinIO buckets', icon: 'si:minio', kind: 'object-store', in: 'minio', tech: ['MinIO', 'S3 API'],
       path: 'docker-compose.yml', line: 70,
       desc: 'The three buckets minio-init creates (mc mb). An object is found by its key; PostgreSQL keeps the keys, never the bytes.' },
-    { id: 'rq', name: 'RQ job messages', kind: 'queue', in: 'redis', tech: ['RQ', 'Redis 7'],
+    { id: 'rq', name: 'RQ job messages', icon: 'si:redis', kind: 'queue', in: 'redis', tech: ['RQ', 'Redis 7'],
       path: 'api/app/queue.py', line: 13,
       desc: 'The two job types the API enqueues and the worker runs. A job names its function by dotted path and carries one id; the worker reads everything else from PostgreSQL.' },
-    { id: 'coco', name: 'COCO export file', kind: 'json-schema', format: 'json-schema', in: 'minio', tech: ['JSON', 'JSON Schema 2020-12'],
+    { id: 'coco', name: 'COCO export file', icon: 'si:json', kind: 'json-schema', format: 'json-schema', in: 'minio', tech: ['JSON', 'JSON Schema 2020-12'],
       path: 'schemas/coco-export.schema.json',
       desc: 'The JSON file an export produces, stored as an object of the exports bucket (so it lives in MinIO). The worker builds it (build_coco, see "Defined in"); the admin downloads it through a presigned URL.' },
-    { id: 'api-json', name: 'API JSON payloads', kind: 'api', in: 'api', tech: ['FastAPI', 'TypeScript'],
+    { id: 'api-json', name: 'API JSON payloads', icon: 'si:fastapi', kind: 'api', in: 'api', tech: ['FastAPI', 'TypeScript'],
       path: 'api/app/routes/',
       desc: 'Plain dicts built by the routers (there are no response models), typed again in web/src/api/client.ts. Only the task and export payloads are drawn: they carry the presigned URLs and nest the other objects.' },
-    { id: 'vocab', name: 'Annotation vocabulary', kind: 'ontology', format: 'owl', in: 'iat', namespace: 'https://example.org/iat#',
+    { id: 'vocab', name: 'Annotation vocabulary', icon: 'topology-star', kind: 'ontology', format: 'owl', in: 'iat', namespace: 'https://example.org/iat#',
       tech: ['OWL 2', 'SKOS'], path: 'schemas/annotation-vocabulary.ttl', line: 16,
       desc: 'A small OWL ontology of the domain, aligned with the W3C Web Annotation vocabulary (oa:), schema.org and Dublin Core. A documentation artefact that no service loads, so it sits on the system as a whole.' },
-    { id: 'task-ld', name: 'Task JSON-LD context', kind: 'other', format: 'jsonld-context', in: 'api', namespace: 'https://example.org/iat#',
+    { id: 'task-ld', name: 'Task JSON-LD context', icon: 'file-code', kind: 'other', format: 'jsonld-context', in: 'api', namespace: 'https://example.org/iat#',
       tech: ['JSON-LD'], path: 'schemas/task.context.jsonld', line: 2,
       desc: 'Turns the task JSON of the API into linked data in the terms of the annotation vocabulary. The API does not serve it yet: a client applies it to a task answer.' }
   ],

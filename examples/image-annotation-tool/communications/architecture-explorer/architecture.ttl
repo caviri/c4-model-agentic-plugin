@@ -33,6 +33,7 @@
     c4:line 14 ;
     dcterms:isPartOf :model:image-annotation-tool ;
     c4v:order 1 ;
+    c4v:icon "user" ;
     c4v:column 2 ;
     c4v:row 0 ;
     c4:uses :admin-page .
@@ -47,6 +48,7 @@
     c4:line 15 ;
     dcterms:isPartOf :model:image-annotation-tool ;
     c4v:order 2 ;
+    c4v:icon "user" ;
     c4v:column 0 ;
     c4v:row 0 ;
     c4:uses :annotate-page .
@@ -61,6 +63,7 @@
     c4:line 16 ;
     dcterms:isPartOf :model:image-annotation-tool ;
     c4v:order 3 ;
+    c4v:icon "user" ;
     c4v:column 1 ;
     c4v:row 0 ;
     c4:uses :review-page .
@@ -77,6 +80,7 @@
     c4:path "." ;
     dcterms:isPartOf :model:image-annotation-tool ;
     c4v:order 4 ;
+    c4v:icon "photo" ;
     c4v:column 0 ;
     c4v:row 1 ;
     dcterms:hasPart :web, :api, :worker, :postgres, :redis, :minio, :minio-init .
@@ -96,6 +100,7 @@
     c4:path "web/" ;
     dcterms:isPartOf :iat ;
     c4v:order 5 ;
+    c4v:icon "si:react" ;
     c4v:column 0 ;
     c4v:row 0 ;
     dcterms:hasPart :app, :annotate-page, :review-page, :admin-page, :canvas, :client, :nginx .
@@ -117,6 +122,7 @@
     dcterms:isPartOf :iat ;
     c4v:order 6 ;
     c4v:style "highlight" ;
+    c4v:icon "si:fastapi" ;
     c4v:column 1 ;
     c4v:row 0 ;
     dcterms:hasPart :auth, :images, :tasks, :annotations, :reviews, :export, :sm, :models, :storage, :queue,
@@ -137,6 +143,7 @@
     c4:path "worker/" ;
     dcterms:isPartOf :iat ;
     c4v:order 7 ;
+    c4v:icon "si:python" ;
     c4v:column 1 ;
     c4v:row 2 ;
     dcterms:hasPart :wmain, :thumb, :coco .
@@ -156,6 +163,7 @@
     c4:path "db/migrations/001_init.sql" ;
     dcterms:isPartOf :iat ;
     c4v:order 8 ;
+    c4v:icon "si:postgresql" ;
     c4v:column 1 ;
     c4v:row 1 .
 
@@ -172,6 +180,7 @@
     c4:line 46 ;
     dcterms:isPartOf :iat ;
     c4v:order 9 ;
+    c4v:icon "si:redis" ;
     c4v:column 2 ;
     c4v:row 1 .
 
@@ -191,6 +200,7 @@
     c4:line 51 ;
     dcterms:isPartOf :iat ;
     c4v:order 10 ;
+    c4v:icon "si:minio" ;
     c4v:column 0 ;
     c4v:row 1 .
 
@@ -208,6 +218,7 @@
     c4v:order 11 ;
     c4v:style "plain" ;
     c4v:dashed true ;
+    c4v:icon "terminal" ;
     c4v:column 0 ;
     c4v:row 2 ;
     c4:uses :minio .
@@ -337,6 +348,7 @@
     c4:path "web/src/api/client.ts" ;
     dcterms:isPartOf :web ;
     c4v:order 17 ;
+    c4v:icon "api" ;
     c4v:column 1 ;
     c4v:row 1 ;
     c4:uses :login, :upload-batch, :claim-next, :list-tasks, :submit-task, :reopen-task, :annotations,
@@ -353,6 +365,7 @@
     c4:path "web/nginx.conf" ;
     dcterms:isPartOf :web ;
     c4v:order 18 ;
+    c4v:icon "si:nginx" ;
     c4v:column 2 ;
     c4v:row 2 ;
     c4:uses :api .
@@ -370,6 +383,7 @@
     c4:path "api/app/auth.py" ;
     dcterms:isPartOf :api ;
     c4v:order 19 ;
+    c4v:icon "fingerprint" ;
     c4v:column 2 ;
     c4v:row 3 ;
     dcterms:hasPart :login, :get-current-user, :require-role, :seed .
@@ -484,6 +498,7 @@
     c4:path "api/app/models.py" ;
     dcterms:isPartOf :api ;
     c4v:order 26 ;
+    c4v:icon "table" ;
     c4v:column 1 ;
     c4v:row 2 ;
     c4:uses :postgres .
@@ -497,6 +512,7 @@
     c4:path "api/app/storage.py" ;
     dcterms:isPartOf :api ;
     c4v:order 27 ;
+    c4v:icon "bucket" ;
     c4v:column 2 ;
     c4v:row 2 ;
     dcterms:hasPart :upload-image, :presigned-url .
@@ -510,6 +526,7 @@
     c4:path "api/app/queue.py" ;
     dcterms:isPartOf :api ;
     c4v:order 28 ;
+    c4v:icon "stack-push" ;
     c4v:column 3 ;
     c4v:row 2 ;
     dcterms:hasPart :enqueue-thumbnail, :enqueue-export .
@@ -524,6 +541,7 @@
     c4:line 16 ;
     dcterms:isPartOf :worker ;
     c4v:order 29 ;
+    c4v:icon "cpu" ;
     c4:uses :redis, :thumb, :export-approved .
 
 :thumb a c4:Element, c4:Component ;
@@ -1053,7 +1071,8 @@
     c4:source :nginx ;
     c4:target :api ;
     rdfs:label "proxies /api/" ;
-    c4v:order 10 .
+    c4v:order 10 ;
+    c4v:icon "world-www" .
 
 :rel:11 a c4:Relationship ;
     c4:source :client ;
@@ -1302,7 +1321,8 @@
     c4:source :models ;
     c4:target :postgres ;
     rdfs:label "SQL (SQLAlchemy)" ;
-    c4v:order 50 .
+    c4v:order 50 ;
+    c4v:icon "sql" .
 
 :rel:51 a c4:Relationship ;
     c4:source :task-to-dict ;
@@ -1352,6 +1372,7 @@
     rdfs:label "enqueue \"thumbnails\"" ;
     c4v:order 58 ;
     c4v:dashed true ;
+    c4v:icon "stack-push" ;
     c4d:writes :entity:job-thumbnail .
 
 :rel:59 a c4:Relationship ;
@@ -1360,6 +1381,7 @@
     rdfs:label "enqueue \"exports\"" ;
     c4v:order 59 ;
     c4v:dashed true ;
+    c4v:icon "stack-push" ;
     c4d:writes :entity:job-export .
 
 :rel:60 a c4:Relationship ;
@@ -2255,6 +2277,7 @@
     c4v:technologyList ( "PostgreSQL 16" "SQLAlchemy 2" ) ;
     dcterms:isPartOf :model:image-annotation-tool ;
     c4v:order 1 ;
+    c4v:icon "si:postgresql" ;
     c4d:hasEntity :entity:users, :entity:images, :entity:tasks, :entity:annotations, :entity:reviews,
         :entity:exports .
 
@@ -2270,6 +2293,7 @@
     c4v:technologyList ( "MinIO" "S3 API" ) ;
     dcterms:isPartOf :model:image-annotation-tool ;
     c4v:order 2 ;
+    c4v:icon "si:minio" ;
     c4d:hasEntity :entity:bucket-images, :entity:bucket-thumbnails, :entity:bucket-exports .
 
 :dataschema:rq a c4d:Schema ;
@@ -2284,6 +2308,7 @@
     c4v:technologyList ( "RQ" "Redis 7" ) ;
     dcterms:isPartOf :model:image-annotation-tool ;
     c4v:order 3 ;
+    c4v:icon "si:redis" ;
     c4d:hasEntity :entity:job-thumbnail, :entity:job-export .
 
 :dataschema:coco a c4d:Schema ;
@@ -2298,6 +2323,7 @@
     c4v:technologyList ( "JSON" "JSON Schema 2020-12" ) ;
     dcterms:isPartOf :model:image-annotation-tool ;
     c4v:order 4 ;
+    c4v:icon "si:json" ;
     c4d:hasEntity :entity:coco-file, :entity:coco-image, :entity:coco-annotation, :entity:coco-category .
 
 :dataschema:api-json a c4d:Schema ;
@@ -2311,6 +2337,7 @@
     c4v:technologyList ( "FastAPI" "TypeScript" ) ;
     dcterms:isPartOf :model:image-annotation-tool ;
     c4v:order 5 ;
+    c4v:icon "si:fastapi" ;
     c4d:hasEntity :entity:task-json, :entity:image-json, :entity:box-json, :entity:review-json,
         :entity:export-json .
 
@@ -2328,6 +2355,7 @@
     c4d:namespace "https://example.org/iat#"^^xsd:anyURI ;
     dcterms:isPartOf :model:image-annotation-tool ;
     c4v:order 6 ;
+    c4v:icon "topology-star" ;
     c4d:hasEntity :entity:iat-user, :entity:iat-admin, :entity:iat-annotator, :entity:iat-reviewer,
         :entity:iat-image, :entity:iat-task, :entity:iat-task-status, :entity:iat-annotation,
         :entity:iat-review .
@@ -2345,6 +2373,7 @@
     c4d:namespace "https://example.org/iat#"^^xsd:anyURI ;
     dcterms:isPartOf :model:image-annotation-tool ;
     c4v:order 7 ;
+    c4v:icon "file-code" ;
     c4d:hasEntity :entity:task-context .
 
 :entity:users a c4d:DataItem, c4d:Entity, c4d:Table ;

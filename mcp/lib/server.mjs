@@ -223,8 +223,11 @@ async function showExplorer({ model, view = {}, history = null }) {
   const known = new Set((model.nodes || []).map((n) => n.id)), unknown = [].concat(view.open || [], view.select ? [view.select] : []).filter((id) => !known.has(id));
   if (view.entity && !(model.entities || []).some((e) => e && e.id === String(view.entity).split('.')[0])) unknown.push(view.entity);
   if (view.tab === 'data' && !(model.entities || []).length) unknown.push('tab "data" (the model has no entities)');
+  // the view loads nothing from outside (its CSP), so the library icons the model names (tabler:…, si:…) travel with the result
+  const iconData = await libraryIconData(model);
   const sc = {
     project: model.project, counts: c, view, warnings: v.warnings.slice(0, 20),
+    ...(iconData ? { iconData } : {}),
     ...(history ? { versions: history.versions.length } : {}),
     ...(size <= LIMITS.inlineModelChars ? { model, ...(history ? { history } : {}) } : { modelInArguments: true }),
   };
@@ -237,9 +240,30 @@ async function showExplorer({ model, view = {}, history = null }) {
   return { content: [{ type: 'text', text: lines.join('\n') }], structuredContent: sc, _meta: { 'c4-explorer/widget': { uri: WIDGET_URI, hash: w.hash } } };
 }
 
+// library icons (tabler:<name>, si:<slug>) the model names, written into the page's icon-data block as build-explorer.mjs writes
+// them (the plugin's icon-library.mjs: a local npm package, the on-disk cache, else the pinned versions on jsDelivr; with
+// C4_ICONS_NO_FETCH=1 no network). One that cannot be resolved draws as a placeholder.
+let iconLib = null;
+const iconLibrary = () => iconLib || (iconLib = import(pathToFileURL(FILES.iconLibrary).href));
+// the same icons as data, for show_explorer's view (bridge.js puts them in window.ARCH_ICON_DATA): null when the model names none
+async function libraryIconData(model) {
+  try {
+    const L = await iconLibrary(), A = L.loadIcons(template().html), refs = L.libraryRefs(model, A);
+    if (!refs.length) return null;
+    const r = await L.resolveLibraryIcons(refs, { A, noFetch: process.env.C4_ICONS_NO_FETCH === '1' });
+    return Object.keys(r.data).length ? r.data : null;
+  } catch (e) { return null; }   // icons are decoration: the explorer is drawn with placeholders
+}
+async function withLibraryIcons(html, model) {
+  const L = await iconLibrary(), A = L.loadIcons(html), refs = L.libraryRefs(model, A);
+  if (!refs.length || !L.ICON_DATA_BLOCK.test(html)) return html;
+  const r = await L.resolveLibraryIcons(refs, { A, noFetch: process.env.C4_ICONS_NO_FETCH === '1' });
+  return html.replace(L.ICON_DATA_BLOCK, () => L.iconDataScript(r.data));
+}
+
 async function buildExplorerPage({ model, history = null }) {
   requireValid(model); checkHistory(history);
-  const html = buildPage(model, history), g = rdf(model, []);
+  const html = await withLibraryIcons(buildPage(model, history), model), g = rdf(model, []);
   const name = g.fileStem.replace(/-architecture$/, '') + '-architecture-explorer.html';
   return { content: [
     { type: 'text', text: name + ' · ' + Math.round(Buffer.byteLength(html) / 1024) + ' KB · ' + countLine(counts(model)) + '. Save it and open it in a browser (no server needed). Its export menu downloads the graph as JSON-LD, Turtle or .rete; ✎ edit downloads model.js.' },

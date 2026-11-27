@@ -19,6 +19,15 @@
 //              attachment, a chat upload, a host that serves no folder). The page's MODEL block is then the model as JSON,
 //              and its RDF graph carries the data: URIs too. Images over 2 MB are copied, not embedded (warning).
 //   --images-from <dir>  where relative image paths start (default: the folder of the model file, or of the graph)
+//   icons      `icon` on nodes, edges, scenarios, schemas and entities (references/data-model.md, "Icons"). A built-in name or a
+//              key of MODEL.icons needs nothing. A library icon (tabler:<name>, si:<slug>) is resolved here and written into
+//              the page's <script id="icon-data"> block (never into the model): from a local npm package (simple-icons,
+//              @tabler/icons) if one is found, else from the pinned version on jsDelivr (icon-library.mjs), cached on disk per
+//              version. One that cannot be resolved is a warning, and the page draws a placeholder. An icon file next to
+//              model.js (img/icons/gpu.svg) is copied or embedded like an image.
+//   --no-fetch     no network: library icons only from a local package or the cache
+//   --icon-cache <dir>  the cache folder (default: the OS cache folder, or $C4_ICON_CACHE; icon-library.mjs, cacheRoot())
+//   Icon suggestions from each box's tech and type: suggest-icons.mjs <model.js>.
 // Mermaid diagrams of the same map, for a README or a pull request: model-to-mermaid.mjs <model.js> [--level N | --all].
 // Exit code: 0 = written and valid, 1 = written but the model has errors, 2 = nothing written.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, copyFileSync } from 'node:fs';
@@ -27,16 +36,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import vm from 'node:vm';
+import { iconOwners, customIcons, parseIconRef, loadIcons, libraryRefs, resolveLibraryIcons, iconDataScript, ICON_DATA_BLOCK, LIBRARIES } from './icon-library.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const template = flag('--template') || resolve(here, '../templates/explorer.html');
 const root = flag('--root');
-const historyFile = flag('--history'), imagesFrom = flag('--images-from');
-const strict = args.includes('--strict'), noRdf = args.includes('--no-rdf'), embedImages = args.includes('--embed-images');
+const historyFile = flag('--history'), imagesFrom = flag('--images-from'), iconCache = flag('--icon-cache');
+const strict = args.includes('--strict'), noRdf = args.includes('--no-rdf'), embedImages = args.includes('--embed-images'), noFetch = args.includes('--no-fetch');
 const [modelFile, outFile] = args.filter((a) => !a.startsWith('--'));
-if (!modelFile || !outFile) { console.error('Usage: node build-explorer.mjs <model.js | graph.nt|ttl|jsonld|rete> <out.html> [--template explorer.html] [--root repo] [--strict] [--no-rdf] [--from-rdf] [--history history.json] [--embed-images] [--images-from dir]'); process.exit(2); }
+if (!modelFile || !outFile) { console.error('Usage: node build-explorer.mjs <model.js | graph.nt|ttl|jsonld|rete> <out.html> [--template explorer.html] [--root repo] [--strict] [--no-rdf] [--from-rdf] [--history history.json] [--embed-images] [--images-from dir] [--no-fetch] [--icon-cache dir]'); process.exit(2); }
 const fromRdf = args.includes('--from-rdf') || /\.(nt|nq|ttl|jsonld|rete)$/i.test(modelFile);
 
 let html, model;
@@ -61,9 +71,9 @@ model = model.replace(/^\/\* BEGIN MODEL \*\/\s*/, '').replace(/\s*\/\* END MODE
 const outDir = dirname(resolve(outFile)), imgBase = resolve(imagesFrom || dirname(resolve(modelFile)));
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', avif: 'image/avif' };
 const EMBED_MAX = 2 * 1024 * 1024;
-let imageErrors = 0;
+let imageErrors = 0, M = null, iconFiles = null;
+const ICONS = loadIcons(html);   // the template's icons block: which names are built in, and how the page reads a reference
 {
-  let M = null;
   try { const sb = { window: {} }; vm.createContext(sb); vm.runInContext(model, sb, { filename: 'model.js', timeout: 5000 }); M = sb.window.MODEL ? JSON.parse(JSON.stringify(sb.window.MODEL)) : null; }
   catch (e) { M = null; }   // check-model.mjs reports it
   const owners = [];
@@ -78,34 +88,70 @@ let imageErrors = 0;
   for (const [where, o] of owners) for (const im of Array.isArray(o.images) ? o.images : []) {
     if (im && typeof im.src === 'string' && im.src && !/^[a-z][a-z0-9+.-]*:/i.test(im.src) && !/^[\\/]/.test(im.src)) rel.push({ where, im });
   }
-  let copied = 0, embedded = 0, bytes = 0;
+  // icons that are files next to model.js (img/icons/gpu.svg, not a key of MODEL.icons) go the same way as images
+  for (const x of M ? iconOwners(M) : []) if (parseIconRef(x.ref, customIcons(M), ICONS).kind === 'file') {
+    rel.push({ where: x.where.charAt(0).toLowerCase() + x.where.slice(1), icon: true, im: { get src() { return x.owner.icon; }, set src(v) { x.owner.icon = v; } } });
+  }
+  const cnt = { image: { n: 0, copied: 0, embedded: 0, missing: 0 }, icon: { n: 0, copied: 0, embedded: 0, missing: 0 } };
+  let bytes = 0;
   const done = new Set();
   for (const r of rel) {
+    const what = r.icon ? 'icon' : 'image', c = cnt[what]; c.n++;
     const src = r.im.src.replace(/[?#].*$/, ''), abs = resolve(imgBase, src);
-    if (!(abs + sep).startsWith(imgBase + sep) || !existsSync(abs) || !statSync(abs).isFile()) { console.log('ERROR    ' + r.where + ': image "' + r.im.src + '" not found at ' + abs); imageErrors++; continue; }
+    if (!(abs + sep).startsWith(imgBase + sep) || !existsSync(abs) || !statSync(abs).isFile()) { console.log('ERROR    ' + r.where + ': ' + what + ' "' + r.im.src + '" not found at ' + abs); imageErrors++; c.missing++; continue; }
     const size = statSync(abs).size;
-    if (size > 1024 * 1024) console.log('WARNING  ' + r.where + ': image "' + r.im.src + '" is ' + (size / 1048576).toFixed(1) + ' MB; scale screenshots down (about 1600 px wide is plenty)');
+    if (!r.icon && size > 1024 * 1024) console.log('WARNING  ' + r.where + ': image "' + r.im.src + '" is ' + (size / 1048576).toFixed(1) + ' MB; scale screenshots down (about 1600 px wide is plenty)');
+    if (r.icon && size > 100 * 1024) console.log('WARNING  ' + r.where + ': icon "' + r.im.src + '" is ' + Math.round(size / 1024) + ' KB; an icon is drawn at 16 to 24 px, so a small SVG is plenty');
     if (embedImages && size <= EMBED_MAX) {
       const ext = ((/\.([a-z0-9]+)$/i.exec(src) || [])[1] || '').toLowerCase();
       r.im.src = 'data:' + (MIME[ext] || 'application/octet-stream') + ';base64,' + readFileSync(abs).toString('base64');
-      embedded++; bytes += r.im.src.length; continue;
+      c.embedded++; bytes += r.im.src.length; continue;
     }
-    if (embedImages) console.log('WARNING  ' + r.where + ': image "' + r.im.src + '" is over ' + EMBED_MAX / 1048576 + ' MB, so it is copied next to the page instead of embedded');
+    if (embedImages) console.log('WARNING  ' + r.where + ': ' + what + ' "' + r.im.src + '" is over ' + EMBED_MAX / 1048576 + ' MB, so it is copied next to the page instead of embedded');
     const dest = resolve(outDir, src);
-    if (!done.has(dest)) { done.add(dest); if (dest !== abs) { mkdirSync(dirname(dest), { recursive: true }); copyFileSync(abs, dest); copied++; } }
+    if (!done.has(dest)) { done.add(dest); if (dest !== abs) { mkdirSync(dirname(dest), { recursive: true }); copyFileSync(abs, dest); c.copied++; } }
   }
-  if (embedded) {
+  if (cnt.image.embedded + cnt.icon.embedded) {
     const { modelJs } = await import('./model-from-rdf.mjs');
     model = modelJs(M).trim();
     if (bytes > 6 * 1024 * 1024) console.log('WARNING  the embedded images add ' + (bytes / 1048576).toFixed(1) + ' MB to the page and to its RDF graph');
   }
-  if (rel.length) console.log('IMAGES   ' + rel.length + ' relative image' + (rel.length > 1 ? 's' : '') + ' from ' + imgBase + ': ' +
-    [embedded ? embedded + ' embedded as data: URIs (' + Math.round(bytes / 1024) + ' KB)' : '', copied ? copied + ' copied next to the page' : '', imageErrors ? imageErrors + ' missing' : '',
-      !embedded && !copied && !imageErrors ? 'already next to the page' : ''].filter(Boolean).join(', '));
+  const C = cnt.image, kb = Math.round(bytes / 1024);
+  if (C.n) console.log('IMAGES   ' + C.n + ' relative image' + (C.n > 1 ? 's' : '') + ' from ' + imgBase + ': ' +
+    [C.embedded ? C.embedded + ' embedded as data: URIs' + (cnt.icon.embedded ? '' : ' (' + kb + ' KB)') : '', C.copied ? C.copied + ' copied next to the page' : '', C.missing ? C.missing + ' missing' : '',
+      !C.embedded && !C.copied && !C.missing ? 'already next to the page' : ''].filter(Boolean).join(', '));
+  if (cnt.icon.n) iconFiles = cnt.icon;
+}
+
+// ---- icons: library references (tabler:<name>, si:<slug>) that are neither in MODEL.icons nor built in, resolved into the
+// page's <script id="icon-data"> block (the model is not changed: the reference is enough to resolve them again)
+let iconData = {};
+if (M) {
+  const refs = libraryRefs(M, ICONS), parts = [];
+  if (iconFiles) parts.push(iconFiles.n + ' icon file' + (iconFiles.n > 1 ? 's' : '') + ' next to model.js: ' +
+    [iconFiles.embedded ? iconFiles.embedded + ' embedded as data: URIs' : '', iconFiles.copied ? iconFiles.copied + ' copied next to the page' : '', iconFiles.missing ? iconFiles.missing + ' missing' : '',
+      !iconFiles.embedded && !iconFiles.copied && !iconFiles.missing ? 'already next to the page' : ''].filter(Boolean).join(', '));
+  if (refs.length) {
+    const r = await resolveLibraryIcons(refs, { A: ICONS, noFetch, cache: iconCache, dirs: [process.cwd(), outDir, dirname(resolve(modelFile)), here] });
+    iconData = r.data;
+    const ok = Object.keys(r.data).length, bad = Object.keys(r.unresolved);
+    const how = [r.from.package ? r.from.package + ' from a local npm package' : '', r.from.cache ? r.from.cache + ' from the cache' : '', r.from.download ? r.from.download + ' downloaded from jsDelivr' : ''].filter(Boolean);
+    const libs = Object.keys(r.versions).sort().map((k) => LIBRARIES[k].title + ' ' + r.versions[k]);
+    parts.push(refs.length + ' library icon' + (refs.length > 1 ? 's' : '') + ': ' + ok + ' written into the page' + (how.length ? ' (' + how.join(', ') + (libs.length ? '; ' + libs.join(', ') : '') + ')' : '') +
+      (bad.length ? ', ' + bad.length + ' not resolved (drawn as a placeholder)' : ''));
+    if (r.from.download) parts.push('cache: ' + r.cacheDir);
+    for (const ref of bad) parts.push('  not resolved  ' + ref + ': ' + r.unresolved[ref]);
+    if (bad.some((ref) => /--no-fetch/.test(r.unresolved[ref]))) parts.push('  (build once without --no-fetch to fill the cache at ' + r.cacheDir + ', or install the simple-icons / @tabler/icons npm package)');
+  }
+  if (parts.length) console.log('ICONS    ' + parts.join('\n         '));
 }
 
 // ---- versions for the timeline bar and compare mode (architecture-history skill)
-let page = html.replace(block, () => '/* BEGIN MODEL */\n' + model + '\n/* END MODEL */');
+// the icon data first, so that nothing in the model text can be taken for its block
+let page = html;
+if (ICON_DATA_BLOCK.test(page)) page = page.replace(ICON_DATA_BLOCK, () => iconDataScript(iconData));
+else if (Object.keys(iconData).length) console.log('ICONS    the template has no <script id="icon-data"> block, so the library icons are left out');
+page = page.replace(block, () => '/* BEGIN MODEL */\n' + model + '\n/* END MODEL */');
 if (historyFile) {
   const hblock = /\/\* BEGIN HISTORY \*\/[\s\S]*?\/\* END HISTORY \*\//;
   const coreFile = resolve(here, '../../architecture-history/scripts/history-core.js');

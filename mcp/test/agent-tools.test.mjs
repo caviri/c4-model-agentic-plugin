@@ -310,3 +310,58 @@ test('docs/playground: the empty explorer is the template with its model, boots 
   assert.deepEqual(errs, []);
   await ctx.close();
 });
+
+test('connections and icons: select_relationships, the IN / OUT rows (click, Ctrl + click, a header, Esc), search_icons, an icon edit', { skip }, async () => {
+  const { page, errs } = await open(pathToFileURL(file).href + '#level=2&labels=box&io=in,out');
+  await settle();
+  // select relationships by index: the arrows that carry them are marked, the panel and the URL say so
+  const E = (await model(page)).edges, pick = [];
+  for (let i = 0; i < E.length && pick.length < 2; i++) {
+    const r = await json(page, 'select_relationships', { indexes: [i] });
+    if (r.arrows.length && !pick.some((p) => p.key === r.arrows[0].from + '>' + r.arrows[0].to)) pick.push({ i, key: r.arrows[0].from + '>' + r.arrows[0].to });
+  }
+  assert.equal(pick.length, 2, 'two relationships on different arrows');
+  const r2 = await json(page, 'select_relationships', { indexes: pick.map((p) => p.i) });
+  assert.deepEqual(r2.selected, pick.map((p) => p.i)); assert.equal(r2.arrows.length, 2);
+  await settle(300);
+  assert.equal(await page.evaluate(() => document.querySelectorAll('#map .e.csel').length), 2, 'both arrows marked');
+  assert.ok(await page.evaluate(() => document.querySelectorAll('#map .io-sel').length >= 2), 'their rows marked');
+  assert.match(await page.evaluate(() => location.hash), new RegExp('rel=' + pick.map((p) => p.i).join(',')));
+  assert.match(await page.$eval('#panel h2', (e) => e.textContent), /2 connections selected/);
+  assert.deepEqual((await json(page, 'get_view')).relationships, pick.map((p) => p.i));
+  // a click on an OUT row selects that connection only; Ctrl + click adds a second; a plain click on a box starts again
+  const rows = await page.$$eval('#map [data-iorow][data-ioside="out"]', (l) => l.map((r) => { const b = r.querySelector('.io-bg').getBoundingClientRect(); return { key: r.getAttribute('data-iorow'), x: b.left + b.width / 2, y: b.top + b.height / 2 }; }).filter((r) => r.y > 0 && r.y < innerHeight && r.x > 0 && r.x < innerWidth - 400));
+  assert.ok(rows.length >= 2, 'rows on screen');
+  await page.mouse.click(rows[0].x, rows[0].y); await settle(300);
+  let st = await page.evaluate(() => ({ conn: window.ARCH_EXPLORER.api.connections().map((c) => c.from + '>' + c.to), boxes: window.ARCH_EXPLORER.api.selectedIds() }));
+  assert.deepEqual(st, { conn: [rows[0].key], boxes: [] });
+  await page.keyboard.down('Control'); await page.mouse.click(rows[1].x, rows[1].y); await page.keyboard.up('Control'); await settle(300);
+  st = await page.evaluate(() => window.ARCH_EXPLORER.api.connections().map((c) => c.from + '>' + c.to));
+  assert.deepEqual(st.sort(), [rows[0].key, rows[1].key].sort());
+  // Ctrl + click on a section header: all of that box's outputs (again: out, when they all are in)
+  await page.keyboard.press('Escape'); await settle(300);
+  const head = await page.$$eval('#map [data-iohead][data-ioside="out"]', (l) => l.map((h) => { const b = h.querySelector('.io-bg').getBoundingClientRect(); return { box: h.closest('.nd').dataset.id, x: b.left + b.width / 2, y: b.top + b.height / 2 }; })
+    .filter((h) => h.y > 0 && h.y < innerHeight && h.x > 0 && h.x < innerWidth - 400 && document.elementFromPoint(h.x, h.y) && document.elementFromPoint(h.x, h.y).closest('[data-iohead]'))[0]);
+  await page.keyboard.down('Control'); await page.mouse.click(head.x, head.y); await page.keyboard.up('Control'); await settle(300);
+  st = await page.evaluate((id) => window.ARCH_EXPLORER.api.connections().filter((c) => c.from === id).length, head.box);
+  assert.ok(st >= 1, 'the header adds the box\'s outputs');
+  await page.keyboard.down('Control'); await page.mouse.click(head.x, head.y); await page.keyboard.up('Control'); await settle(300);
+  assert.equal(await page.evaluate(() => window.ARCH_EXPLORER.api.connections().length), 0, 'and takes them out again');
+  await page.keyboard.down('Control'); await page.mouse.click(head.x, head.y); await page.keyboard.up('Control'); await settle(300);
+  await page.keyboard.press('Escape'); await settle(300);
+  assert.deepEqual(await page.evaluate(() => window.ARCH_EXPLORER.api.selectedRelationships()), []);
+  assert.doesNotMatch(await page.evaluate(() => location.hash), /rel=/);
+  // rows can be reached from the keyboard, with a name
+  assert.match(await page.$eval('#map [data-iorow]', (r) => r.getAttribute('tabindex') + ' ' + r.getAttribute('role') + ' ' + r.getAttribute('aria-label')), /^0 button (In|Out): /);
+  // icons: the built-in set offline, an edit that sets one (checked first), drawn on the box
+  const found = await json(page, 'search_icons', { query: 'queue', libraries: ['builtin'] });
+  assert.equal(found.results[0].ref, 'stack-push');
+  assert.match(await call(page, 'update_element', { id: 'api', icon: 'Not an icon' }), /^Error: Not changed: the page's validator refuses it: .*icon "Not an icon"/);
+  const { question, result } = await edit(page, 'update_element', { id: 'api', icon: 'server', iconColor: 'teal' });
+  assert.match(question, /Change "API service": icon, iconColor/); assert.match(result, /Updated "API service" \(api\): icon, iconColor/);
+  assert.deepEqual([(await node(page, 'api')).icon, (await node(page, 'api')).iconColor], ['server', 'teal']);
+  assert.equal(await page.evaluate(() => !!document.querySelector('#map .nd[data-id="api"] > svg.ico.ico-tone path')), true);
+  assert.equal((await json(page, 'get_element', { id: 'api' })).icon, 'server');
+  assert.deepEqual(errs, []);
+  await page.close();
+});

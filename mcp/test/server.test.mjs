@@ -12,7 +12,7 @@ import { normalizeModel, rdf } from '../lib/template.mjs';
 
 // the explorer's agent tools the server offers: the ones that read a model, and edit_model (the page's apply_edits as a pure
 // function: a model in, the edited model out); never the page's view or edit tools
-const TOOLS = ['get_method', 'github_tree', 'github_read_file', 'github_search', 'validate_model', 'export_rdf', 'model_from_rdf', 'show_explorer', 'build_explorer_page', 'import_schema', 'list_elements', 'get_element', 'list_relationships', 'get_layout', 'get_mermaid', 'query_sparql', 'list_schemas', 'get_entity', 'edit_model'];
+const TOOLS = ['get_method', 'github_tree', 'github_read_file', 'github_search', 'validate_model', 'export_rdf', 'model_from_rdf', 'show_explorer', 'build_explorer_page', 'import_schema', 'list_elements', 'get_element', 'list_relationships', 'get_layout', 'get_mermaid', 'query_sparql', 'list_schemas', 'get_entity', 'search_icons', 'edit_model'];
 const IAT = join(REPO, 'examples/image-annotation-tool');
 const read = (f) => readFileSync(join(IAT, f), 'utf8');
 const TRIPLES = rdf(EXAMPLE, []).tripleCount;

@@ -33,6 +33,7 @@ The page validates the model at boot. Errors replace the page with a list of wha
 | `defaultPins` | no | Initial contents of the Pinned board and its "default pins" button |
 | `levelNames` | no | Rename the four levels |
 | `legend` | no | Override legend labels, name hand-picked colours |
+| `icons` | no | Custom icons by key, named by an element's `icon` (see "Icons") |
 | `rdf` | no | Base IRI, vocabulary and extension prefixes of the RDF export (see rdf-graph.md) |
 
 Everything in the model goes into the page's RDF graph (Turtle, JSON-LD, `.rete`), in the terms of the plugin's ontology (`${CLAUDE_PLUGIN_ROOT}/ontology/c4.ttl` and `c4-view.ttl`, plus `c4-data.ttl` for the data layer), and a page can be recreated from that graph alone. Fields not listed in this guide are not exported.
@@ -71,6 +72,7 @@ One entry per box. The hierarchy comes from `parent`; the level comes from `type
 | `variants` | no | Array of variant ids this element exists in. Omit for "all". |
 | `at` | no | `[column, row]` inside its parent, see Layout. |
 | `images` | no | Pictures of it: screenshots of what a user sees, diagrams, photos, or clearly labelled mock-ups. See "Images" below. A box with images gets a small picture badge; its panel shows them. |
+| `icon`, `iconColor` | no | A small icon in the box's header: a built-in name (`user`, `database`), a technology logo (`si:postgresql`), any Tabler icon (`tabler:cloud-upload`), a key of `icons`, or a file. See "Icons" below. |
 | `rdf` | no | Extension terms for the RDF graph: an object of property name → value, in a namespace declared in `rdf.prefixes`. See "Extension terms" below. |
 
 ### Types
@@ -131,6 +133,7 @@ Always declare an edge between the most specific elements you know (code to code
 | `variants` | no | Array of variant ids in which the relationship exists. Omit for "all". |
 | `images` | no | Pictures of the relationship (a message format, a protocol diagram), as on nodes. The panel of either end box shows them. |
 | `reads`, `writes` | no | What the relationship reads and writes in general, without a scenario: arrays of `'<entity id>'` or `'<entity id>.<field name>'`. See "`reads` and `writes`". |
+| `icon`, `iconColor` | no | An icon at the start of the arrow's label (a small badge on the arrow when labels are off), as on nodes: `sql`, `stack-push` for a queue, `world-www` for HTTP. |
 | `rdf` | no | Extension terms for the RDF graph, as on nodes. |
 
 An edge between a box and its own ancestor or descendant is never drawn (warning). The one exception is a state pointing at itself, drawn as a loop.
@@ -185,6 +188,7 @@ Each scenario is an ordered list of interactions between nodes of the static mod
 | `steps` | yes | Non-empty array, in execution order. |
 | `color` | no | Its flow colour: a tone (`teal`, `orange`, `green`, `violet`, `rose`, `blue`, `gold`, `brown`). Without it, each scenario gets a tone of its own by order. See "Flow colours". |
 | `images` | no | Pictures of the whole flow, as on nodes. The Dynamic panel shows them under the use case. |
+| `icon`, `iconColor` | no | An icon for the scenario in the picker and the Dynamic panel, as on nodes. |
 | `rdf` | no | Extension terms for the RDF graph, as on nodes. |
 
 Each step:
@@ -259,7 +263,7 @@ A **reference** is `'<entity id>'` or `'<entity id>.<field name>'`, split at the
 | `desc` | recommended | One to three sentences. |
 | `format` | no | `sql`, `json-schema`, `openapi`, `owl`, `rdfs`, `shacl`, `jsonld-context`, `prisma`, `graphql`, `protobuf`, `avro`, `orm`, `other` (a free string). |
 | `namespace` | no | Ontologies and JSON-LD contexts: the namespace IRI. |
-| `path`, `line`, `url`, `tech`, `color`, `notes`, `images`, `rdf` | no | As on nodes; `color` is a tone. |
+| `path`, `line`, `url`, `tech`, `color`, `notes`, `images`, `icon`, `iconColor`, `rdf` | no | As on nodes; `color` is a tone. The `icon` marks the schema's cluster in the Data view (without one, the cluster shows the icon of its `in` box). |
 
 ### `entities[]`
 
@@ -271,7 +275,7 @@ A **reference** is `'<entity id>'` or `'<entity id>.<field name>'`, split at the
 | `indexes` | no | `[{ name, fields: ['status', 'created_at'], unique }]`. |
 | `code` | no | Node id(s) of the code that defines or maps it (ORM model, serialiser, producer and consumer): "Defined in". |
 | `iri` | no | The class IRI, or a JSON Schema `$id` (`…#/$defs/CocoImage`). |
-| `desc`, `path`, `line`, `url`, `at`, `dashed`, `notes`, `images`, `rdf` | no | As on nodes; `path` / `line` is the definition (the `CREATE TABLE`, the line building an object key); `at` is inside the schema's cluster. |
+| `desc`, `path`, `line`, `url`, `at`, `dashed`, `notes`, `images`, `icon`, `iconColor`, `rdf` | no | As on nodes; `path` / `line` is the definition (the `CREATE TABLE`, the line building an object key); `at` is inside the schema's cluster; `icon` goes on the entity's card. |
 
 ### `fields[]`
 
@@ -358,6 +362,8 @@ source: { repoUrl: 'https://github.com/org/repo', branch: 'main' }
 | `open` | Array of node ids to open instead (their ancestors open too). Use it to start on the one interesting container rather than on all of them. |
 | `edges` | Arrow style on the map: `'orthogonal'` (default; right-angled arrows in the gutters, one lane each) or `'straight'` (centre to centre, bending round boxes). The reader can switch with the `edges` button or `E`. See features.md, "Arrow styles". |
 | `theme` | Default colour theme: `'auto'` (default; light, or dark when the reader's OS is dark), `'light'`, `'dark'`, `'contrast'`, `'paper'`, `'blueprint'` or `'graphite'`. Any other value is an error. It is only a default: a reader's own pick (remembered per browser) and `#theme=` in the URL win over it. See features.md, "Colour themes". |
+| `icons` | How icons are coloured by default: `'mono'` (default; each in the colour of its box's or arrow's text, or its `iconColor`) or `'brand'` (logos in their brand colours). The reader can switch. See "Icons". |
+| `showIcons` | `false` opens the page with icons hidden (default `true`). |
 
 ## `defaultPins`, `levelNames`, `legend`
 
@@ -396,6 +402,44 @@ The list keeps its order; the badge opens the first. A data URI over 512 KB of t
 **Files.** `build-explorer.mjs` checks that every relative path exists next to `model.js` (an error otherwise) and copies the files next to the page at the same path, so `img/` sits beside `index.html`; `--embed-images` puts them into the page as data URIs instead, for a page that has to travel as one file. `check-model.mjs` checks that they are next to the page. The plugin's MCP view draws data URIs only (it loads nothing from outside); see features.md, "Images".
 
 **Where images come from** (SKILL.md, "Images"): reuse what the repository has (README and docs screenshots, design files); capture screenshots with headless Chrome only when the app runs locally and the user agrees; otherwise draw clearly labelled illustrative wireframes, never passed off as screenshots. Never capture secrets or personal data.
+
+## Icons
+
+An optional `icon` on a node, an edge, a scenario, a schema or an entity: a small picture in the box's header (before the tag), at the start of an arrow's label, on a schema's cluster and an entity's card in the Data view, in the scenario picker, and wherever the page names the element (panel, Pinned board, Dynamic view, search hits, exports).
+
+```js
+{ id: 'postgres', type: 'store', name: 'PostgreSQL', icon: 'si:postgresql', /* … */ }   // the logo of its technology
+{ id: 'admin', type: 'person', name: 'Admin', icon: 'user', /* … */ }                    // a built-in icon
+{ from: 'models', to: 'postgres', label: 'SQL (SQLAlchemy)', icon: 'sql' }               // on an arrow
+{ id: 'gpu', type: 'ext', name: 'GPU farm', icon: 'gpu', iconColor: 'violet', /* … */ }  // a key of MODEL.icons, in a tone
+icons: { gpu: { svg: '<svg viewBox="0 0 24 24">…</svg>', title: 'GPU', source: 'Drawn for this project', license: 'CC0-1.0' } }
+```
+
+| `icon` | What it draws | Where it comes from |
+|---|---|---|
+| `'database'` | a built-in icon: about 90 infrastructure glyphs of Tabler Icons (`user`, `users`, `server`, `database`, `stack` for a cache, `stack-push` for a queue, `bucket`, `cloud`, `api`, `browser`, `fingerprint`, `lock`, `mail`, `clock`, `terminal`, `sql`, `json` …) | the page itself: it works offline, in the MCP view and in the editor, whose icon picker and the `search_icons` tool list them |
+| `'tabler:<name>'` | any of about 5,000 [Tabler Icons](https://tabler.io/icons) (`tabler:cloud-upload`; `tabler:<name>-filled` for the filled style). `tabler:database` is the built-in `database`. | resolved by `build-explorer.mjs` (below) |
+| `'si:<slug>'` | a brand logo of [Simple Icons](https://simpleicons.org), about 3,500 (`si:postgresql`, `si:redis`, `si:minio`, `si:fastapi`, `si:react`, `si:nginx`, `si:python`, `si:docker`, `si:kubernetes`); the slug is the one on simpleicons.org | resolved by `build-explorer.mjs` |
+| `'<key>'` | the entry of `MODEL.icons` with that key, looked up first whatever the reference looks like | the model |
+| `'img/icons/gpu.svg'`, `'https://…'`, `'data:image/svg+xml,…'` | a file next to `model.js` (`.svg`, `.png`, `.jpg`, `.gif`, `.webp`, `.avif`), a URL, a data URI | as images: the build checks the file and copies it next to the page, or embeds it with `--embed-images`; the MCP view draws data URIs only |
+
+A bare name that is not built in is read as the Tabler icon of that name; `check-model.mjs` warns about it (write `tabler:<name>` when that is meant). A reference that names nothing (a malformed `si:` slug, an unknown prefix, a key `MODEL.icons` lacks) is an error.
+
+`iconColor`: `'brand'` (a logo in its own colours) or a tone (`teal`, `orange`, …). Without it the icon takes the colour of its box's or arrow's text, unless the page shows icons in brand colours (`view.icons: 'brand'`, or the reader's toggle). An `iconColor` without an `icon` is a warning.
+
+**`MODEL.icons`** maps a key (a letter or a digit, then letters, digits, `-`, `_`, `.` or `:`, at most 80 characters) to `{ svg, title, source, license }`: custom icons, and library icons the editor picked, kept with the model so that a downloaded model or page draws them offline. `svg` is the markup, starting with `<svg`, at most 64 KB (a warning above 16 KB: icons are drawn at 11 to 22 px). The page draws only shapes from it (`svg`, `g`, `path`, `circle`, `ellipse`, `rect`, `line`, `polyline`, `polygon`, with their geometry, fill and stroke) and leaves out the rest; the validator lists what. A script, an event attribute (`on…`) or a link (`href`) in it is an error of `check-model.mjs`: the page would never draw it, but the model and its RDF graph would carry it as written. Give `source` and `license` for anything you did not draw yourself.
+
+**Library icons in the page.** `build-explorer.mjs` resolves every `tabler:` and `si:` reference (and every bare name that is not built in) that `MODEL.icons` does not have and writes them into the page's `<script id="icon-data">` block, never into the model (the reference is enough to resolve them again, so the RDF graph holds the reference only):
+
+1. from a local npm package (`simple-icons`, `@tabler/icons`) in a `node_modules` folder above the working directory, the output folder, the model's folder or the script;
+2. otherwise from jsDelivr, at pinned versions (Simple Icons 16.37.0, Tabler Icons 3.51.0, the versions the editor's picker loads too), cached on disk per version: `%LOCALAPPDATA%\c4-model-agentic-plugin\Cache\icons` on Windows, `~/Library/Caches/c4-model-agentic-plugin/icons` on macOS, `$XDG_CACHE_HOME/c4-model-agentic-plugin/icons` (`~/.cache/…`) elsewhere; `--icon-cache <dir>` or `C4_ICON_CACHE` choose another folder;
+3. otherwise the page draws a placeholder glyph with the reference in its tooltip, and `check-model.mjs` warns.
+
+`--no-fetch` keeps the build off the network: a local package and the cache only. The build's `ICONS` lines say where each icon came from and why one could not be resolved.
+
+**Licences.** Built-in and `tabler:` icons: MIT (Tabler Icons by Paweł Kuna; the page carries the notice). `si:` logos: the SVG data is CC0-1.0, and each logo stays a trademark of its owner, shown only to identify the technology (it says nothing about endorsement); a few logos name a licence of their own, which the build adds to the icon's licence note. Vendor cloud icon sets (the AWS, Azure and Google Cloud architecture icons) are not open source: they are neither bundled nor fetched. A model may point `icon` at such a file of its own when its terms allow it.
+
+**Suggestions.** `scripts/suggest-icons.mjs model.js` proposes an icon per box and per schema: the Simple Icons logo of its technology (the tag after `·`, the name, then `tech`), else a built-in icon from its words (queue, bucket, cache, auth, …) or its type (person → `user`, store → `database`). It prints a table and a snippet; `--apply-to <copy.js>` writes a copy of the model with the icons added (SKILL.md, "Icons").
 
 ## Extension terms
 
@@ -441,7 +485,7 @@ window.MODEL = {
   variants: { label: 'Edition', items: [{ id: 'cloud', name: 'cloud' }, { id: 'onprem', name: 'on-prem' }] },
   view: { startLevel: 2 },
   nodes: [
-    { id: 'shopper', type: 'person', name: 'Shopper', sub: 'places orders', desc: 'Buys things through the web shop.' },
+    { id: 'shopper', type: 'person', name: 'Shopper', icon: 'user', sub: 'places orders', desc: 'Buys things through the web shop.' },
     { id: 'shoply', type: 'system', name: 'Shoply', sub: 'orders from basket to warehouse', path: '',
       desc: 'Takes orders, charges customers and notifies the warehouse.' },
     { id: 'psp', type: 'ext', name: 'Payment provider', sub: 'card payments', url: 'https://example.com/psp-docs',
@@ -449,10 +493,10 @@ window.MODEL = {
     { id: 'bi', type: 'sibling', name: 'BI warehouse', sub: 'reporting', variants: ['cloud'],
       desc: 'Separate product that receives order events.' },
 
-    { id: 'api', parent: 'shoply', type: 'container', kind: 'highlight', name: 'API service', tag: 'CONTAINER · FASTAPI',
+    { id: 'api', parent: 'shoply', type: 'container', kind: 'highlight', name: 'API service', icon: 'si:fastapi', tag: 'CONTAINER · FASTAPI',
       sub: 'REST · business rules', tech: ['Python', 'FastAPI'], path: 'api/',
       desc: 'Only entry point. Owns all writes.', notes: ['Auth: bearer token on every route except /health.'] },
-    { id: 'db', parent: 'shoply', type: 'store', name: 'Orders DB', tag: 'DATA STORE · POSTGRES', sub: 'orders · customers',
+    { id: 'db', parent: 'shoply', type: 'store', name: 'Orders DB', icon: 'si:postgresql', tag: 'DATA STORE · POSTGRES', sub: 'orders · customers',
       desc: 'System of record.' },
 
     { id: 'orders', parent: 'api', type: 'component', name: 'Order service', sub: 'place · cancel', path: 'api/orders/',
@@ -467,7 +511,7 @@ window.MODEL = {
     { from: 'shopper', to: 'place', label: 'POST /orders', kind: 'accent' },
     { from: 'place', to: 'psp', label: 'charge card' },
     { from: 'place', to: 'repo', label: 'save order' },
-    { from: 'repo', to: 'db', label: 'SQL' },
+    { from: 'repo', to: 'db', label: 'SQL', icon: 'sql' },
     { from: 'api', to: 'bi', label: 'order events', variants: ['cloud'], dashed: true }
   ],
   scenarios: [

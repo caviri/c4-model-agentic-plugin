@@ -35,6 +35,16 @@ const images = { type: 'array', maxItems: 20, description: 'Optional pictures: s
 const rdfHook = { type: 'object', description: 'Extension terms for the RDF graph: { "prefix:name": value } in a namespace declared in rdf.prefixes (never c4: or c4v:). Values: literal, { "@id": "prefix:x" }, { "@value", "@type" | "@language" }, or a list.', additionalProperties: true };
 const bool = (description) => ({ type: 'boolean', description });
 const dataRefs = (what) => strList(what + ': "<entity id>" (whole rows / objects) or "<entity id>.<field name>" (split at the first ".").', 100, 400);
+// icons on a node, an edge, a scenario, a schema or an entity (references/data-model.md, "Icons"; the validator has the exact rules)
+const iconProps = (E) => ({
+  icon: str('Optional icon: a built-in name ("user", "server", "database", "bucket", "stack-push"; search_icons lists them), "tabler:<name>" (any Tabler icon, MIT), "si:<slug>" (a Simple Icons brand logo such as "si:postgresql", CC0; the logo stays a trademark of its owner), a key of icons, a path next to model.js, an https URL or a data:image/svg+xml URI. Library icons that are not built in draw where build-explorer.mjs built the page (it fetches them), or when their SVG is in icons; elsewhere they show a placeholder.', 100_000, { minLength: 1 }),
+  iconColor: enumOr(E.tones ? ['brand'].concat(E.tones) : null, '"brand" (a logo in its own colours) or a tone; omit it and the icon takes the colour of its box\'s text.'),
+});
+const iconDefs = { type: 'object', maxProperties: 300, propertyNames: { pattern: '^[A-Za-z0-9][\\w.:-]{0,79}$' },
+  description: 'Optional custom icons by key ("gpu", or "si:redis" for a library icon kept with the model so it draws offline), named by an element\'s icon. The page draws only shapes from the SVG (svg, g, path, circle, ellipse, rect, line, polyline, polygon).',
+  additionalProperties: { type: 'object', required: ['svg'], additionalProperties: true, properties: {
+    svg: str('The SVG markup, starting with <svg (at most 64 KB; icons are drawn at 11 to 22 px).', 65_536, { minLength: 1 }),
+    title: str('What it shows.', 200), source: str('Where it comes from (a URL).', 1000), license: str('Its licence ("MIT", "CC0-1.0", "drawn for this project").', 300) } } };
 
 // the data layer: schemas[] that live in a node, entities[] with fields, relations[] (references/data-model.md)
 function dataSchemas(E) {
@@ -73,7 +83,7 @@ function dataSchemas(E) {
       desc: str('One to three sentences.', 2000),
       format: str('What the source is written in: sql, json-schema, openapi, owl, rdfs, shacl, jsonld-context, prisma, graphql, protobuf, avro, orm, other.', 60),
       ...source, tech: strOrList('Technology chips ("PostgreSQL 16").'), namespace: str('Ontologies / JSON-LD: the namespace IRI of its terms.', 1000),
-      color: enumOr(E.tones, 'A tone instead of the kind\'s colour.'), notes: strList('Bullet points.', 50, 2000), images, rdf: rdfHook,
+      color: enumOr(E.tones, 'A tone instead of the kind\'s colour.'), notes: strList('Bullet points.', 50, 2000), images, rdf: rdfHook, ...iconProps(E),
     },
   };
   const entity = {
@@ -91,7 +101,7 @@ function dataSchemas(E) {
       iri: str('The term it is (an ontology class, a JSON-LD type) or a JSON Schema $id.', 1000),
       ...source,
       at: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' }, description: '[column, row] in its schema\'s cluster; every entity of the schema or none.' },
-      dashed: bool('Optional or planned.'), notes: strList('Bullet points.', 50, 2000), images, rdf: rdfHook,
+      dashed: bool('Optional or planned.'), notes: strList('Bullet points.', 50, 2000), images, rdf: rdfHook, ...iconProps(E),
     },
   };
   const relation = {
@@ -131,7 +141,7 @@ export function modelSchema() {
       dashed: { type: 'boolean', description: 'Dashed border: optional, planned or conditional.' },
       variants: strList('Variant ids this element exists in; omit for all.', 20, 120),
       at: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'integer', minimum: 0, maximum: 200 }, description: '[column, row] inside the parent. Give it to every sibling of a group or to none; start without it.' },
-      images, rdf: rdfHook,
+      images, rdf: rdfHook, ...iconProps(E),
     },
   };
   const edge = {
@@ -144,7 +154,7 @@ export function modelSchema() {
       dashed: { type: 'boolean', description: 'Asynchronous, optional or indirect.' },
       variants: strList('Variant ids in which the relationship exists.', 20, 120),
       reads: dataRefs('Data read along it in general'), writes: dataRefs('Data written (insert, update, delete) along it in general'),
-      images, rdf: rdfHook,
+      images, rdf: rdfHook, ...iconProps(E),
     },
   };
   const step = {
@@ -170,7 +180,7 @@ export function modelSchema() {
       outcome: str('Use case: what holds when it has succeeded.', 1000),
       steps: { type: 'array', minItems: 1, maxItems: LIMITS.steps, items: step, description: 'In execution order, in the direction messages travel.' },
       color: enumOr(E.tones, 'Its flow colour on the map and in the Dynamic view; omit it: each scenario gets a distinct tone by order.'),
-      images, rdf: rdfHook,
+      images, rdf: rdfHook, ...iconProps(E),
     },
   };
   return {
@@ -197,10 +207,13 @@ export function modelSchema() {
         startLevel: { type: 'integer', minimum: 1, maximum: 4, description: 'Open everything above this level (default 2).' },
         open: strList('Node ids to open instead (ancestors open too).', 100, 120),
         edges: { type: 'string', enum: ['orthogonal', 'straight'], description: 'Arrow style.' },
-        theme: enumOr(E.themes, 'Default colour theme.') } },
+        theme: enumOr(E.themes, 'Default colour theme.'),
+        icons: { type: 'string', enum: ['mono', 'brand'], description: 'How icons are coloured by default: mono (the colour of their box\'s text, the default) or brand (logos in their brand colours). The reader can switch.' },
+        showIcons: { type: 'boolean', description: 'false: the page opens with icons hidden (default true).' } } },
       defaultPins: strList('5–10 node ids across levels for the Pinned board.', 50, 120),
       levelNames: { type: 'array', minItems: 4, maxItems: 4, items: { type: 'string', maxLength: 60 }, description: 'Rename the four levels.' },
       legend: { type: 'object', additionalProperties: { type: 'string', maxLength: 200 }, description: 'Legend label per kind or tone.' },
+      icons: iconDefs,
       rdf: { type: 'object', additionalProperties: true, description: 'RDF export settings: base (IRI prefix of elements), prefixes (extension namespaces). Do not set vocab.', properties: {
         base: str('IRI prefix of every element.', 500), vocab: str('Replaces the c4: namespace. Leave it out.', 500),
         prefixes: { type: 'object', additionalProperties: { type: 'string', maxLength: 500 } } } },

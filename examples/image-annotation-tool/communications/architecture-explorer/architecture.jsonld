@@ -249,7 +249,19 @@
       "@id": "c4v:writeList",
       "@type": "@id",
       "@container": "@list"
-    }
+    },
+    "icon": "c4v:icon",
+    "iconColor": "c4v:iconColor",
+    "iconDefinition": {
+      "@id": "c4v:iconDefinition",
+      "@type": "@id"
+    },
+    "iconKey": "c4v:iconKey",
+    "svg": "c4v:svg",
+    "iconSource": "dcterms:source",
+    "license": "dcterms:license",
+    "iconStyle": "c4v:iconStyle",
+    "showIcons": "c4v:showIcons"
   },
   "@graph": [
     {
@@ -301,6 +313,7 @@
       "line": 14,
       "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
       "order": 1,
+      "icon": "user",
       "column": 2,
       "row": 0,
       "uses": "urn:architecture:image-annotation-tool:admin-page"
@@ -320,6 +333,7 @@
       "line": 15,
       "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
       "order": 2,
+      "icon": "user",
       "column": 0,
       "row": 0,
       "uses": "urn:architecture:image-annotation-tool:annotate-page"
@@ -339,6 +353,7 @@
       "line": 16,
       "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
       "order": 3,
+      "icon": "user",
       "column": 1,
       "row": 0,
       "uses": "urn:architecture:image-annotation-tool:review-page"
@@ -365,6 +380,7 @@
       "path": ".",
       "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
       "order": 4,
+      "icon": "photo",
       "column": 0,
       "row": 1,
       "hasPart": [
@@ -414,6 +430,7 @@
       "path": "web/",
       "isPartOf": "urn:architecture:image-annotation-tool:iat",
       "order": 5,
+      "icon": "si:react",
       "column": 0,
       "row": 0,
       "hasPart": [
@@ -468,6 +485,7 @@
       "isPartOf": "urn:architecture:image-annotation-tool:iat",
       "order": 6,
       "style": "highlight",
+      "icon": "si:fastapi",
       "column": 1,
       "row": 0,
       "hasPart": [
@@ -521,6 +539,7 @@
       "path": "worker/",
       "isPartOf": "urn:architecture:image-annotation-tool:iat",
       "order": 7,
+      "icon": "si:python",
       "column": 1,
       "row": 2,
       "hasPart": [
@@ -556,6 +575,7 @@
       "path": "db/migrations/001_init.sql",
       "isPartOf": "urn:architecture:image-annotation-tool:iat",
       "order": 8,
+      "icon": "si:postgresql",
       "column": 1,
       "row": 1
     },
@@ -584,6 +604,7 @@
       "line": 46,
       "isPartOf": "urn:architecture:image-annotation-tool:iat",
       "order": 9,
+      "icon": "si:redis",
       "column": 2,
       "row": 1
     },
@@ -620,6 +641,7 @@
       "line": 51,
       "isPartOf": "urn:architecture:image-annotation-tool:iat",
       "order": 10,
+      "icon": "si:minio",
       "column": 0,
       "row": 1
     },
@@ -642,6 +664,7 @@
       "order": 11,
       "style": "plain",
       "dashed": true,
+      "icon": "terminal",
       "column": 0,
       "row": 2,
       "uses": "urn:architecture:image-annotation-tool:minio"
@@ -847,6 +870,7 @@
       "path": "web/src/api/client.ts",
       "isPartOf": "urn:architecture:image-annotation-tool:web",
       "order": 17,
+      "icon": "api",
       "column": 1,
       "row": 1,
       "uses": [
@@ -879,6 +903,7 @@
       "path": "web/nginx.conf",
       "isPartOf": "urn:architecture:image-annotation-tool:web",
       "order": 18,
+      "icon": "si:nginx",
       "column": 2,
       "row": 2,
       "uses": "urn:architecture:image-annotation-tool:api"
@@ -907,6 +932,7 @@
       "path": "api/app/auth.py",
       "isPartOf": "urn:architecture:image-annotation-tool:api",
       "order": 19,
+      "icon": "fingerprint",
       "column": 2,
       "row": 3,
       "hasPart": [
@@ -1104,6 +1130,7 @@
       "path": "api/app/models.py",
       "isPartOf": "urn:architecture:image-annotation-tool:api",
       "order": 26,
+      "icon": "table",
       "column": 1,
       "row": 2,
       "uses": "urn:architecture:image-annotation-tool:postgres"
@@ -1122,6 +1149,7 @@
       "path": "api/app/storage.py",
       "isPartOf": "urn:architecture:image-annotation-tool:api",
       "order": 27,
+      "icon": "bucket",
       "column": 2,
       "row": 2,
       "hasPart": [
@@ -1143,6 +1171,7 @@
       "path": "api/app/queue.py",
       "isPartOf": "urn:architecture:image-annotation-tool:api",
       "order": 28,
+      "icon": "stack-push",
       "column": 3,
       "row": 2,
       "hasPart": [
@@ -1165,6 +1194,7 @@
       "line": 16,
       "isPartOf": "urn:architecture:image-annotation-tool:worker",
       "order": 29,
+      "icon": "cpu",
       "uses": [
         "urn:architecture:image-annotation-tool:redis",
         "urn:architecture:image-annotation-tool:thumb",
@@ -1951,7 +1981,8 @@
       "source": "urn:architecture:image-annotation-tool:nginx",
       "target": "urn:architecture:image-annotation-tool:api",
       "name": "proxies /api/",
-      "order": 10
+      "order": 10,
+      "icon": "world-www"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:rel:11",
@@ -2311,7 +2342,8 @@
       "source": "urn:architecture:image-annotation-tool:models",
       "target": "urn:architecture:image-annotation-tool:postgres",
       "name": "SQL (SQLAlchemy)",
-      "order": 50
+      "order": 50,
+      "icon": "sql"
     },
     {
       "@id": "urn:architecture:image-annotation-tool:rel:51",
@@ -2377,6 +2409,7 @@
       "name": "enqueue \"thumbnails\"",
       "order": 58,
       "dashed": true,
+      "icon": "stack-push",
       "writes": "urn:architecture:image-annotation-tool:entity:job-thumbnail"
     },
     {
@@ -2387,6 +2420,7 @@
       "name": "enqueue \"exports\"",
       "order": 59,
       "dashed": true,
+      "icon": "stack-push",
       "writes": "urn:architecture:image-annotation-tool:entity:job-export"
     },
     {
@@ -3809,6 +3843,7 @@
       ],
       "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
       "order": 1,
+      "icon": "si:postgresql",
       "hasEntity": [
         "urn:architecture:image-annotation-tool:entity:users",
         "urn:architecture:image-annotation-tool:entity:images",
@@ -3838,6 +3873,7 @@
       ],
       "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
       "order": 2,
+      "icon": "si:minio",
       "hasEntity": [
         "urn:architecture:image-annotation-tool:entity:bucket-images",
         "urn:architecture:image-annotation-tool:entity:bucket-thumbnails",
@@ -3864,6 +3900,7 @@
       ],
       "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
       "order": 3,
+      "icon": "si:redis",
       "hasEntity": [
         "urn:architecture:image-annotation-tool:entity:job-thumbnail",
         "urn:architecture:image-annotation-tool:entity:job-export"
@@ -3889,6 +3926,7 @@
       ],
       "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
       "order": 4,
+      "icon": "si:json",
       "hasEntity": [
         "urn:architecture:image-annotation-tool:entity:coco-file",
         "urn:architecture:image-annotation-tool:entity:coco-image",
@@ -3915,6 +3953,7 @@
       ],
       "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
       "order": 5,
+      "icon": "si:fastapi",
       "hasEntity": [
         "urn:architecture:image-annotation-tool:entity:task-json",
         "urn:architecture:image-annotation-tool:entity:image-json",
@@ -3948,6 +3987,7 @@
       },
       "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
       "order": 6,
+      "icon": "topology-star",
       "hasEntity": [
         "urn:architecture:image-annotation-tool:entity:iat-user",
         "urn:architecture:image-annotation-tool:entity:iat-admin",
@@ -3978,6 +4018,7 @@
       },
       "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
       "order": 7,
+      "icon": "file-code",
       "hasEntity": "urn:architecture:image-annotation-tool:entity:task-context"
     },
     {

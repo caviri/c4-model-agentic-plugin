@@ -28,7 +28,7 @@
 <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-shapes.ttl>
     a owl:Ontology ;
     dcterms:title "SHACL shapes for the C4 architecture ontology"@en ;
-    dcterms:description "Constraints that every graph exported by the architecture explorer meets: the core architecture, use cases, states and transitions, the data module, and the view module."@en ;
+    dcterms:description "Constraints that every graph exported by the architecture explorer meets: the core architecture, use cases, states and transitions, the data module, and the view module (with icons)."@en ;
     dcterms:creator "caviri" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
     owl:versionInfo "0.1.0" ;
@@ -345,6 +345,9 @@ c4s:ModelViewShape a sh:NodeShape ;
     sh:property [ sh:path c4v:linkLabel ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
     sh:property [ sh:path c4v:base ; sh:maxCount 1 ; sh:datatype xsd:anyURI ] ;
     sh:property [ sh:path c4v:vocabulary ; sh:maxCount 1 ; sh:datatype xsd:anyURI ] ;
+    sh:property [ sh:path c4v:iconStyle ; sh:maxCount 1 ; sh:in ( "mono" "brand" ) ] ;
+    sh:property [ sh:path c4v:showIcons ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+    sh:property [ sh:path c4v:iconDefinition ; sh:class c4v:IconDefinition ] ;
     # extension prefixes, declared with SHACL's own vocabulary
     sh:property [ sh:path sh:declare ; sh:class sh:PrefixDeclaration ] .
 
@@ -456,3 +459,30 @@ c4s:DataUseViewShape a sh:NodeShape ;
     sh:property [ sh:path ( c4v:readList [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ; sh:class c4d:DataItem ] ;
     sh:property [ sh:path c4v:writeList ; sh:maxCount 1 ] ;
     sh:property [ sh:path ( c4v:writeList [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ; sh:class c4d:DataItem ] .
+
+# icons: one reference and at most one colour on an element, a relationship, a scenario, a schema or an entity; the
+# model's own icons as c4v:IconDefinition resources
+c4s:IconShape a sh:NodeShape ;
+    sh:targetSubjectsOf c4v:icon ;
+    sh:property [ sh:path c4v:icon ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+                  sh:message "One icon per box, arrow, scenario, schema or entity (c4v:icon): a reference such as database, si:postgresql or tabler:cloud." ] ;
+    sh:property [ sh:path rdf:type ; sh:qualifiedValueShape [ sh:in ( c4:Element c4:Relationship c4:Scenario c4d:Schema c4d:Entity ) ] ; sh:qualifiedMinCount 1 ;
+                  sh:message "Only an element, a relationship, a scenario, a schema or an entity has an icon (c4v:icon)." ] .
+
+c4s:IconColorShape a sh:NodeShape ;
+    sh:targetSubjectsOf c4v:iconColor ;
+    sh:property [ sh:path c4v:iconColor ; sh:maxCount 1 ; sh:in ( "brand" "teal" "orange" "green" "violet" "rose" "blue" "gold" "brown" ) ;
+                  sh:message "An icon's colour (c4v:iconColor) is brand or a tone: teal, orange, green, violet, rose, blue, gold or brown." ] ;
+    sh:property [ sh:path c4v:icon ; sh:minCount 1 ; sh:message "c4v:iconColor colours the icon (c4v:icon) of the same resource." ] .
+
+c4s:IconDefinitionShape a sh:NodeShape ;
+    sh:targetClass c4v:IconDefinition ;
+    sh:property [ sh:path c4v:iconKey ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+                  sh:message "An icon definition has exactly one key (c4v:iconKey): what a c4v:icon names." ] ;
+    sh:property [ sh:path c4v:svg ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
+                  sh:message "An icon definition has exactly one SVG (c4v:svg)." ] ;
+    sh:property [ sh:path rdfs:label ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path dcterms:source ; sh:maxCount 1 ; sh:nodeKind sh:IRIOrLiteral ] ;
+    sh:property [ sh:path dcterms:license ; sh:maxCount 1 ; sh:nodeKind sh:IRIOrLiteral ] ;
+    sh:property [ sh:path [ sh:inversePath c4v:iconDefinition ] ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:Model ;
+                  sh:message "An icon definition belongs to the model (c4v:iconDefinition)." ] .

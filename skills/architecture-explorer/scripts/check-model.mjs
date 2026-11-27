@@ -9,12 +9,17 @@
 //   5. every relative image path (images[].src such as img/screen.png) is a file next to the page,
 //   6. DATA report (models with entities): the Data view's schemas, entities, fields and lines, crossings, and lines that
 //      still cross a card (BEHIND, a warning); with --root, schema and entity paths (and field lines) are checked too.
+//   7. ICONS: a bare name that is not built in (warning: the page reads it as a Tabler icon), a library icon (tabler:, si:) that
+//      is not in the page's icon-data block (warning: the page draws a placeholder; build-explorer.mjs resolves them), an icon
+//      file that is not next to the page (error), an SVG in MODEL.icons with a script, an event handler or a link (error);
+//      malformed references, iconColor and MODEL.icons' shape and size are the validator's.
 // Usage: node check-model.mjs path/to/index.html [--root path/to/repo] [--strict] [--no-layout] [--verbose]
 //   --strict     treat warnings (including arrows left behind boxes) as failures
 // Exit code 0 = ok, 1 = errors (or warnings with --strict), 2 = usage / unreadable file.
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import vm from 'node:vm';
+import { iconOwners, customIcons, parseIconRef, checkSvg, LIBRARIES } from './icon-library.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : null; };
@@ -41,11 +46,15 @@ for (const marker of ['BEGIN MODEL', 'END MODEL', 'BEGIN VALIDATOR', 'END VALIDA
 }
 const part = Object.fromEntries(['model', 'validator', 'core', 'rdf', 'engine'].map((id) => [id, scripts.find((s) => idOf(s) === id)]));
 for (const id of Object.keys(part)) if (!part[id]) errors.push('No <script id="' + id + '"> block.');
+// optional: the built-in icons (parse, sanitize; the validator and the layout use them when present) and the library icons the build resolved
+const iconsPart = scripts.find((s) => idOf(s) === 'icons'), iconDataPart = scripts.find((s) => idOf(s) === 'icon-data');
 
-let M = null, C = null, DATA = null;
+let M = null, C = null, DATA = null, ICONS = null, ICON_DATA = null;
 if (!errors.length) {
   const sb = { window: {}, Map, Set, Math }; vm.createContext(sb);
   try {
+    if (iconsPart) { try { vm.runInContext(iconsPart.code, sb, { filename: 'icons.js', timeout: 5000 }); ICONS = sb.window.ARCH_ICONS || null; } catch (e) { errors.push('The icons block threw while evaluating: ' + e.message); } }
+    if (iconDataPart) { try { vm.runInContext(iconDataPart.code, sb, { filename: 'icon-data.js', timeout: 5000 }); ICON_DATA = sb.window.ARCH_ICON_DATA || {}; } catch (e) { errors.push('The icon-data block threw while evaluating: ' + e.message); } }
     vm.runInContext(part.model.code, sb, { filename: 'model.js', timeout: 5000 });
     vm.runInContext(part.validator.code, sb, { filename: 'validator.js', timeout: 5000 });
     M = sb.window.MODEL;
@@ -74,6 +83,49 @@ if (M && Array.isArray(M.nodes)) {
     if (!existsSync(abs)) errors.push(where + ': image "' + im.src + '" is not next to the page (' + abs + '). build-explorer.mjs copies images there from the folder of model.js.');
   }
   if (n) info.push('IMAGES   ' + n + ' relative image' + (n > 1 ? 's' : '') + ' checked next to the page');
+}
+
+// ---- icons: what the page will draw for each `icon`, read as the page reads it (the icons block's parse); one warning per reference
+if (M && Array.isArray(M.nodes)) {
+  const custom = customIcons(M), owners = iconOwners(M), pageDir = dirname(resolve(file)), data = ICON_DATA || {};
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const by = new Map(), count = { builtin: 0, library: 0, custom: 0, file: 0, url: 0, data: 0, other: 0 }, on = {};
+  for (const x of owners) {
+    if (typeof x.ref !== 'string') continue;
+    const P = parseIconRef(x.ref, custom, ICONS);
+    count[P.kind in count ? P.kind : 'other']++;
+    const kind = x.where.replace(/ .*$|\[.*$/, ''); on[kind] = (on[kind] || 0) + 1;
+    if (!by.has(x.ref)) by.set(x.ref, { P, where: [] });
+    by.get(x.ref).where.push(x.where);
+  }
+  const whereList = (w) => w.length === 1 ? w[0] : w.slice(0, 3).join(', ') + (w.length > 3 ? ' and ' + (w.length - 3) + ' more' : '');
+  for (const [ref, { P, where }] of by) {
+    const resolved = has(data, ref);
+    if (P.kind === 'library' && P.bare) warnings.push(whereList(where) + ': icon "' + ref + '" is not a built-in name' + (ICONS ? '' : ' (this page has no built-in icons)') + '; the page reads it as the Tabler icon tabler:' + P.name +
+      (resolved ? ', which the build resolved' : ', which is not in the page, so it draws a placeholder') + '. Write "tabler:' + P.name + '" if that is meant, or use a built-in name (the editor\'s icon picker and the search_icons tool list them).');
+    else if (P.kind === 'library' && !resolved) { warnings.push(whereList(where) + ': icon "' + ref + '" is not in the page: no ' + LIBRARIES[P.lib].title + ' icon was resolved for it, so the page draws a placeholder. build-explorer.mjs resolves library icons (from a local npm package, its cache or jsDelivr; see its ICONS lines), or pick the icon in the editor.'); }
+    else if (P.kind === 'file' && !existsSync(resolve(pageDir, ref.replace(/[?#].*$/, '')))) errors.push(whereList(where) + ': icon "' + ref + '" is not next to the page (' + resolve(pageDir, ref) + '). build-explorer.mjs copies icon files there from the folder of model.js.');
+    else if (P.kind === 'url' && P.insecure) warnings.push(whereList(where) + ': icon "' + ref + '" is an http:// URL, which a page served over https does not load; use https:// or a file next to model.js.');
+  }
+  // an SVG of MODEL.icons that carries a script, an event handler or a link: the page leaves it out when it draws the icon, but the
+  // model and its RDF graph would carry it to every other tool (its size and what the page drops are the validator's warnings)
+  const keys = Object.keys(custom);
+  for (const k of keys) {
+    const ic = custom[k]; if (!ic || typeof ic.svg !== 'string') continue;
+    const unsafe = checkSvg(ic.svg).errors.filter((m) => !/ KB:|must be one <svg/.test(m));
+    if (unsafe.length) errors.push('icons["' + k + '"]: ' + unsafe.join('; ') + '. The page never draws it, but the model and its RDF graph carry the SVG as written: remove it.');
+  }
+  if (owners.length || keys.length) {
+    const used = new Set(owners.map((x) => x.ref)), unused = keys.filter((k) => !used.has(k)).length, libRefs = [...by.keys()].filter((r) => by.get(r).P.kind === 'library');
+    const libs = libRefs.length, inPage = libRefs.filter((r) => has(data, r)).length;
+    const NAMES = { Node: ['box', 'boxes'], edges: ['arrow', 'arrows'], Scenario: ['scenario', 'scenarios'], Schema: ['schema', 'schemas'], Entity: ['entity', 'entities'] };
+    info.push('ICONS    ' + owners.length + ' icon' + (owners.length === 1 ? '' : 's') + (owners.length ? ' (' + Object.keys(on).map((k) => on[k] + ' ' + NAMES[k][on[k] === 1 ? 0 : 1]).join(', ') + '): ' : '') +
+      [count.builtin ? count.builtin + ' built-in' : '', count.library ? count.library + ' from libraries (' + libs + ' distinct, ' + inPage + ' in the page' + (libs > inPage ? ', ' + (libs - inPage) + ' drawn as a placeholder' : '') + ')' : '',
+        count.custom ? count.custom + ' of MODEL.icons' : '', count.file ? count.file + ' file' + (count.file > 1 ? 's' : '') : '', count.url ? count.url + ' URL' + (count.url > 1 ? 's' : '') : '',
+        count.data ? count.data + ' data: URI' + (count.data > 1 ? 's' : '') : '', count.other ? count.other + ' not understood' : ''].filter(Boolean).join(', ') +
+      (keys.length ? '; MODEL.icons: ' + keys.length + ' entr' + (keys.length === 1 ? 'y' : 'ies') + (unused ? ', ' + unused + ' not used' : '') : '') +
+      (ICONS ? '' : '; this page has no built-in icons block'));
+  }
 }
 
 // ---- paths against the repository: nodes, and the data layer (schemas, entities, and a field's line in its entity's file)

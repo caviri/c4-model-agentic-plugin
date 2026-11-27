@@ -16,6 +16,14 @@
   var W = window.C4_WIDGET = { version: '__C4_WIDGET_VERSION__', state: 'waiting', source: null, model: null, host: null, errors: [], load: load, embedded: false };
   var current = null, input = null, app = null, caps = {};
 
+  /* ---------- library icons: show_explorer resolves the ones the model names (the view loads nothing from outside) ---------- */
+  function addIcons(d) {
+    if (!d || typeof d !== 'object') return false;
+    var A = window.ARCH_ICON_DATA = window.ARCH_ICON_DATA || {}, n = 0;
+    Object.keys(d).forEach(function (k) { if (!A[k] && d[k] && typeof d[k].svg === 'string') { A[k] = d[k]; n++; } });
+    return n > 0;
+  }
+
   /* ---------- drawing a model: the editor's restart path ---------- */
   function load(model, view, source, hist) {
     if (!model || typeof model !== 'object') return false;
@@ -241,6 +249,7 @@
     if (r && r.isError) { if (W.state !== 'error' || !document.getElementById('fatal')) showError('The model was not drawn', textOf(r)); return; }
     var model = sc.model || (input && input.model), view = sc.view || (input && input.view) || {}, hist = sc.history || (input && input.history) || null;
     if (!model) { showError('No model in the tool result', textOf(r)); return; }
+    if (addIcons(sc.iconData)) current = null;   // drawn from the tool input before the icons came: draw again with them
     load(model, view, sc.model ? 'tool-result' : 'tool-input', hist);
   };
   app.ontoolcancelled = function (p) { if (W.state === 'waiting') showError('The tool call was cancelled', (p && p.reason) || ''); };
@@ -260,6 +269,7 @@
   function fromOpenAI() {
     var o = window.openai; if (!o) return;
     var out = o.toolOutput, inp = o.toolInput;
+    if (out && addIcons(out.iconData)) current = null;
     if (out && out.model) load(out.model, out.view || (inp && inp.view), 'openai', out.history || (inp && inp.history));
     else if (inp && inp.model) load(inp.model, inp.view, 'openai', inp.history);
   }

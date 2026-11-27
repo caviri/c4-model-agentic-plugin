@@ -54,6 +54,7 @@ Other resources use a `kind:` prefix after the base, which cannot collide with a
 | Image k (from 1) of a node, edge, scenario or step | `<base>image:<node id>:<k>`, `<base>image:rel:<n>:<k>`, `<base>image:scenario:<id>:<k>`, `<base>image:step:<scenario id>:<n>:<k>` |
 | Variant | `<base>variant:<id>` |
 | Legend entry | `<base>legend:<key>` |
+| Icon of `MODEL.icons` | `<base>icon:<key>` (the key URL-encoded: `icon:gpu`, `icon:si%3Aredis`) |
 | Extension prefix declaration | `<base>prefix:<name>` |
 | Schema (data module) | `<base>dataschema:<id>` (not `schema:`, which would read as schema.org) |
 | Entity | `<base>entity:<id>` (entities have ids of their own: `entity:tasks` is not the node `tasks`) |
@@ -88,7 +89,7 @@ Every node is a `c4:Element` and gets every class up to it, so SPARQL without in
 | `code` | `c4:Element`, `c4:CodeElement` |
 | `state` | `c4:Element`, `c4:State` |
 
-Other resources: `c4:Model` (the model), `c4:Relationship` (every edge), `c4:Transition` (additionally, an edge between two states), `c4:Scenario` and `c4:Step`, `c4:Variant`, `schema:ImageObject` (every image), `c4v:LegendEntry`, `sh:PrefixDeclaration`.
+Other resources: `c4:Model` (the model), `c4:Relationship` (every edge), `c4:Transition` (additionally, an edge between two states), `c4:Scenario` and `c4:Step`, `c4:Variant`, `schema:ImageObject` (every image), `c4v:LegendEntry`, `c4v:IconDefinition` (every entry of `MODEL.icons`), `sh:PrefixDeclaration`.
 
 The data module, with its superclasses written out too:
 
@@ -120,6 +121,9 @@ The JSON-LD term is the key used in the `.jsonld` file; its context maps it to t
 | `view.open`, `defaultPins` | `openElements`, `defaultPins` | `c4v:openElements`, `c4v:defaultPins` | rdf:List of element IRIs |
 | `levelNames` | `levelNames` | `c4v:levelNames` | rdf:List of 4 strings |
 | `legend` | `legendEntry` | `c4v:legendEntry` → a `c4v:LegendEntry` with `c4v:legendKey` and `rdfs:label` | IRI |
+| `view.icons`, `view.showIcons: false` | `iconStyle`, `showIcons` | `c4v:iconStyle`, `c4v:showIcons` | string (`mono` or `brand`); `false`, written only when false |
+| `icons` (custom icons by key) | `iconDefinition` | `c4v:iconDefinition` → a `c4v:IconDefinition` (`icon:<key>`), one per entry, in key order | IRI |
+| an icon of `icons`: its key, `svg`, `title`, `source`, `license` | `iconKey`, `svg`, `name`, `iconSource`, `license` | `c4v:iconKey`, `c4v:svg`, `rdfs:label`, `dcterms:source`, `dcterms:license` | strings; `source` and `license` an IRI when they are absolute (`https://…`, `urn:…`), else a literal |
 | `rdf.base`, `rdf.vocab` | `base`, `vocabulary` | `c4v:base`, `c4v:vocabulary` | `xsd:anyURI` |
 | `rdf.prefixes` | `declare` | `sh:declare` → a `sh:PrefixDeclaration` with `sh:prefix`, `sh:namespace` | IRI |
 | `variants.label` | `variantDimension` | `c4:variantDimension` | string, on the model |
@@ -153,6 +157,7 @@ The JSON-LD term is the key used in the `.jsonld` file; its context maps it to t
 | `images: [...]` on a node, edge, scenario or step | `image` | `schema:image` | IRI of each image, a resource `image:<owner>:<k>` |
 | image | a resource typed `schema:ImageObject` | `schema:contentUrl` (`src`), `c4:altText` (`alt`), `schema:caption`, `schema:creditText` (`credit`), `c4:imageKind` (`kind`), `c4:illustrative` (`true` only), `c4v:order` (its place in the list, from 1) | see below |
 | `rdf: {…}` on a node, edge, scenario, schema, entity or relation | the property name itself | the property it names | see "Extension terms" |
+| `icon`, `iconColor` on a node, edge, scenario, schema or entity | `icon`, `iconColor` | `c4v:icon`, `c4v:iconColor` | string: the reference as written (`si:postgresql`, `database`, `gpu`, `img/icons/gpu.svg`), and `brand` or a tone |
 | (a model with schemas, entities or relations) | `conformsTo` | `dcterms:conformsTo` | also `…/ontology/c4-data` |
 | schema | a resource `dataschema:<id>` | `dcterms:identifier`, `rdfs:label` (name), `dcterms:description`, `dcterms:isPartOf` (model), `c4v:order` | |
 | schema `kind`, `format` | `schemaKind`, `format` | `c4d:schemaKind`, `c4d:format` | string |
@@ -193,6 +198,24 @@ The JSON-LD term is the key used in the `.jsonld` file; its context maps it to t
     c4:imageKind "illustration" ;
     c4:illustrative true ;
     c4v:order 1 .
+```
+
+**Icons.** An icon is presentation (`c4v:`): `c4v:icon` holds the reference exactly as the model writes it, a literal even when it is a URL or a data URI. A library icon (`tabler:<name>`, `si:<slug>`) is named by its reference alone: its SVG is not in the graph, and `build-explorer.mjs` resolves it again when it builds a page from the graph. The model's own icons (`MODEL.icons`) are in the graph with their SVG, so a page recreated from the graph draws them offline:
+
+```turtle
+# from the example's graph
+:postgres c4v:icon "si:postgresql" .
+:rel:50 c4v:icon "sql" .                     # models → postgres, "SQL (SQLAlchemy)"
+:dataschema:pg c4v:icon "si:postgresql" .
+# a model with a custom icon, shown in brand colours by default
+:model:shop c4v:iconStyle "brand" ; c4v:iconDefinition :icon:gpu .
+:gpu-farm c4v:icon "gpu" ; c4v:iconColor "violet" .
+:icon:gpu a c4v:IconDefinition ;
+    c4v:iconKey "gpu" ;
+    c4v:svg "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\">…</svg>" ;
+    rdfs:label "GPU" ;
+    dcterms:source "Drawn for this project" ;
+    dcterms:license "CC0-1.0" .
 ```
 
 Lists (`c4v:noteList`, `c4v:defaultPins`, …) are `rdf:List`s: `( "a" "b" )` in Turtle, `{"@list": […]}` in JSON-LD (the context declares `"@container": "@list"`), `_:l1 rdf:first … ; rdf:rest …` in N-Triples.
@@ -268,7 +291,7 @@ Prefixed names are used where the local part is a valid Turtle local name; anyth
 
 ## Checking a graph with SHACL
 
-`ontology/c4-shapes.ttl` holds the constraints every exported graph meets (the data module's in a section of their own, which a graph without data meets trivially): each element has one label, one id, a level from 1 to 4 and one parent; an image (`schema:ImageObject`) has one address, one non-empty `c4:altText`, at most one caption, credit and kind (one of four), its `c4v:order`, and belongs to exactly one element, relationship, scenario or step; a relationship has exactly one source and one target element and a label; a step has a position, a source, a target and its scenario; a container is part of a software system and a component part of a container; a transition connects states; the primary actor of a use case is a person; every element, relationship, scenario and variant has its `c4v:order`; list members have the right type. For the data: a schema has one known kind, a name, an id, a place in the model and at most one element it lives in; an entity belongs to exactly one schema and has a known kind if any; a field belongs to exactly one entity, has a name and a position; a reference, a relation's ends, an index's fields, and a step's or a relationship's reads and writes resolve to entities and fields of the graph; `onDelete`, relation kinds and multiplicities take the documented values; a field's `c4d:holdsStateOf` names an element with states; an enumeration has values. Only SHACL Core, without `sh:or`/`sh:not` (rete-graph 0.7.4 skips those silently).
+`ontology/c4-shapes.ttl` holds the constraints every exported graph meets (the data module's in a section of their own, which a graph without data meets trivially): each element has one label, one id, a level from 1 to 4 and one parent; an image (`schema:ImageObject`) has one address, one non-empty `c4:altText`, at most one caption, credit and kind (one of four), its `c4v:order`, and belongs to exactly one element, relationship, scenario or step; a relationship has exactly one source and one target element and a label; a step has a position, a source, a target and its scenario; a container is part of a software system and a component part of a container; a transition connects states; the primary actor of a use case is a person; every element, relationship, scenario and variant has its `c4v:order`; list members have the right type. For the data: a schema has one known kind, a name, an id, a place in the model and at most one element it lives in; an entity belongs to exactly one schema and has a known kind if any; a field belongs to exactly one entity, has a name and a position; a reference, a relation's ends, an index's fields, and a step's or a relationship's reads and writes resolve to entities and fields of the graph; `onDelete`, relation kinds and multiplicities take the documented values; a field's `c4d:holdsStateOf` names an element with states; an enumeration has values. For icons: at most one non-empty `c4v:icon`, and only on an element, a relationship, a scenario, a schema or an entity; a `c4v:iconColor` is `brand` or a tone and goes with an icon; an icon definition has one key and one SVG, at most one label, source and licence, and belongs to the model; `c4v:iconStyle` is `mono` or `brand`. Only SHACL Core, without `sh:or`/`sh:not` (rete-graph 0.7.4 skips those silently).
 
 ```sh
 pyshacl -s ${CLAUDE_PLUGIN_ROOT}/ontology/c4-shapes.ttl -df turtle architecture.ttl
@@ -314,11 +337,12 @@ In JavaScript, with the template's `rdf` script loaded:
 - a variant `name` equal to its `id` is dropped (that is the default), as are `variants` without items;
 - absolute `url`, `source.repoUrl` and an image's `http(s)` `src` come back with characters an IRI cannot hold percent-encoded (the validator rejects such image URLs anyway);
 - extension values (`rdf` objects): a one-element list comes back as the value, lists come back sorted and without duplicates (RDF has no order there), names in their shortest form (`prefix:local`, `:<node id>`), and typed literals JSON can carry exactly (`xsd:string`, canonical `xsd:integer`, `xsd:double`, `xsd:boolean`) as plain JSON values;
-- the data layer: an entity's `code` always comes back as a list; an `iri` written `prefix:local` with a known prefix comes back as the full IRI (it is an IRI in the graph); a `card` that is not two strings is dropped; `soft: false` and a `default` or allowed value `false` are kept, since they mean something; the order of fields, allowed values, `code`, `reads` and `writes` is kept.
+- the data layer: an entity's `code` always comes back as a list; an `iri` written `prefix:local` with a known prefix comes back as the full IRI (it is an IRI in the graph); a `card` that is not two strings is dropped; `soft: false` and a `default` or allowed value `false` are kept, since they mean something; the order of fields, allowed values, `code`, `reads` and `writes` is kept;
+- icons: `MODEL.icons` comes back in key order, without entries that have no `svg` and without fields other than `svg`, `title`, `source` and `license`; an absolute `source` or `license` comes back percent-encoded like a `url`; `view.showIcons` is kept only when `false` (true is the default). Library icons are not in the graph: the page built from it resolves them again from their references.
 
 Not reproducible: nothing the explorer draws. What is lost is formatting of `model.js` itself (comments, quotes, key order) and fields the explorer does not read.
 
-**The check.** `scripts/check-roundtrip.mjs [model.js | page.html …]` proves it for a model: MODEL → N-Triples, Turtle and JSON-LD → MODEL′ equals `normalizeModel(MODEL)` for each, each parses back to exactly `tripleCount()` triples, the Turtle conforms to `ontology/c4-shapes.ttl` (with rete-graph), the page recreated from the graph alone (`build-explorer.mjs --from-rdf`) is byte-identical to the page built from the normal form, and, with Chrome or Edge, screenshots of the original page and the recreated one match (map at level 2, the main container opened, a lifecycle, a sequence diagram, and the Data view when the model has entities). It also screenshots a box's image gallery and two flows painted on the map when the model has them, after copying the model's relative images next to the graph and the pages. Every page of a run is built from one copy of the template, read at the start. The page loads its fonts from the network, and a screenshot taken while they arrive can move text by a pixel: a state whose two screenshots differ is shot once more, both pages, before it counts as a failure. It prints the fields the normal form changed (`NORMAL`). Run it before declaring a model done.
+**The check.** `scripts/check-roundtrip.mjs [model.js | page.html …]` proves it for a model: MODEL → N-Triples, Turtle and JSON-LD → MODEL′ equals `normalizeModel(MODEL)` for each, each parses back to exactly `tripleCount()` triples, the Turtle conforms to `ontology/c4-shapes.ttl` (with rete-graph), the page recreated from the graph alone (`build-explorer.mjs --from-rdf`) is byte-identical to the page built from the normal form, and, with Chrome or Edge, screenshots of the original page and the recreated one match (map at level 2, the main container opened, a lifecycle, a sequence diagram, and the Data view when the model has entities). It also screenshots a box's image gallery and two flows painted on the map when the model has them, after copying the model's relative images next to the graph and the pages. Every page of a run is built from one copy of the template, read at the start. The page loads its fonts from the network, and a screenshot taken while they arrive can move text by a pixel: a state whose two screenshots differ is shot once more, both pages, before it counts as a failure. It prints the fields the normal form changed (`NORMAL`) and the icons the graph carries (`ICONS`: every `icon` and every entry of `MODEL.icons` take part in the comparison; library icons, which are not in the graph, go into the three pages from the cache the graph's build used, so all three get the same ones). Run it before declaring a model done.
 
 ## SPARQL queries
 

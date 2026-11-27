@@ -29,6 +29,8 @@ export const FILES = {
   historyCore: join(REPO_ROOT, 'skills/architecture-history/scripts/history-core.js'),
   // schema sources → the data layer (shared with the plugin's import-schema.mjs command)
   schemaImport: join(REPO_ROOT, 'skills/architecture-explorer/scripts/schema-import-core.mjs'),
+  // library icons for build_explorer_page (shared with the plugin's build-explorer.mjs)
+  iconLibrary: join(REPO_ROOT, 'skills/architecture-explorer/scripts/icon-library.mjs'),
   method: join(MCP_ROOT, 'lib/method.md'),
   bridge: join(MCP_ROOT, 'widget/bridge.js'),
   widgetCss: join(MCP_ROOT, 'widget/widget.css'),

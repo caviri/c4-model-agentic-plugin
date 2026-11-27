@@ -31,6 +31,8 @@ Every edit tool is checked first (its own checks, then the page's validator), sh
 | [`open_level`](#open_level) | Open the map to a level | view | page |
 | [`focus_element`](#focus_element) | Show one element | view | page |
 | [`select_elements`](#select_elements) | Select several elements | view | page |
+| [`select_relationships`](#select_relationships) | Select connections (relationships) | view | page |
+| [`search_icons`](#search_icons) | Find icons | model | page, MCP server |
 | [`hide_elements`](#hide_elements) | Hide boxes on the map | view | page |
 | [`unhide_elements`](#unhide_elements) | Show hidden boxes again | view | page |
 | [`open_boxes`](#open_boxes) | Open boxes | view | page |
@@ -193,6 +195,30 @@ Select several elements at once (their parents open), for example to point out t
 | Argument | Type | | Description |
 |---|---|---|---|
 | `ids` | array of strings | required | At most 50. |
+
+### select_relationships
+
+**Select connections (relationships)** · needs view · page · changes the view
+
+Point out relationships (arrows) on the map by their index (list_relationships and get_element give it): the arrows that carry them are marked in the accent colour, both ends of each stay bright and the rest fades; with the labels in the boxes their IN and OUT rows are marked at both ends. The panel lists them: the relationships behind each arrow, their ends, and the scenario steps that travel along it. add: keep what is selected (boxes too) and add these (one already selected is taken out). An empty list without add clears the selection. Returns the selection and the arrows that draw it.
+
+| Argument | Type | | Description |
+|---|---|---|---|
+| `indexes` | array of integers | required | Relationship indexes in the model (list_relationships). At most 200. |
+| `add` | boolean |  | Keep the current selection and add these (or take out those already in it). |
+
+### search_icons
+
+**Find icons** · needs model · page, MCP server · read-only
+
+Icons for a box, an arrow, a schema, an entity or a scenario (the icon field of update_element, connect_elements and update_relationship). Searches the built-in set (about 90 infrastructure glyphs from Tabler Icons, MIT, drawn offline: user, server, database, stack-push, bucket, …), the model's own icons, and, where the page can reach the network, every Tabler icon (tabler:<name>, about 5,000, MIT) and the Simple Icons brand logos (si:<slug>, about 3,500, such as si:postgresql; CC0, the logos are trademarks of their owners). for: an element id instead of a query, to get suggestions from its type, name, tag and technologies. Returns refs to use as icon, best first; vendor cloud icon sets (AWS, Azure, GCP) are not open source and are not offered.
+
+| Argument | Type | | Description |
+|---|---|---|---|
+| `query` | string |  | Words: "queue", "database", "redis", "kubernetes". |
+| `for` | string |  | An element id: suggestions for it. |
+| `libraries` | array of `builtin`, `model`, `tabler`, `si`s |  | Where to look (default: all that are available here). At most 4. |
+| `limit` | integer |  | Default: `20`. |
 
 ### hide_elements
 
@@ -379,6 +405,8 @@ Add a box (an element) to the model: a person, software system, external or sepa
 | `url` | string |  | A link (http(s) or relative) shown in its panel. |
 | `initial` | boolean |  | A state: the initial one. |
 | `final` | boolean |  | A state: a final one. |
+| `icon` | string |  | An icon on the box, before its tag: a built-in name (database, user, server, stack-push, …), tabler:<name> (any Tabler icon), si:<slug> (a Simple Icons brand logo, such as si:postgresql), a key of the model's icons, a file next to model.js, an https URL or a data:image/svg+xml URI. search_icons finds them; a library icon is fetched into the model's icons when the page can reach the network. |
+| `iconColor` | string |  | The icon's colour: brand (a logo's own colour, where it keeps enough contrast) or a tone (teal, orange, green, violet, rose, blue, gold, brown); omitted: the colour of the box's text, or brand when the page shows icons in brand colours. |
 
 ### connect_elements
 
@@ -394,12 +422,14 @@ Add a relationship: an arrow from the box that uses to the box it uses, labelled
 | `dashed` | boolean |  | Asynchronous, optional or indirect. |
 | `kind` | string |  | Colour: accent or a tone. |
 | `summary` | string |  | The label of the arrow when it is merged with others on a closed box. |
+| `icon` | string |  | An icon on the box, before its tag: a built-in name (database, user, server, stack-push, …), tabler:<name> (any Tabler icon), si:<slug> (a Simple Icons brand logo, such as si:postgresql), a key of the model's icons, a file next to model.js, an https URL or a data:image/svg+xml URI. search_icons finds them; a library icon is fetched into the model's icons when the page can reach the network. |
+| `iconColor` | string |  | The icon's colour: brand (a logo's own colour, where it keeps enough contrast) or a tone (teal, orange, green, violet, rose, blue, gold, brown); omitted: the colour of the box's text, or brand when the page shows icons in brand colours. |
 
 ### update_element
 
 **Change a box** · needs edit · page · changes the model (asks the reader)
 
-Change the fields of one box: name, description, second line, tag, technologies, notes, source path and line, colour, dashed border, link (and initial / final for a state). Only the fields given change; null removes one. The id does not change (delete and add for that), nor the parent or the cell (move_element). The reader sees the change in a bar on the page and applies or rejects it (unless they let the agent apply edits without asking, for this tab); the first applied edit turns edit mode on. Checked first with the page's validator; one undoable step (undo_edit). For several changes use apply_edits: one question, one undo step.
+Change the fields of one box: name, description, second line, tag, technologies, notes, source path and line, colour, dashed border, link, icon and the icon's colour (and initial / final for a state). Only the fields given change; null removes one. The id does not change (delete and add for that), nor the parent or the cell (move_element). The reader sees the change in a bar on the page and applies or rejects it (unless they let the agent apply edits without asking, for this tab); the first applied edit turns edit mode on. Checked first with the page's validator; one undoable step (undo_edit). For several changes use apply_edits: one question, one undo step.
 
 | Argument | Type | | Description |
 |---|---|---|---|
@@ -417,6 +447,8 @@ Change the fields of one box: name, description, second line, tag, technologies,
 | `url` | string or null |  | A link (http(s) or relative) shown in its panel. null removes it. |
 | `initial` | boolean or null |  | A state: the initial one. null removes it. |
 | `final` | boolean or null |  | A state: a final one. null removes it. |
+| `icon` | string or null |  | An icon on the box, before its tag: a built-in name (database, user, server, stack-push, …), tabler:<name> (any Tabler icon), si:<slug> (a Simple Icons brand logo, such as si:postgresql), a key of the model's icons, a file next to model.js, an https URL or a data:image/svg+xml URI. search_icons finds them; a library icon is fetched into the model's icons when the page can reach the network. null removes it. |
+| `iconColor` | string or null |  | The icon's colour: brand (a logo's own colour, where it keeps enough contrast) or a tone (teal, orange, green, violet, rose, blue, gold, brown); omitted: the colour of the box's text, or brand when the page shows icons in brand colours. null removes it. |
 
 ### rename_element
 
@@ -465,6 +497,8 @@ Put several boxes of the same box (or of the top level) into a new box of the gi
 | `url` | string |  | A link (http(s) or relative) shown in its panel. |
 | `initial` | boolean |  | A state: the initial one. |
 | `final` | boolean |  | A state: a final one. |
+| `icon` | string |  | An icon on the box, before its tag: a built-in name (database, user, server, stack-push, …), tabler:<name> (any Tabler icon), si:<slug> (a Simple Icons brand logo, such as si:postgresql), a key of the model's icons, a file next to model.js, an https URL or a data:image/svg+xml URI. search_icons finds them; a library icon is fetched into the model's icons when the page can reach the network. |
+| `iconColor` | string |  | The icon's colour: brand (a logo's own colour, where it keeps enough contrast) or a tone (teal, orange, green, violet, rose, blue, gold, brown); omitted: the colour of the box's text, or brand when the page shows icons in brand colours. |
 
 ### delete_element
 
@@ -481,7 +515,7 @@ Delete a box from the model, with its relationships and the scenario steps that 
 
 **Change a relationship** · needs edit · page · changes the model (asks the reader)
 
-Change one relationship, named by index (list_relationships, get_element) or by from and to (and label when several arrows join the same two boxes): its label, dashed, colour, summary, or its ends (set.from, set.to). null removes an optional field. The reader sees the change in a bar on the page and applies or rejects it (unless they let the agent apply edits without asking, for this tab); the first applied edit turns edit mode on. Checked first with the page's validator; one undoable step (undo_edit). For several changes use apply_edits: one question, one undo step.
+Change one relationship, named by index (list_relationships, get_element) or by from and to (and label when several arrows join the same two boxes): its label, dashed, colour, summary, icon (drawn at the start of its label, or on its IN / OUT rows), the icon's colour, or its ends (set.from, set.to). null removes an optional field. The reader sees the change in a bar on the page and applies or rejects it (unless they let the agent apply edits without asking, for this tab); the first applied edit turns edit mode on. Checked first with the page's validator; one undoable step (undo_edit). For several changes use apply_edits: one question, one undo step.
 
 | Argument | Type | | Description |
 |---|---|---|---|
@@ -489,7 +523,7 @@ Change one relationship, named by index (list_relationships, get_element) or by 
 | `from` | string |  | An element id (list_elements gives them). |
 | `to` | string |  | An element id (list_elements gives them). |
 | `label` | string |  | Its label, when several relationships join the same two boxes. |
-| `set` | object (label, dashed, kind, summary, from, to) | required | What changes. |
+| `set` | object (label, dashed, kind, summary, from, to, icon, iconColor) | required | What changes. |
 
 ### delete_relationship
 

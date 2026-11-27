@@ -19,7 +19,11 @@
 #
 # The data module (c4-data.ttl, c4d:) is drawn with the same terms: c4v:order for schemas, entities, relations and
 # indexes, c4v:column and c4v:row for an entity's place in its schema's cluster, c4v:tone for a schema's colour,
-# c4v:dashed for an entity.
+# c4v:dashed for an entity, c4v:icon for a schema's cluster and an entity's card.
+#
+# Icons (c4v:icon, c4v:iconColor, c4v:IconDefinition) are presentation too: a logo or a glyph says nothing a
+# c4:technology does not; an icon's reference is enough to fetch a library icon again, so only the model's own
+# icons are written out with their SVG.
 
 @prefix c4v:     <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#> .
 @prefix c4:      <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#> .
@@ -38,7 +42,7 @@
     dcterms:creator "caviri" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
     dcterms:created "2026-11-19"^^xsd:date ;
-    dcterms:modified "2026-11-25"^^xsd:date ;
+    dcterms:modified "2026-11-27"^^xsd:date ;
     owl:versionInfo "0.1.0" ;
     vann:preferredNamespacePrefix "c4v" ;
     vann:preferredNamespaceUri "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#" ;
@@ -152,6 +156,58 @@ c4v:tone a owl:AnnotationProperty ;
     rdfs:label "tone"@en ;
     skos:definition "A colour of the palette: teal, orange, green, violet, rose, blue, gold or brown. On a variant, its colour (by default by c4v:order, in that sequence). On a scenario, its flow colour: the colour of its arrows, numbers and current step in the Dynamic view and of its steps painted on the map (the model field `color`). On a schema (c4d:Schema), the tint of its cluster in the Data view, instead of its kind's default (the model field `color`). A scenario without one gets the next of blue, gold, violet, teal, brown, rose, orange, green that no scenario names, in scenario order."@en ;
     rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+#################################################################
+#  Icons: a small picture in a box's header, on an arrow's label, on a schema's cluster or an entity's card
+#################################################################
+
+c4v:IconDefinition a owl:Class ;
+    rdfs:label "Icon definition"@en ;
+    skos:definition "An icon the model carries itself (the model field `icons`): its key, the SVG markup, and where it comes from and under which licence. A c4v:icon that names the key draws it. Icons from a library (Tabler Icons, Simple Icons) are named by their reference alone (tabler:<name>, si:<slug>) and need no definition: a tool fetches them again from the reference."@en ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:icon a owl:AnnotationProperty ;
+    rdfs:label "icon"@en ;
+    skos:definition "The icon of an element, a relationship, a scenario, a schema or an entity (c4d:), as a reference: a built-in name of the explorer (database, user, server …, the Tabler Icons names), tabler:<name> (any Tabler Icons icon, MIT), si:<slug> (a Simple Icons brand logo, CC0; the logo stays a trademark of its owner), the c4v:iconKey of a c4v:IconDefinition of the model, a path next to the model (img/icons/gpu.svg), an https URL or a data: URI. Purely presentational: it says nothing about what the element is (c4:technology does)."@en ;
+    skos:example "si:postgresql" , "database" , "tabler:cloud-upload" ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:iconColor a owl:AnnotationProperty ;
+    rdfs:label "icon colour"@en ;
+    skos:definition "How an icon is coloured: brand (a logo in its own colours: the brand colour of a Simple Icons logo) or a tone (teal, orange, green, violet, rose, blue, gold, brown). Without it the icon takes the ink colour of its box or arrow, or the brand colour when the page shows icons in brand colours (c4v:iconStyle brand)."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:iconDefinition a owl:AnnotationProperty ;
+    rdfs:label "icon definition"@en ;
+    skos:definition "A c4v:IconDefinition the model carries: a custom icon, or a library icon stored with the model so that it draws offline."@en ;
+    rdfs:range c4v:IconDefinition ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:iconKey a owl:AnnotationProperty ;
+    rdfs:label "icon key"@en ;
+    skos:definition "The key of a c4v:IconDefinition: what a c4v:icon names to draw it (gpu, si:postgresql)."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:svg a owl:AnnotationProperty ;
+    rdfs:label "SVG markup"@en ;
+    skos:definition "The SVG of a c4v:IconDefinition, as text (<svg viewBox=\"0 0 24 24\">…</svg>). The explorer draws only shapes from it (svg, g, path, circle, ellipse, rect, line, polyline, polygon and their geometry, fill and stroke attributes) and drops the rest: no scripts, event attributes, links or external references."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:iconStyle a owl:AnnotationProperty ;
+    rdfs:label "icon style"@en ;
+    skos:definition "How the page shows icons by default: mono (the default: each icon in the ink colour of its box or arrow, or its c4v:iconColor) or brand (logos in their brand colours). The reader can switch."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:showIcons a owl:AnnotationProperty ;
+    rdfs:label "show icons"@en ;
+    skos:definition "False when the page opens with icons hidden (the model field `view.showIcons: false`). Written only when false: icons show by default."@en ;
+    rdfs:range xsd:boolean ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
 
 #################################################################

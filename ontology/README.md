@@ -28,7 +28,7 @@ An architecture is described in two modules, in the spirit of BPMN's separation 
 
 - **`c4:` (core)** says what the architecture *is*: elements, relationships, scenarios and their steps, states, use cases, sources in the repository. This is what you query, merge with other graphs, or reason over.
 - **`c4d:` (data)** says what data it keeps and moves: schemas, entities, fields, the references between them, relations, and which steps read and write what. It is architecture too (a consumer that drops `c4v:` keeps it); it is a module of its own so that a graph without data does not need it.
-- **`c4v:` (view)** says how the explorer *shows* it: the order of every list, grid positions inside a box, colours and dashed lines, which boxes the map opens with, the pinned board, the legend, level names, toolbar texts, link templates. Every `c4v:` property is an OWL annotation property, so a reasoner draws no conclusions from it.
+- **`c4v:` (view)** says how the explorer *shows* it: the order of every list, grid positions inside a box, colours and dashed lines, icons, which boxes the map opens with, the pinned board, the legend, level names, toolbar texts, link templates. Every `c4v:` property is an OWL annotation property, so a reasoner draws no conclusions from it.
 
 A consumer that only cares about the architecture can drop every `c4v:` triple and lose nothing of its meaning. Recreating the page needs both.
 
@@ -106,6 +106,19 @@ Elements, relationships, scenarios and steps can have pictures: a screenshot of 
 | `c4v:order` | (list position) | its place among the images of what it shows |
 
 The images are part of what the graph describes, so a page recreated from the graph shows the same pictures (with their files next to the graph, or carried in it as `data:` URIs, which makes the graph large: see the explorer's RDF graph reference).
+
+## Icons
+
+A box, an arrow, a scenario, a schema or an entity can carry a small icon: a glyph for what it is (a user, a queue, a bucket) or the logo of its technology. Icons are presentation, so they are in the view module:
+
+| Term | Model field | Meaning |
+|---|---|---|
+| `c4v:icon` | `icon` | the icon, as a reference: a built-in name (`database`), `tabler:<name>` (Tabler Icons, MIT), `si:<slug>` (a Simple Icons logo, CC0; the logo stays a trademark of its owner), the key of an icon definition, a file, an https URL or a `data:` URI |
+| `c4v:iconColor` | `iconColor` | `brand` (a logo in its own colours) or a tone |
+| `c4v:IconDefinition` | an entry of `icons` | an icon the model carries itself, linked from the model with `c4v:iconDefinition`: `c4v:iconKey`, `c4v:svg` (the markup, as a literal), `rdfs:label`, `dcterms:source`, `dcterms:license` |
+| `c4v:iconStyle`, `c4v:showIcons` | `view.icons`, `view.showIcons` | the page's default: `mono` or `brand` colours; `false` to open with icons hidden |
+
+A library icon is named by its reference alone: the graph does not copy the SVG of a logo it can name, and the explorer's build fetches it again (pinned versions of Tabler Icons and Simple Icons). Vendor cloud icon sets (AWS, Azure, Google Cloud) are not open source and are never fetched. An icon says nothing a `c4:technology` does not: a consumer that wants to know what a container runs on reads `c4:technology`, not `c4v:icon`.
 
 ## Data: schemas, entities, fields
 
@@ -239,7 +252,7 @@ The mapping lives in one place, the template's `<script id="rdf">` (`window.arch
 
 ## Validate with SHACL
 
-[`c4-shapes.ttl`](c4-shapes.ttl) checks what a graph must meet: one label, id, level (1–4) and parent per element; one address, one alt text and one owner per image; exactly one source and one target element and a label per relationship; position, source, target and scenario per step; containers inside software systems and components inside containers; transitions between states; a person as the primary actor; an order for everything the explorer lists. For the data module: a kind and a place in the model per schema, one schema per entity, one entity and one position per field, references, relations, indexes, reads and writes that resolve to entities and fields of the graph, the known kinds, `onDelete` values and multiplicities, a lifecycle for `c4d:holdsStateOf`, values for an enumeration. It is SHACL Core without `sh:or`/`sh:not`, so every engine gives the same report.
+[`c4-shapes.ttl`](c4-shapes.ttl) checks what a graph must meet: one label, id, level (1–4) and parent per element; one address, one alt text and one owner per image; exactly one source and one target element and a label per relationship; position, source, target and scenario per step; containers inside software systems and components inside containers; transitions between states; a person as the primary actor; an order for everything the explorer lists; one icon per owner, a known icon colour, a key and an SVG per icon definition. For the data module: a kind and a place in the model per schema, one schema per entity, one entity and one position per field, references, relations, indexes, reads and writes that resolve to entities and fields of the graph, the known kinds, `onDelete` values and multiplicities, a lifecycle for `c4d:holdsStateOf`, values for an enumeration. It is SHACL Core without `sh:or`/`sh:not`, so every engine gives the same report.
 
 ```sh
 pip install pyshacl
@@ -283,7 +296,7 @@ Add terms in a namespace of your own, never in `c4:`, `c4d:` or `c4v:`; prefer s
 
 `owl:versionInfo "0.1.0"`. Until 1.0, terms may still change; every change is listed here. From 1.0 on, each release gets an `owl:versionIRI` whose file stays published, and terms are deprecated (`owl:deprecated true`, `dcterms:isReplacedBy`) for at least one minor version before they go.
 
-**Added in 0.1.0, after the first publication** (no term changed meaning): the data module [`c4-data.ttl`](c4-data.ttl) (`c4d:`, version 0.1.0); in the view module `c4v:valueList`, `c4v:definedByList`, `c4v:readList` and `c4v:writeList`, and `c4v:order`, `c4v:column`, `c4v:row`, `c4v:tone`, `c4v:dashed`, `c4v:noteList`, `c4v:technologyList` now also apply to schemas, entities, indexes and relations; in the shapes, a data module section and `c4s:LineNeedsPathShape` accepting a field's line in the file of its entity; in the history module, the element kinds schema, entity, field and relation.
+**Added in 0.1.0, after the first publication** (no term changed meaning): the data module [`c4-data.ttl`](c4-data.ttl) (`c4d:`, version 0.1.0); in the view module `c4v:valueList`, `c4v:definedByList`, `c4v:readList` and `c4v:writeList`, and `c4v:order`, `c4v:column`, `c4v:row`, `c4v:tone`, `c4v:dashed`, `c4v:noteList`, `c4v:technologyList` now also apply to schemas, entities, indexes and relations; in the shapes, a data module section and `c4s:LineNeedsPathShape` accepting a field's line in the file of its entity; in the history module, the element kinds schema, entity, field and relation. Icons, in the view module: the class `c4v:IconDefinition` and the properties `c4v:icon`, `c4v:iconColor`, `c4v:iconDefinition`, `c4v:iconKey`, `c4v:svg`, `c4v:iconStyle` and `c4v:showIcons`, with their shapes (`c4s:IconShape`, `c4s:IconColorShape`, `c4s:IconDefinitionShape`, and the model's view settings).
 
 **Changes from the earlier, unpublished vocabulary** (`arch:` = `urn:arch-explorer:vocab#`, used by exports before 0.1.0):
 

@@ -25,6 +25,8 @@ function load(path) {
   for (const id of ['validator', 'core', 'rdf']) compiled[id] = new vm.Script(scripts[id], { filename: 'explorer.html#' + id });
   // the Mermaid export (archMermaid, used by the get_mermaid tool), when the template has it
   if (scripts.mermaid) compiled.mermaid = new vm.Script(scripts.mermaid, { filename: 'explorer.html#mermaid' });
+  // the built-in icon set and the icon helpers (ARCH_ICONS: the search_icons tool, the validator's look at custom SVGs)
+  if (scripts.icons) compiled.icons = new vm.Script(scripts.icons, { filename: 'explorer.html#icons' });
   return { path, html, scripts, compiled, mtimeMs: statSync(path).mtimeMs, enums: extractEnums(scripts.validator, compiled.validator) };
 }
 

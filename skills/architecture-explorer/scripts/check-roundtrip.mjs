@@ -13,6 +13,10 @@
 //      still differ, the difference passes only when it is small (≤ 200 px) and lies where the original page differs
 //      from itself between its two shots (anti-aliasing noise on a panel edge), and is reported as such.
 //   The template is read once and every page of the run is built from that copy, so edits to it during the run do not count.
+//   Icons: every `icon` (c4v:icon) and the model's own icons (MODEL.icons, c4v:IconDefinition) are part of the normal form, so
+//   check 1 covers them; the ICONS line counts them. The library icons (tabler:, si:) are not in the graph: the page from the
+//   graph gets them from build-explorer.mjs, and the normal and original pages get the same icon-data block, resolved here
+//   from the cache that build just used (never from the network), so check 3 compares what the graph carries.
 // Usage: node check-roundtrip.mjs [model.js | page.html ...] [--template explorer.html] [--no-shots] [--keep dir]
 //   Without a model: the template's own placeholder model. Turtle and JSON-LD need rete-graph (or n3 / jsonld) to parse,
 //   resolved like model-from-rdf.mjs does; without them those two are reported as skipped.
@@ -26,6 +30,7 @@ import { tmpdir } from 'node:os';
 import { inflateSync } from 'node:zlib';
 import vm from 'node:vm';
 import { loadArchRdf, readTriples, modelJs, DEFAULT_TEMPLATE } from './model-from-rdf.mjs';
+import { loadIcons, iconOwners, customIcons, parseIconRef, libraryRefs, resolveLibraryIcons, iconDataScript, ICON_DATA_BLOCK } from './icon-library.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SHAPES = resolve(here, '../../../ontology/c4-shapes.ttl');
@@ -53,7 +58,9 @@ function loadModel(text, name) {
   if (!sb.window.MODEL) throw new Error(name + ' does not set window.MODEL');
   return { model: JSON.parse(JSON.stringify(sb.window.MODEL)), code: code.trim().replace(/^\/\* BEGIN MODEL \*\/\s*/, '').replace(/\s*\/\* END MODEL \*\/$/, '') };
 }
-const page = (modelText) => tpl.replace(BLOCK, () => '/* BEGIN MODEL */\n' + modelText.trim() + '\n/* END MODEL */');
+const ICONS = loadIcons(tpl);
+// the template with a model, and the library icons build-explorer.mjs would write into its icon-data block
+const page = (modelText, iconData = {}) => tpl.replace(ICON_DATA_BLOCK, () => iconDataScript(iconData)).replace(BLOCK, () => '/* BEGIN MODEL */\n' + modelText.trim() + '\n/* END MODEL */');
 // where two JSON values first differ, as a path
 function firstDiff(a, b, path = '') {
   if (JSON.stringify(a) === JSON.stringify(b)) return null;
@@ -170,11 +177,18 @@ for (const input of cases) {
   // and the pages here, as they would next to a graph handed over with its folder (build-explorer.mjs copies them on)
   const owners = [].concat(M.nodes || [], M.edges || [], ...(M.scenarios || []).map((s) => [s].concat(s.steps || [])), M.schemas || [], M.entities || []);
   const rel = [...new Set(owners.flatMap((o) => (o && Array.isArray(o.images) ? o.images : []).map((im) => im && im.src)).filter((s) => typeof s === 'string' && s && !/^[a-z][a-z0-9+.-]*:/i.test(s)))];
-  for (const s of rel) { const from = resolve(dirname(resolve(input)), s); if (existsSync(from)) { mkdirSync(dirname(join(dir, s)), { recursive: true }); copyFileSync(from, join(dir, s)); } }
+  // icon files (icon: 'img/icons/gpu.svg') go the same way
+  const iconFiles = [...new Set(iconOwners(M).filter((x) => parseIconRef(x.ref, customIcons(M), ICONS).kind === 'file').map((x) => x.ref.replace(/[?#].*$/, '')))];
+  for (const s of rel.concat(iconFiles)) { const from = resolve(dirname(resolve(input)), s); if (existsSync(from)) { mkdirSync(dirname(join(dir, s)), { recursive: true }); copyFileSync(from, join(dir, s)); } }
   if (rel.length) console.log('IMAGES   ' + rel.length + ' relative image file(s) next to the graph and the pages');
   const pageNorm = join(dir, 'normal.html'), pageBack = join(dir, 'from-rdf', 'index.html'), pageOrig = join(dir, 'original.html');
-  writeFileSync(pageNorm, page(modelJs(norm))); writeFileSync(pageOrig, page(code));
   const b = spawnSync(process.execPath, [join(here, 'build-explorer.mjs'), join(dir, 'architecture.nt'), pageBack, '--template', tplCopy, '--no-rdf'], { encoding: 'utf8' });
+  // the library icons, resolved as that build resolved them (same folders; the cache it filled, no network), for the other two pages
+  const libs = libraryRefs(norm, ICONS), lr = await resolveLibraryIcons(libs, { A: ICONS, noFetch: true, dirs: [process.cwd(), dirname(pageBack), dir, here] });
+  writeFileSync(pageNorm, page(modelJs(norm), lr.data)); writeFileSync(pageOrig, page(code, lr.data));
+  const nIcons = iconOwners(norm).length, nCustom = Object.keys(customIcons(norm)).length;
+  if (nIcons || nCustom) console.log('ICONS    ' + nIcons + ' icon(s) and ' + nCustom + ' of MODEL.icons in the graph (c4v:icon, c4v:IconDefinition)' + (iconFiles.length ? ', ' + iconFiles.length + ' icon file(s) next to it' : '') +
+    (libs.length ? '; ' + libs.length + ' library icon(s), not in the graph: ' + Object.keys(lr.data).length + ' resolved into each page (from the build\'s cache' + (Object.keys(lr.unresolved).length ? '; the rest draw a placeholder' : '') + ')' : ''));
   if (!existsSync(pageBack)) { fail('build-explorer.mjs --from-rdf wrote no page: ' + (b.stderr || b.stdout).trim().split('\n').pop()); continue; }
   if (b.status !== 0) fail('the page recreated from the graph does not pass check-model.mjs: ' + b.stdout.split('\n').filter((l) => /^ERROR/.test(l)).slice(0, 3).join(' | '));
   if (readFileSync(pageBack).equals(readFileSync(pageNorm))) console.log('OK       page from the graph alone is byte-identical to the page built from the normal form');

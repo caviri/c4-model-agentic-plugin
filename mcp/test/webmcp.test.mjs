@@ -17,7 +17,7 @@ const withoutTools = (h) => h.replace(/<script id="tools">[\s\S]*?<\/script>\s*/
 // the example has a data layer, so the data tools (get_entity, list_schemas, show_data) are there too; the page has the
 // editor, so the edit tools are registered from the start (the first edit the reader applies turns edit mode on)
 const READ_AND_VIEW = ['close_boxes', 'focus_element', 'get_element', 'get_entity', 'get_instructions', 'get_layout', 'get_mermaid', 'get_model', 'get_rdf', 'get_view', 'hide_elements',
-  'list_elements', 'list_relationships', 'list_schemas', 'open_boxes', 'open_level', 'select_elements', 'set_labels', 'set_theme', 'show_data', 'show_flows', 'show_scenario', 'unhide_elements', 'zoom_to'];
+  'list_elements', 'list_relationships', 'list_schemas', 'open_boxes', 'open_level', 'search_icons', 'select_elements', 'select_relationships', 'set_labels', 'set_theme', 'show_data', 'show_flows', 'show_scenario', 'unhide_elements', 'zoom_to'];
 const EDIT = ['add_element', 'apply_edits', 'connect_elements', 'delete_element', 'delete_relationship', 'group_elements', 'move_element', 'redo_edit', 'rename_element', 'undo_edit', 'update_element', 'update_relationship'];
 let withFlag, without, files = {};
 

@@ -1,6 +1,6 @@
 // The explorer's agent tools (window.ARCH_TOOLS), on the server. The registry is the template's <script id="tools">
 // block (the one the page registers with WebMCP and the MCP Apps view offers as app tools), run in a sandbox with the
-// template's validator, RDF mapping, core and Mermaid export (get_mermaid). The server offers the tools that only need a
+// template's icon set (search_icons, offline: the built-in icons), validator, RDF mapping, core and Mermaid export (get_mermaid). The server offers the tools that only need a
 // model (needs ⊆ model, sparql, data: the ones that read it, and edit_model, which returns an edited copy), with the
 // model as an extra argument; never the page's view and edit tools (needs view or edit: the server has no page).
 import { Worker } from 'node:worker_threads';
@@ -44,7 +44,7 @@ export async function runRegistryTool(name, args, model, { ntriples } = {}) {
   const sb = { window: {}, Map, Set, Math, encodeURIComponent, decodeURIComponent, __args: JSON.stringify(args || {}), __model: JSON.stringify(model) };
   vm.createContext(sb, { codeGeneration: { strings: false, wasm: false } });
   // the validator and the RDF mapping; the core and the Mermaid export for get_mermaid (the map's edge lifting)
-  for (const id of ['validator', 'rdf', 'core', 'mermaid']) if (t.compiled[id]) t.compiled[id].runInContext(sb, { timeout: 5000 });
+  for (const id of ['icons', 'validator', 'rdf', 'core', 'mermaid']) if (t.compiled[id]) t.compiled[id].runInContext(sb, { timeout: 5000 });
   c.script.runInContext(sb, { timeout: 2000 });
   sb.__sparql = (query) => sparql(ntriples || rdfNTriples(sb), query);
   const p = vm.runInContext('(function () { var M = JSON.parse(__model); return window.ARCH_TOOLS.run(' + JSON.stringify(name) +
