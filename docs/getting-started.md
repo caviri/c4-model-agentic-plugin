@@ -110,7 +110,8 @@ Both pages are built from sources kept next to them, so you can edit and rebuild
       communications/architecture-explorer/index.html --root .
     ```
 
-    The build validates the model, checks every source path and image, reports arrows that bend or cross, and
+    The build validates the model, checks every source path and image, reports arrows that bend or cross, writes
+    the library icons the model names into the page (fetched once from jsDelivr and cached, unless `--no-fetch`), and
     writes `architecture.jsonld` and `architecture.ttl`. See the [data model](reference/explorer-data-model.md).
     You can also edit the model in the page itself (`✎ edit`) and download the new `model.js`; see
     [Edit the model in the page](explorer-guide.md#edit-the-model-in-the-page).

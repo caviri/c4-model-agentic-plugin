@@ -71,7 +71,8 @@ fixtures in `mcp/test/fixtures/schema-import/`), and check that the example stil
 
 ```sh
 cd examples/image-annotation-tool
-node ../../skills/architecture-explorer/scripts/import-schema.mjs db/migrations   --check communications/architecture-explorer/model.js      # OK … 6 entities compared (schema db ↔ pg)
+node ../../skills/architecture-explorer/scripts/import-schema.mjs db/migrations \
+  --check communications/architecture-explorer/model.js      # OK … 6 entities compared (schema db ↔ pg)
 ```
 
 After a change to the template's Mermaid export (`<script id="mermaid">`), run
@@ -83,6 +84,18 @@ skips and leave a valid model; and, with Chrome or Edge and Node 22, mermaid.js 
 without an error. The render step loads mermaid.js from jsDelivr: offline, pass `--mermaid <file>` or `--no-render`;
 `--shots <dir>` saves PNGs. `model-to-mermaid.mjs` writes the text of any view (`--level`, `--open`, `--syntax`,
 `--direction`, `--all`) from a model, a page or a graph, as the page's Mermaid panel does.
+
+Icons: `scripts/icon-library.mjs` is the icon code the scripts share (`build-explorer.mjs`, `check-model.mjs`,
+`suggest-icons.mjs`, `check-roundtrip.mjs`, and the MCP server). It resolves `tabler:` and `si:` references from a
+local npm package (`simple-icons`, `@tabler/icons`), else a disk cache per pinned version (`%LOCALAPPDATA%\c4-model-agentic-plugin\Cache\icons`
+on Windows, `~/Library/Caches/c4-model-agentic-plugin/icons` on macOS, `$XDG_CACHE_HOME/c4-model-agentic-plugin/icons`
+elsewhere; `--icon-cache <dir>` or `C4_ICON_CACHE` to choose), else jsDelivr at the pinned versions (Tabler Icons
+3.51.0, Simple Icons 16.37.0). `--no-fetch` keeps a build or a suggestion run off the network (the MCP server:
+`C4_ICONS_NO_FETCH=1`); icons not in the cache then draw as placeholders and `check-model.mjs` warns. The built-in
+glyphs are the template's `<script id="icons">` block. `node skills/architecture-explorer/scripts/suggest-icons.mjs
+<model.js> [--apply-to copy.js] [--all] [--json] [--no-fetch]` proposes an icon per box and schema with the reason; on
+the example it finds 13 logos, 20 word matches and 38 type defaults for 71 boxes and schemas, and keeps the 25 icons
+already there.
 
 After a change to the RDF mapping (`<script id="rdf">`) or to the ontology, check that the graph still recreates the
 pages, for the example and the placeholder model (Turtle and JSON-LD need the `rete-graph` npm package; screenshots
@@ -120,6 +133,9 @@ method=Image.Quantize.FASTOCTREE)`; the default median cut shifts small areas su
   `--force-device-scale-factor=2`, 3000 × 1800), because the cards' text is small: `"view=data&theme=light"`,
   `"view=data&entity=tasks&theme=light"`, `"view=data&flows=upload,export&dzoom=pg&theme=light"`, and
   `"view=data&entity=images&theme=light"` with the panel scrolled to its **Used in** heading by a page copy;
+- `explorer-icons.png` (`"level=2&icons=brand&theme=light"`) and `explorer-connections.png`
+  (`"level=2&labels=box&rel=2&theme=light"`) the same way, from a page built from the example's model (its library
+  icons come from the cache or jsDelivr at build time);
 - `explorer-mermaid.png` the same way, `"level=2&mmd=flowchart&panel=closed&theme=light"` (the preview needs the
   network: the page loads mermaid.js from jsDelivr when the panel opens);
 - `history-data-*.png` from the demonstration repository, also at twice the resolution:

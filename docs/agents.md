@@ -5,7 +5,7 @@ description: Let an AI agent drive an explorer page through WebMCP or, from Clau
 # Agents in the page (WebMCP)
 
 An explorer page carries its own tools for an AI agent. With them an agent reads the model, moves the view (opens a
-level or some boxes, hides boxes, zooms, shows a scenario) and changes the model: adds, connects, changes, moves,
+level or some boxes, hides boxes, zooms, selects connections, shows a scenario), finds icons, and changes the model: adds, connects, changes, moves,
 groups and deletes boxes and arrows, many at once, and undoes. Every change is shown to you first, in a bar on the
 page, and nothing changes until you apply it.
 
@@ -166,6 +166,17 @@ In plain words, what you can ask, and what the agent calls on the [example](exam
 > question listing six changes, one step for undo.
 
 > **"Undo that."** `undo_edit`, asked like an edit.
+
+> **"Put a picture icon on the thumbnail job."**
+> `search_icons { query: "image" }` lists the built-in icons that match (`photo` among them, offline), then
+> `update_element { id: "thumb", icon: "photo" }`, asked in the bar like any edit. Where the page reaches the network,
+> `search_icons` also searches every Tabler icon and the Simple Icons logos (`si:postgresql`), and a library icon is
+> copied into `MODEL.icons` when you apply, so the page and its downloads draw it offline.
+
+> **"Show me the calls between the API and PostgreSQL."**
+> `list_relationships` to find their indexes, then `select_relationships { indexes: [...] }`: those arrows are drawn in
+> the accent colour, both ends stay bright, and the panel lists the relationships and the flow steps along them. The
+> model does not change.
 
 ## Safety
 

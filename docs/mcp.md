@@ -90,12 +90,13 @@ you describe in the chat instead of a repository.
 | `validate_model` | Validator, SHACL, layout, and (with `repo`, `root`) paths and lines against GitHub. |
 | `export_rdf` | `ttl`, `jsonld`, `nt` as text; `rete` as an embedded binary resource. |
 | `model_from_rdf` | A graph (`nt`, `ttl`, `jsonld`, or `.rete` as base64) back to the MODEL. |
-| `show_explorer` | The interactive view; `view` picks the level, open boxes, selection, tab (`data` for the [Data view](data.md)), an `entity` or `entity.field` to select there, scenario, style, theme and `flows` (scenario ids painted on the map); `history` adds the timeline. |
-| `build_explorer_page` | The standalone page as an embedded `text/html` resource (about 800 KB, more with embedded images). |
+| `show_explorer` | The interactive view; `view` picks the level, open boxes, selection, tab (`data` for the [Data view](data.md)), an `entity` or `entity.field` to select there, scenario, style, theme and `flows` (scenario ids painted on the map); `history` adds the timeline. The library icons the model names (`tabler:…`, `si:…`) travel with the result, since the view loads nothing itself. |
+| `build_explorer_page` | The standalone page as an embedded `text/html` resource (about 1.2 MB, more with embedded images), with the library icons the model names written into it, as `build-explorer.mjs` does. |
 | `import_schema` | Schema files as text (SQL DDL, JSON Schema, OpenAPI 3 in JSON, OWL / RDFS / SHACL, JSON-LD contexts; up to 40 in one call) → the model's `schemas`, `entities` and `relations`. With `model`, the drift against its entities and the validator's verdict on the merged model. |
 | `list_elements`, `get_element`, `list_relationships`, `get_layout`, `query_sparql` | The explorer's own [agent tools](agents.md) that read a model, with the model as an argument: the boxes, one box with its relationships (each with its index), the relationships, the grid cells of a group, SPARQL over the graph. |
 | `edit_model` | The page's edit operations as a function: a model and a list of edits (add, connect, change, rename, move to another box or grid cell, group, delete boxes; change or delete relationships), all or none, back the edited model, checked with the validator. |
 | `list_schemas`, `get_entity` | The same for the data layer: the schemas and where each lives; one entity with its fields, lines in and out, and the steps and arrows that read or write it. |
+| `search_icons` | Icons for a box, an arrow, a schema or a scenario, by words or for an element (`for`): on the server, the built-in set and the model's own icons. Any `tabler:<name>` or `si:<slug>` reference also works in a model. |
 | `get_mermaid` | The map as [Mermaid](explorer-guide.md#mermaid) text, flowchart (`TB` or `LR`) or C4, for a level, the boxes given open, or the model's opening view: for a README, a pull request or an issue. |
 
 Resources: the method, `data-model.md`, `rdf-graph.md`, `features.md`, the explore-project skill files, `c4.ttl`,
@@ -131,10 +132,14 @@ domains at all.
   the chat, pass it as a data URI (keep it small: the model is limited to 1.5 MB of JSON, and models up to 100 KB travel
   inside the tool result). The bundled example (`c4-explorer://examples/image-annotation-tool/model.json`) carries its
   wireframes that way.
+- **Icons.** The view draws the icons the model names: built-in ones from the page, library ones sent with the tool
+  result, data URIs. It loads no icon itself, so there the editor's icon picker offers the built-in set, your own SVG
+  and a reference typed by hand, not the online libraries.
 - **Mermaid.** The map's [Mermaid panel](explorer-guide.md#mermaid) (`G`) opens in the view too, without its preview:
   the preview needs mermaid.js from a CDN, and the view loads nothing. The text, Copy and the downloads work.
 - **Agents.** The view also offers the explorer's [agent tools](agents.md) to the chat's
-  assistant as MCP Apps *app tools*, so it can open a level, select boxes, show a scenario, paint flows
+  assistant as MCP Apps *app tools*, so it can open a level, select boxes or connections (`select_relationships`),
+  show a scenario, paint flows
   (`show_flows`), open the Data view on a table or a field (`show_data`), hide or zoom to boxes, get what the map shows
   as Mermaid text (`get_mermaid`), or change the model (each change asked in the view, as in the page) in the view you
   have open.
@@ -153,6 +158,11 @@ Where a chat has no MCP Apps support, `show_explorer` still answers with a text 
   are contacted, only when the assistant calls a GitHub tool or `validate_model` with `repo`. Public repositories
   only; private ones are refused even if the server's token could read them. Fetched files are cached in memory for
   ten minutes (48 MB at most).
+- **Icons.** For `show_explorer` and `build_explorer_page`, the library icons a model names (`tabler:…`, `si:…`) come
+  from a local npm package or the server's disk cache, else from jsDelivr at pinned versions (Tabler Icons 3.51.0,
+  Simple Icons 16.37.0); a request names one icon file and carries nothing else of the model. `C4_ICONS_NO_FETCH=1`
+  keeps the server off jsDelivr: icons not in the cache then draw as placeholders. Vendor cloud icon sets (AWS, Azure,
+  GCP) are never fetched.
 - **Untrusted content.** Repository files can contain text written to steer an AI. The GitHub tools say so in their
   descriptions and mark their output as untrusted data; the agent tools that return page text carry the same
   caution and WebMCP's `untrustedContentHint`.
@@ -176,7 +186,7 @@ Where a chat has no MCP Apps support, `show_explorer` still answers with a text 
 
 Claude passes a tool result inline up to about 150,000 characters; above that (with code execution on) it stores the
 result as a file, and a view would not receive it. `show_explorer` stays well under that for models of a few hundred
-boxes. `build_explorer_page` returns about 800 KB, so in Claude it usually lands as a file to download.
+boxes. `build_explorer_page` returns about 1.2 MB, so in Claude it usually lands as a file to download.
 
 ## Host it
 
@@ -197,8 +207,8 @@ The server is one Node process (Node 20+), configured by environment variables (
 [WebMCP](https://webmachinelearning.github.io/webmcp/) lets a web page offer tools to an AI agent running in the
 browser, with no server. The pages this plugin produces use it when the browser has it:
 
-- **The explorer** registers its agent tools: read the model, move the view (open levels and boxes, hide boxes, zoom),
-  and change the model (add, connect, change, move, group and delete boxes and arrows, many at once, undo), each change
+- **The explorer** registers its agent tools: read the model, move the view (open levels and boxes, hide boxes, zoom,
+  select connections), find icons, and change the model (add, connect, change, move, group and delete boxes and arrows, many at once, undo), each change
   shown to you in a bar on the page before it is made. Agents without WebMCP (Claude Code through Claude in Chrome,
   Playwright) call the same tools with `window.archTools.call(…)`. See
   [Agents in the page](agents.md): browser support (November 2026), how to turn it on, examples, the safety model and

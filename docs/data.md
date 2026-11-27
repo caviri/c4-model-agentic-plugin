@@ -336,7 +336,7 @@ Mappings to CSVW, SHACL, OWL and DCAT are SKOS mappings in `alignments.ttl`, and
 every reference, kind and multiplicity. The graph keeps everything, field order included: a page rebuilt from it
 draws the same Data view.
 
-Where each schema lives, on the example's graph (4,929 triples):
+Where each schema lives, on the example's graph (4,958 triples):
 
 ```sparql
 PREFIX c4d: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#>
@@ -394,8 +394,8 @@ When the history regenerates a model for a commit that has none, `prepare` lists
 uses it: the three earlier versions got their data layer afterwards, regenerated from the code at each commit
 (the PostgreSQL tables, MinIO buckets, RQ messages, API JSON and the COCO file, then defined only by `build_coco()` in
 `worker/jobs/export_coco.py`), and marked as regenerated. Open
-[`#view=data&ver=30df7d5&cmp=24b46bd`](example/explorer.md#view=data&ver=30df7d5&cmp=24b46bd) to see what the last
-commit added: the annotation vocabulary and the task JSON-LD context in green with their 33 relations, and the COCO
+[`#view=data&ver=30df7d5&cmp=24b46bd`](example/explorer.md#view=data&ver=30df7d5&cmp=24b46bd) to see what the data
+commit (30df7d5) added: the annotation vocabulary and the task JSON-LD context in green with their 33 relations, and the COCO
 file in amber, now described by its JSON Schema.
 
 ## ChatGPT and Claude (MCP)

@@ -141,13 +141,22 @@ scenarios, state machines, pictures and the data schemas. Layout is automatic; p
 pinned where needed.
 
 - **Map**: open boxes in place from context (L1) to containers, components and code (L4), with
-  pan, zoom, a minimap and search.
+  pan, zoom, search and a minimap (press it to move there, or drag the view's frame).
+- **Icons**: a glyph or a technology logo on boxes, arrows, scenarios and schemas: 91 built-in
+  Tabler glyphs that work offline, any Tabler icon (`tabler:…`) and any Simple Icons logo (`si:…`)
+  by reference, or your own SVG (sanitised). In the colour of the text, in brand colours (only
+  where they keep 3:1 contrast), or off; picked in the editor or suggested from each box's
+  technology.
 - **Arrow styles**: squared arrows that run in the gaps between boxes on separate lanes, so they
   do not lie on top of each other, or straight arrows that bend around boxes. Squared is the
   default; switch with the `edges` button or the `E` key, or set `view.edges` in the model. A label
   that would overlap folds into a `···` marker that shows it on hover.
 - **Selection**: Ctrl, ⌘ or Shift + click selects several boxes; only they, what is inside them and
   what they connect to stay bright.
+- **Labels in the boxes** (`L`): each box lists its arrows in an OUT and an IN section, and the
+  arrows run from row to row. Click a row to select that connection (Ctrl + click adds more, or all of
+  a box's inputs or outputs): its arrow is marked, and the panel lists the relationships and the
+  flow steps behind it.
 - **Details panel**: description, technology, source link, what a node uses and what uses it. It
   folds away (`I`), and the minimap shrinks to a chip (`O`).
 - **State machines**: a lifecycle is drawn as states and transitions inside the box that owns it.
@@ -167,7 +176,8 @@ pinned where needed.
 - **Pinned board**: collect the nodes you care about into one view.
 - **Six colour themes** (or follow the system), a size menu for the interface, spacing and labels,
   keyboard shortcuts, and every view addressable through the URL.
-- **Export** the view on screen (the map, a diagram or the Data view) as SVG, PNG or an HTML page,
+- **Export** the view on screen (the map, a diagram or the Data view) as SVG, PNG or an HTML page;
+  the whole interactive explorer as one standalone HTML file, with your edits and its images inside;
   or the model as an RDF graph.
 - **Mermaid** (`G`, or `export ▾` → Mermaid): the map on screen as Mermaid text, flowchart or C4,
   with a live preview, Copy and `.mmd`, `.md` and SVG downloads, for a README, a pull request or an
@@ -201,8 +211,24 @@ node <plugin>/skills/architecture-explorer/scripts/build-explorer.mjs \
 ```
 
 The build validates the model, checks every source path and image, reports arrows that bend or
-cross, and writes `architecture.jsonld` and `architecture.ttl`. `scripts/screenshot.mjs` captures
-any view with headless Chrome or Edge.
+cross, writes the library icons the model names into the page, and writes `architecture.jsonld` and
+`architecture.ttl`. `scripts/screenshot.mjs` captures any view with headless Chrome or Edge.
+
+Library icons come from a local npm package (`simple-icons`, `@tabler/icons`), else a disk cache,
+else jsDelivr at pinned versions (Tabler Icons 3.51.0, Simple Icons 16.37.0); `--no-fetch` keeps the
+build off the network and `--icon-cache <dir>` picks the cache. `scripts/suggest-icons.mjs` proposes
+an icon for each box and schema, with the reason (a logo from its tag, name or technology, else a
+glyph from its words or type); `--apply-to <copy.js>` writes them into a copy of the model:
+
+```sh
+node <plugin>/skills/architecture-explorer/scripts/suggest-icons.mjs \
+  communications/architecture-explorer/model.js --apply-to model-with-icons.js
+```
+
+Icon licences: the built-in and `tabler:` icons are [Tabler Icons](https://tabler.io/icons) (MIT);
+the `si:` logos come from [Simple Icons](https://simpleicons.org), whose SVG data is CC0, and each
+logo stays a trademark of its owner, shown only to identify the technology. Vendor cloud icon sets
+(AWS, Azure, Google Cloud) are not open source and are never bundled or fetched.
 
 `scripts/import-schema.mjs` turns schema files into the model's data layer: SQL DDL and migrations
 (PostgreSQL, MySQL, SQLite), JSON Schema and OpenAPI, OWL / RDFS / SHACL / SKOS in Turtle, and JSON-LD
@@ -211,7 +237,8 @@ migrations (exit code 1), for CI:
 
 ```sh
 node <plugin>/skills/architecture-explorer/scripts/import-schema.mjs db/migrations --in postgres > data-layer.js
-node <plugin>/skills/architecture-explorer/scripts/import-schema.mjs db/migrations   --check communications/architecture-explorer/model.js
+node <plugin>/skills/architecture-explorer/scripts/import-schema.mjs db/migrations \
+  --check communications/architecture-explorer/model.js
 ```
 
 ![The Data view of the example: seven schemas as frames, a card per table, class, object, bucket and message, lines between the fields](docs/img/explorer-data.png)
@@ -225,12 +252,13 @@ containers and each container's components; `--level`, `--open`, `--syntax flowc
 scripted edits, and every diagram drawn by mermaid.js.
 
 ```sh
-node <plugin>/skills/architecture-explorer/scripts/model-to-mermaid.mjs   communications/architecture-explorer/model.js --all --out docs/architecture.md
+node <plugin>/skills/architecture-explorer/scripts/model-to-mermaid.mjs \
+  communications/architecture-explorer/model.js --all --out docs/architecture.md
 ```
 
 ### RDF export
 
-![The export menu: the view on screen as SVG, PNG or HTML, the model as JSON-LD, Turtle or a rete graph](docs/img/explorer-export.png)
+![The export menu: the view on screen as SVG, PNG, HTML or Mermaid, the whole explorer as standalone HTML, the model as JSON-LD, Turtle or a rete graph](docs/img/explorer-export.png)
 
 The architecture model is also an RDF graph. The explorer's export menu downloads it as:
 
@@ -309,7 +337,9 @@ and desktop) or any MCP client. The assistant explores a public GitHub repositor
 the explorer's own validator, the ontology's SHACL shapes and the real file paths, and **draws the explorer inline in
 the chat** as an interactive view (MCP Apps). It also exports Turtle, JSON-LD, N-Triples and `.rete`, and the
 standalone page; `import_schema` turns schema files into the model's data layer, `list_schemas` and `get_entity`
-read it, and `get_mermaid` returns the map as Mermaid text.
+read it, `get_mermaid` returns the map as Mermaid text, and `search_icons` finds icons.
+`build_explorer_page` writes the model's library icons into the page, and `show_explorer` sends
+them to its view.
 
 - Add it as a custom connector in Claude (Customize → Connectors) or as a custom MCP server in ChatGPT, with the
   server's URL ending in `/mcp`. Locally (Node 20+): `node mcp/server.mjs --stdio`.
@@ -331,7 +361,7 @@ Details: [`mcp/README.md`](mcp/README.md) and
 project (people annotate images, every annotation is reviewed; web app, API, worker, Postgres,
 Redis and MinIO in Docker Compose). It is not meant to be run. It is the test fixture for the
 plugin, and its [`communications/`](examples/image-annotation-tool/communications/) folder holds
-the output the plugin produced for it, with the model's real history (four committed versions; the data layer was
+the output the plugin produced for it, with the model's real history (five committed versions; the data layer was
 regenerated into the three earlier ones from the code at each commit, and is marked as regenerated).
 Its data layer has 7 schemas, taken from its code and its `db/migrations/` and `schemas/` files:
 the PostgreSQL tables, the MinIO buckets, the RQ job messages, the COCO export file (JSON Schema),
@@ -392,4 +422,6 @@ endorsed by Simon Brown.
 
 ## License
 
-[Apache-2.0](LICENSE).
+[Apache-2.0](LICENSE). The explorer's built-in icons are from Tabler Icons (MIT, notice in the
+page); logos referenced as `si:…` are fetched from Simple Icons (CC0 SVG data; the logos are
+trademarks of their owners).

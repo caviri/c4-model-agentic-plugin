@@ -164,9 +164,14 @@ review in November 2026). Both blocks feature-detect: without `document.modelCon
 
 - Logs: tool name, outcome and duration on stderr. Never arguments.
 - Outbound requests: `https://api.github.com` and `https://raw.githubusercontent.com` only (enforced in code, also on
-  redirects), with a 15 s timeout, only when a GitHub tool or `validate_model` with `repo` runs. Repository metadata is
+  redirects), with a 15 s timeout, only when a GitHub tool or `validate_model` with `repo` runs. The one other host is
+  `https://cdn.jsdelivr.net`, for the icon files a model names (`tabler:…`, `si:…`, at the pinned versions) when
+  `show_explorer` or `build_explorer_page` runs and they are not in the local package or the disk cache: nothing about
+  the model is sent, only the icon's file name. `C4_ICONS_NO_FETCH=1` turns it off (those icons are then drawn as
+  placeholders). Repository metadata is
   checked first and private repositories are refused. The GitHub token never goes to `raw.githubusercontent.com`.
-- Cache: public GitHub responses in memory, 48 MB, 5–10 minutes. Nothing on disk.
+- Cache: public GitHub responses in memory, 48 MB, 5–10 minutes, never on disk. Icon files (public, from the pinned
+  libraries) are cached on disk in the OS cache folder, or `C4_ICON_CACHE`.
 - Untrusted content: GitHub tool descriptions and results say that repository text is data, not instructions; the
   agent tools that return page text say so too and set WebMCP's `untrustedContentHint`.
 - Sandboxing: templates run in `node:vm` contexts with string code generation off and time limits; SPARQL runs in a

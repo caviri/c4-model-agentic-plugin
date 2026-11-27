@@ -9,7 +9,7 @@ step, state transition and image is a resource you can query, and so are the dat
 references between them. The terms come from the plugin's own [C4 architecture ontology](ontology/index.md), and the
 graph is complete: a page recreated from it draws exactly the same diagrams, the [Data view](data.md) included.
 
-![The export menu: the view on screen as SVG, PNG or HTML, the model as JSON-LD, Turtle or a rete graph](img/explorer-export.png){ .shot }
+![The export menu: the view on screen as SVG, PNG, HTML or Mermaid, the whole explorer as standalone HTML, the model as JSON-LD, Turtle or a rete graph](img/explorer-export.png){ .shot }
 
 ## Downloads
 
@@ -37,7 +37,7 @@ graph in one RDF 1.2 dataset (TriG, N-Quads, `.rete`).
 
 With a data layer, the graph describes it in the data module (`c4d:`): each schema and the element it lives in, each
 entity with its fields in order, and each reference down to the field it points at. From the example's graph
-(`architecture.ttl`, 4,929 triples), trimmed:
+(`architecture.ttl`, 4,958 triples), trimmed:
 
 ```turtle
 :dataschema:pg a c4d:Schema ;
@@ -58,6 +58,24 @@ entity with its fields in order, and each reference down to the field it points 
 
 [Schemas and data](data.md#in-the-rdf-graph) has a query and its result on the example.
 
+## Icons in the graph
+
+[Icons](explorer-guide.md#icons) are presentation, so they are in the view module: `c4v:icon` holds the reference as
+the model writes it, and `c4v:iconColor` its colour (`brand` or a tone). A library icon (`tabler:<name>`, `si:<slug>`)
+is named by its reference alone; its SVG is not in the graph, and a page built from the graph resolves it again. The
+model's own icons (`MODEL.icons`) are `c4v:IconDefinition` resources with their SVG, key, source and licence, so a
+page recreated from the graph draws them offline; `c4v:iconStyle` and `c4v:showIcons` keep the page's default. From
+the example:
+
+```turtle
+:postgres c4v:icon "si:postgresql" .
+:rel:50 c4v:icon "sql" .                 # models → postgres, "SQL (SQLAlchemy)"
+:dataschema:pg c4v:icon "si:postgresql" .
+```
+
+An icon says nothing that `c4:technology` does not: query the technology, not the logo. The terms are on the
+[view terms](ontology/c4-view.md#icon) page.
+
 ## Back from the graph
 
 `build-explorer.mjs` accepts a graph in place of `model.js` and rebuilds the page from it, and `model-from-rdf.mjs`
@@ -75,7 +93,7 @@ on GitHub, or use the export menu in the [live explorer](example/explorer.md).
 ## Vocabulary, shapes and queries
 
 - The [ontology](ontology/index.md): core terms (`c4:`), [data terms](ontology/c4-data.md) (`c4d:`), view terms
-  (`c4v:`), history terms (`c4h:`), SHACL shapes, and how to [extend it](ontology/EXTENDING.md) with terms of your
+  (`c4v:`, icons included), history terms (`c4h:`), SHACL shapes, and how to [extend it](ontology/EXTENDING.md) with terms of your
   own, which a model carries through its `rdf` hook.
 - The [RDF graph reference](reference/explorer-rdf-graph.md): the IRIs, the mapping from each model field, the
   extension hook, validation, recreating a page, and tested SPARQL queries (containers and their technologies,

@@ -26,7 +26,9 @@ Mermaid).
 Boxes open in place: from the system context (L1) to containers (L2), components (L3) and code (L4). A box with
 children shows a **+ N inside** badge; double-click it or press the badge to open it, and the boxes around it make
 room. Keys ++1++ to ++4++ open the whole map to a level. Pan, zoom, a minimap and search (++"/"++) help on large
-models.
+models: press the minimap to move the view there, or drag the view's frame in it (on the map and in the Data view).
+Boxes, arrows, scenarios and schemas can carry [icons](#icons): a glyph for what they are, or the logo of their
+technology.
 
 Relationships are declared once, between the most specific elements known, and drawn between whatever is visible.
 A closed container therefore shows every relationship of the things inside it. Arrows are **squared** by default,
@@ -63,6 +65,48 @@ to the page (or `--embed-images` puts them inside it). Every image needs an alt 
 
 *The example's pictures are wireframes drawn from the page components' code and labelled illustrative: the example
 project was never run, so there is nothing to take a screenshot of.*
+
+### Icons
+
+A box, an arrow, a scenario, a schema or an entity can have an `icon`: a glyph for what it is (a user, a queue, a
+bucket) or the logo of its technology. It shows before a closed box's tag and an open box's title, at the start of an
+arrow's label (a small badge in the middle when labels are off), on IN / OUT rows, in the panel, the Pinned board,
+the Dynamic view, the Data view, search hits and exports. A page without icons looks exactly as before.
+
+![The example at level 2 with icons in brand colours: a user glyph on each person, the React, FastAPI and Python logos on the containers, the MinIO, PostgreSQL and Redis logos on the stores, a terminal glyph on minio-init, and small glyphs on some arrow labels (world-www, sql, stack-push)](img/explorer-icons.png){ .shot }
+
+*The example at level 2 with icons in brand colours (`#level=2&icons=brand`). It has 29 icons (on 18 boxes, 4
+arrows and 7 schemas), with 8 different technology logos.*
+
+| `icon` | What it is | Licence |
+|---|---|---|
+| `database`, `user`, `server`, `stack-push`, `bucket` … | one of 91 built-in glyphs from [Tabler Icons](https://tabler.io/icons), inside the page: they work offline | MIT |
+| `tabler:<name>` | any Tabler icon (about 5,000; Tabler Icons 3.51.0) | MIT |
+| `si:<slug>` | any [Simple Icons](https://simpleicons.org) brand logo (about 3,500; Simple Icons 16.37.0), such as `si:postgresql` | the SVG data is CC0; each logo stays a trademark of its owner, shown only to identify the technology |
+| a key of `MODEL.icons`, a file next to `model.js`, an `https` URL, a `data:` URI | your own icon | yours: give `source` and `license` |
+
+Vendor cloud icon sets (AWS, Azure, Google Cloud) are not open source: the plugin neither bundles nor fetches them. A
+model may point `icon` at such a file of its own when its terms allow it.
+
+- **In the page, offline.** `build-explorer.mjs` writes the library icons a model names into the page, from a local
+  npm package (`simple-icons`, `@tabler/icons`), else a disk cache, else jsDelivr at the pinned versions.
+  `--no-fetch` keeps the build off the network (icons not in the cache then draw as a dashed `?` and the check warns);
+  `--icon-cache <dir>` picks the cache folder. The model keeps only the reference.
+- **Safe SVG.** Every SVG is cut down to shapes before it is drawn (`path`, `circle`, `rect` … with their geometry,
+  fill and stroke): scripts, links, images, text and styles are dropped, so a pasted icon cannot run anything.
+- **Colours.** **mono** (the default) draws an icon in the colour of the text beside it; **brand** draws a logo in its
+  brand colour, but only where it keeps a contrast of at least 3:1 with what it sits on in the current theme (else
+  mono); **off** hides them. The reader picks it in the **Icons** row of `size ▾`, the model sets the default
+  (`view.icons`, `view.showIcons`), the URL overrides it (`#icons=brand`). `iconColor` on one icon sets `brand` or a
+  tone for that icon.
+- **Choosing icons.** In edit mode, a box's Style, a connection and a scenario have an **Icon** field with a picker:
+  it searches the built-in set offline, loads the Tabler and Simple Icons lists on demand (once per visit), suggests
+  icons from the box's technologies, and takes your own SVG, pasted or from a file. A picked library icon is copied
+  into `MODEL.icons` with its source and licence, so the downloaded page and model draw it offline. The whole model's
+  form has **Suggest icons from technology…** for every box at once. From the command line,
+  `suggest-icons.mjs model.js` proposes an icon per box and schema with the reason (a logo from the tag, name or
+  `tech`, else a glyph from its words or type), and `--apply-to copy.js` writes them into a copy for you to compare.
+- **Agents** find icons with `search_icons` and set them with the edit tools' `icon` argument.
 
 ### State machines
 
@@ -117,16 +161,39 @@ click a message for the code behind it, or select a part and show its own sequen
 ### Labels in the boxes
 
 Press **labels** (or ++l++) once and the arrow labels move into the boxes (`#labels=box`). Every box with arrows lists
-them under its body in two sections: **OUT** (the arrows it sends, `label → target`) and **IN** (the arrows it
-receives, `label ← source`), and each arrow runs from its OUT row to its IN row, on the side facing the other box. By
+them under its body in two sections, each on a tinted panel: **OUT** in violet (the arrows it sends,
+`label → target`) and **IN** in teal (the arrows it receives, `label ← source`), and each arrow runs from its OUT row
+to its IN row, on the side facing the other box. By
 default OUT is unfolded and IN folded, so each label shows once, at the box that makes the call; the arrows of a folded
 section meet at its header. Click a header to fold or unfold it in that box, or use **▸ IN** / **▾ OUT** in the
 toolbar for every box (`#io=in,out`). A row cut with "…" shows whole on hover; `+2` on a row means it carries more
-labels, and a click on a row selects both its ends, so the panel lists every relationship between them. Selection,
-flows (the rows take the flow's colour and its step numbers), compare mode, hidden boxes and exports all follow;
-the Mermaid text keeps its labels on the arrows.
+labels. A click on a row selects that connection (next section). Selection, flows (the rows take the flow's colour
+and its step numbers), compare mode, hidden boxes and exports all follow; the Mermaid text keeps its labels on the
+arrows.
 
 ![The example at the container level with the API service open and the labels in the boxes: each component lists its outgoing arrows as rows, "label → target", and the arrows leave from those rows](img/explorer-io.png){ .shot }
+
+### Selecting connections
+
+Often what you want to point at is a call, not a box. With the labels in the boxes, a click on an IN or OUT row
+selects that connection: its arrow is drawn thicker in the accent colour, its rows are marked at both ends, both
+ends stay bright and the rest fades. ++ctrl++ / ++cmd++ / ++shift++ + click adds another row or takes it out, and the
+same on a section's header (`IN · 3`, `OUT · 2`) selects all of that box's inputs or outputs (a plain click on a header
+still folds it). With the labels on the arrows, ++ctrl++ / ++cmd++ / ++shift++ + click on an arrow or its label does
+the same. A connection is remembered by the relationships it carries, so it stays selected when you open or close
+boxes, and boxes and connections can be selected together (++ctrl++ + click adds either kind; a plain click starts
+again).
+
+![The example at level 2 with the labels in the boxes and the connection Reviewer → Web app selected: its arrow drawn in the accent colour from the Reviewer's OUT row to the Web app's IN header, the rest faded; the panel lists the relationship behind it with its source lines, and the three steps of the review flow that travel along it](img/explorer-connections.png){ .shot }
+
+*The connection Reviewer → Web app selected (`#level=2&labels=box&rel=2`). The panel lists the relationship behind
+the arrow, with where each end lives in the source, and the flow steps that travel along it, each a button to that
+step in the Dynamic view.*
+
+The panel lists, for each selected arrow, its label, its two ends, the relationships behind it (a merged `+N` arrow
+has several; click one to keep only it, `×` to take it out), the flows whose steps travel along it, and their
+images, with **Show on map**, **Select the ends** and **Clear selection**. The URL carries the selection as
+relationship indexes (`#rel=2,7`), and agents select connections with `select_relationships`.
 
 ### Data
 
@@ -151,7 +218,8 @@ JSON-LD files.
 - **Colour themes** (++t++ or the `theme ▾` menu): light and dark following the operating system by default, plus
   contrast, paper, blueprint and graphite.
 - **Sizes** (`size ▾`): make the toolbars and panel smaller, spread the boxes further apart without making them
-  bigger, or make the arrow labels and arrows smaller or larger. Remembered per browser.
+  bigger, or make the arrow labels and arrows smaller or larger. Remembered per browser. When the model has icons,
+  an **Icons** row picks mono, brand or off.
 - **Links to any view**: the URL hash records what is open and selected, the scenario and step, the flows painted,
   the theme and more (see [URL parameters](#url-parameters)), so any view can be shared, reloaded or screenshotted.
 
@@ -159,11 +227,14 @@ JSON-LD files.
 
 `export ▾` → **This view** saves the diagram on screen as an **SVG**, a **PNG** or an **HTML** page of its own: the
 whole map (not only the part in the window), the Pinned board, the scenario's collaboration or sequence diagram, or
-the whole Data view, in the colours on screen. On the map, **This view** also offers **Mermaid** (next section).
-`export ▾` → **The model** downloads the architecture as an RDF graph: JSON-LD, Turtle or `.rete` (see
-[RDF export](rdf.md)).
+the whole Data view, in the colours on screen, icons included. On the map, **This view** also offers **Mermaid** (next
+section). `export ▾` → **The whole explorer** → **Standalone HTML** saves this interactive page as one file: every
+view, the model in effect (your edits included), and its relative images and icon files put inside. A page opened
+from disk cannot read its own folder, so there those images stay links (keep the folder next to the file); opened
+from a web server, they go inside. `export ▾` → **The model** downloads the architecture as an RDF graph: JSON-LD,
+Turtle or `.rete` (see [RDF export](rdf.md)).
 
-![The export menu open: SVG, PNG or HTML page for the view on screen, JSON-LD, Turtle or a rete graph for the model](img/explorer-export.png){ .shot }
+![The export menu open: SVG, PNG, HTML page or Mermaid for the view on screen, Standalone HTML for the whole explorer, JSON-LD, Turtle or a rete graph for the model](img/explorer-export.png){ .shot }
 
 ### Mermaid
 
@@ -286,7 +357,7 @@ phone it is a bottom sheet. It has three sections that fold open and closed and 
   rename in place (++f2++), duplicate, add inside, or delete (a bar in the sidebar asks first). Every action also has
   keys: arrows, ++enter++, ++f2++, ++del++, ++alt++ + arrows to move, ++shift+f10++ for the menu.
 - **Properties**: the selected box's fields in groups (identity, description and notes, technology and tag, source,
-  style, relationships, images, RDF); a scenario's name, colour on the map, use case and steps; or, with nothing
+  style with its icon, relationships, images, RDF); a scenario's name, colour on the map, icon, use case and steps; or, with nothing
   selected, the project, source links, RDF settings and opening view. **Images** come from a file (embedded in the
   model, scaled down if large), a path next to `model.js` or an `https` address, and need their alt text before they
   are added.
@@ -313,8 +384,9 @@ authors, pull request and changes; click a change to go to it. See [History and 
 
 ### Agent tools
 
-The page offers its own tools to an AI agent: read the model, open levels and boxes, hide boxes, zoom, show a
-scenario or paint flows, open the Data view on a table or a field, get the map as Mermaid text, and change the model:
+The page offers its own tools to an AI agent: read the model, open levels and boxes, hide boxes, zoom, select
+connections, show a scenario or paint flows, open the Data view on a table or a field, get the map as Mermaid text,
+find icons, and change the model:
 add, connect, change, move, group and delete boxes and arrows, many at once, and undo. Every change waits for you to
 click **Apply** in a bar on the page (or, if you allow it for the tab, applies with a running count and a stop
 button), and is one undoable edit. A browser with [WebMCP](agents.md) lists the tools to its agent; an agent that runs
@@ -343,6 +415,8 @@ and the Mermaid text leaves them out too. The Pinned board and the Dynamic and D
 | ++p++ | Pin or unpin the selected box (every selected box) |
 | ++x++, ++shift+x++ | Hide the selected boxes on the map; show every hidden box again |
 | ++ctrl++ / ++cmd++ / ++shift++ + click, or + ++enter++ on a focused box | Add the box to the selection, or take it out (Map and Pinned board) |
+| Click, or ++enter++, on an IN / OUT row | Select that connection; with ++ctrl++ / ++cmd++ / ++shift++, add it or take it out |
+| ++ctrl++ / ++cmd++ / ++shift++ + click on an arrow, a row header or `+K more` | Add that connection, or all of that box's inputs or outputs, to the selection (or take them out) |
 | ++tab++, ++enter++, ++space++ on a box | Focus, select, open or close it |
 | ++s++ | Map: the sequence inside the selected box, or its boxes again · Dynamic: the list of all scenarios |
 | ++g++ | Map: the Mermaid panel, open or closed |
@@ -353,7 +427,7 @@ and the Mermaid text leaves them out too. The Pinned board and the Dynamic and D
 | ++left++ ++right++ ++space++ | Dynamic: previous step, next step, play |
 | ++left++ ++right++, ++space++ | Sequence inside a box: previous or next message; play, once a message is picked |
 | ++left++ ++right++ | Image viewer: previous or next picture |
-| ++esc++ | Clear the selection; with the version list or the image viewer open, close it first |
+| ++esc++ | Clear the selection (boxes and connections); with the version list or the image viewer open, close it first |
 | ++bracket-left++ ++bracket-right++, ++c++, ++h++ | With a history: previous or next version, compare mode on or off, the version list |
 | ++up++ ++down++ ++home++ ++end++ | In the version list, a list of changes or the theme menu: move between the entries (++enter++ or ++space++ activates) |
 | ++del++, ++ctrl+z++, ++ctrl+y++ (or ++ctrl+shift+z++) | Edit mode: delete the selected boxes, undo, redo |
@@ -374,6 +448,8 @@ reloaded or screenshotted. Parameters are joined with `&`, for example `index.ht
 | `level=3` | Map opened to that level |
 | `open=api,orders` | Exactly these boxes open (and their ancestors) |
 | `sel=place-order`, `sel=a,b,c` | The selected box, or several |
+| `rel=3,7` | The connections selected, as relationship indexes (`MODEL.edges`) |
+| `icons=brand`, `icons=mono`, `icons=off` | Icons in brand colours, in the colour of their text, or none (when it differs from the model's default) |
 | `variant=cloud` | The variant filter |
 | `hide=web,minio` | Boxes hidden on the map |
 | `edit=1` | Edit mode, with the edits kept in this browser restored |
@@ -457,7 +533,9 @@ The build copies the template, inserts the model, writes `architecture.jsonld` a
   `--embed-images`;
 - a layout report per group of boxes: arrows that bend around a box, cross, or still pass behind one;
 - with a data layer, a `DATA` line: schemas, entities, fields, lines by kind, crossings, and any line that crosses a
-  card.
+  card;
+- every icon: the library icons it names are written into the page (`ICONS` lines say from where; `--no-fetch`,
+  `--icon-cache <dir>`), an icon that cannot be found is a warning, and an unsafe custom SVG an error.
 
 `import-schema.mjs` turns SQL migrations, JSON Schema, OpenAPI, OWL / RDFS / SHACL and JSON-LD contexts into the data
 layer of a model, and `--check` reports where a model has drifted from them (see

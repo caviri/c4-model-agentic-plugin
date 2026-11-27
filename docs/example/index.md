@@ -12,7 +12,7 @@ to be run.
 
 The plugin was run on it with `/c4-model-agentic-plugin:explain-project`, and the brief, the deck and the explorer
 below are its output. The explorer's model was later extended to show newer features: use cases on two scenarios,
-then three wireframes and a flow colour, then a data layer. So it has four committed versions; the published explorer
+then three wireframes and a flow colour, then a data layer, then icons. So it has five committed versions; the published explorer
 embeds that real history. The wireframes are drawn from the page components' code and labelled illustrative: the
 project was never run, so there are no screenshots of it. For the data layer the project gained a `schemas/` folder
 (a JSON Schema of its COCO export file, a small OWL vocabulary of its domain and a JSON-LD context for its task JSON)
@@ -71,7 +71,7 @@ context to draw.
   the domain ontology. Click the table **images** and scroll its panel to **Used in**; click the row
   **storage_key** to follow the object key into MinIO; press ++w++ and tick a flow to see what its steps read and
   write.
-- Use the history bar along the bottom: **▴ History** (++h++) lists the four versions with their changes, and
+- Use the history bar along the bottom: **▴ History** (++h++) lists the five versions with their changes, and
   **⇄ compare** (++c++) draws what changed between two of them (in the Data view, the vocabulary, the JSON-LD context and the COCO JSON Schema arriving in
   the last one; the three earlier versions got their data layer regenerated from the code at each commit).
 - Press **✎ edit**, drag a type from the sidebar's Add section onto the map, then undo it.

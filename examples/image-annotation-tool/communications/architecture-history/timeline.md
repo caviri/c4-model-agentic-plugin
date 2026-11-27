@@ -1,6 +1,6 @@
 # Architecture history: Image Annotation Tool
 
-4 versions of `examples/image-annotation-tool/communications/architecture-explorer/model.js` · resolution **all** · generated 2026-11-27 by arch-history.mjs
+5 versions of `examples/image-annotation-tool/communications/architecture-explorer/model.js` · resolution **all** · generated 2026-11-27 by arch-history.mjs
 
 | # | version | date | by | what | change |
 |---:|---|---|---|---|---|
@@ -8,6 +8,7 @@
 | 2 | `1e415ac` | 2026-11-27 | architecture-history skill (Claude; data layer added from the code at the commit) | model regenerated for 1e415ac | ~2 scenarios (+16 −0 triples) |
 | 3 | `24b46bd` | 2026-11-27 | architecture-history skill (Claude; data layer added from the code at the commit) | model regenerated for 24b46bd | ~3 boxes, ~3 scenarios (+44 −0 triples) |
 | 4 | `30df7d5` | 2026-11-25 | caviri | Data layer: schemas, entities and fields in the explorer, R… | +2 schemas, +10 entities, +33 relations, ~1 schema, ~4 entities, ~15 fields, ~1 setting (+755 −28 triples) |
+| 5 | `1d3ef25` (main) | 2026-11-27 | caviri | Icons on boxes and arrows, selecting connections, standalon… | ~18 boxes, ~4 arrows, ~7 schemas (+29 −0 triples) |
 
 ## `1e415ac`: model regenerated for 1e415ac
 
@@ -192,4 +193,75 @@ From `24b46bd`. caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-mod
 
 - **modified** `project.intro`: Humans draw labelled bounding boxes on images; every task i… → Humans draw labelled bounding boxes on images; every task i…  
   caviri, 2026-11-25, [`30df7d5`](https://github.com/caviri/c4-model-agentic-plugin/commit/30df7d5ee5ad782091ca8146f39ba971357a4ffb)
+
+## `1d3ef25` (main): Icons on boxes and arrows, selecting connections, standalone HTML export, minimap drag
+
+From `30df7d5`. caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c). Triples: +29 −0 (29 of them presentation only, c4v:).
+
+### Boxes
+
+- **modified** `admin` Admin (person) · icon: ∅ → user  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `annotator` Annotator (person) · icon: ∅ → user  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `reviewer` Reviewer (person) · icon: ∅ → user  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `iat` Image Annotation Tool (system) · icon: ∅ → photo  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `web` Web app (container) · icon: ∅ → si:react  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `api` API service (container) · icon: ∅ → si:fastapi  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `worker` Worker (container) · icon: ∅ → si:python  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `postgres` PostgreSQL (store) · icon: ∅ → si:postgresql  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `redis` Redis (store) · icon: ∅ → si:redis  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `minio` MinIO (store) · icon: ∅ → si:minio  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `minio-init` (container) · icon: ∅ → terminal  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `client` API client (component) · icon: ∅ → api  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `nginx` (component) · icon: ∅ → si:nginx  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `auth` Auth (component) · icon: ∅ → fingerprint  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `models` ORM models + session (component) · icon: ∅ → table  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `storage` Object storage client (component) · icon: ∅ → bucket  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `queue` Job queue client (component) · icon: ∅ → stack-push  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `wmain` Worker entrypoint (component) · icon: ∅ → cpu  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+
+### Arrows
+
+- **modified** `nginx` → `api` "proxies /api/" · icon: ∅ → world-www  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `models` → `postgres` "SQL (SQLAlchemy)" · icon: ∅ → sql  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `enqueue-thumbnail` → `redis` "enqueue "thumbnails"" · icon: ∅ → stack-push  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `enqueue-export` → `redis` "enqueue "exports"" · icon: ∅ → stack-push  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+
+### Schemas
+
+- **modified** `pg` PostgreSQL schema (relational) · icon: ∅ → si:postgresql  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `buckets` MinIO buckets (object-store) · icon: ∅ → si:minio  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `rq` RQ job messages (queue) · icon: ∅ → si:redis  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `coco` COCO export file (json-schema) · icon: ∅ → si:json  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `api-json` API JSON payloads (api) · icon: ∅ → si:fastapi  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `vocab` Annotation vocabulary (ontology) · icon: ∅ → topology-star  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
+- **modified** `task-ld` Task JSON-LD context (other) · icon: ∅ → file-code  
+  caviri, 2026-11-27, [`1d3ef25`](https://github.com/caviri/c4-model-agentic-plugin/commit/1d3ef250bf8982ed815e333b8a263dd28d920b3c)
 
