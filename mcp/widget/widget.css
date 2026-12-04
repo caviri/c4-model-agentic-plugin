@@ -11,7 +11,7 @@ html.c4-inline .bar { gap: 8px 12px; padding-top: 8px; padding-bottom: 8px; }
 html.c4-inline .brand { width: auto; margin-right: 4px; }
 html.c4-inline .brand small { display: none; }
 html.c4-inline .brand b { font-size: 15px; white-space: nowrap; }
-html.c4-inline #btn-labels, html.c4-inline #btn-edges, html.c4-inline .sizes { display: none; }
+html.c4-inline .lbls, html.c4-inline .edgs, html.c4-inline .arrs, html.c4-inline #btn-labels, html.c4-inline #btn-edges, html.c4-inline #btn-arrange, html.c4-inline .sizes { display: none; }
 html.c4-inline .search input { width: 120px; }
 /* the bridge's own controls and messages */
 #c4w-expand[hidden] { display: none; }

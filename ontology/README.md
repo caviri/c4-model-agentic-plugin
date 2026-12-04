@@ -14,8 +14,11 @@ The C4 model is Simon Brown's work. This ontology is an independent formalisatio
 | [`c4-data.ttl`](c4-data.ttl) | **Data**: the schemas the architecture keeps its data in, their entities and fields, the identifiers that connect them across stores, relations, and what steps read and write. OWL 2, imports the core | `…/ontology/c4-data`, terms `c4d:` = `…/ontology/c4-data#` |
 | [`c4-view.ttl`](c4-view.ttl) | **View**: how the explorer draws it. OWL 2, imports the core | `…/ontology/c4-view`, terms `c4v:` = `…/ontology/c4-view#` |
 | [`c4-shapes.ttl`](c4-shapes.ttl) | SHACL shapes every exported graph meets: core, data and view modules | `…/ontology/c4-shapes.ttl` |
+- `c4-coherence-shapes.ttl`: the explorer's coherence rules (flows that no arrow carries, data a step cannot reach, a queue with one side, containers that call each other, lifecycles with unreachable states, …) as SHACL-SPARQL constraints, written from the template by `check-coherence.mjs --write-shapes`. Run with `pyshacl -s c4-coherence-shapes.ttl architecture.ttl`; the rules: `skills/architecture-explorer/references/coherence-rules.md`.
 | [`c4-history.ttl`](c4-history.ttl) | **History**: versions of an architecture as named graphs, with PROV-O provenance and RDF 1.2 changesets. OWL 2 | `…/ontology/c4-history`, terms `c4h:` = `…/ontology/c4-history#` |
 | [`c4-history-shapes.ttl`](c4-history-shapes.ttl) | SHACL shapes every history dataset meets | `…/ontology/c4-history-shapes.ttl` |
+| [`c4-stories.ttl`](c4-stories.ttl) | **User stories**: the stories told about a system (as a person, I want, so that), the personas they are told for, the scenario steps each one covers, acceptance criteria and the code behind them, the screens seen at a step, and readers' notes on those screens. OWL 2, imports the core | `…/ontology/c4-stories`, terms `c4us:` = `…/ontology/c4-stories#` |
+| [`c4-stories-shapes.ttl`](c4-stories-shapes.ttl) | SHACL shapes every user stories graph meets | `…/ontology/c4-stories-shapes.ttl` |
 | [`alignments.ttl`](alignments.ttl) | optional SKOS mappings to schema.org, Dublin Core, PROV-O, and for the data module to CSVW, SHACL, OWL / RDFS, DCAT | `…/ontology/alignments.ttl` |
 | [`EXTENDING.md`](EXTENDING.md) | how to add terms of your own, with a worked example | |
 | [`examples/deployment.ttl`](examples/deployment.ttl), [`examples/deployment-shapes.ttl`](examples/deployment-shapes.ttl) | that example: deployment facts and data classification | `https://example.org/ontology/deployment` |
@@ -24,7 +27,7 @@ All of them are published with the documentation site under <https://caviri.gith
 
 ## Core and view
 
-An architecture is described in two modules, in the spirit of BPMN's separation of model and Diagram Interchange, plus a module for its data (and `c4h:` describes how it all changes over time):
+An architecture is described in two modules, in the spirit of BPMN's separation of model and Diagram Interchange, plus a module for its data (and `c4h:` describes how it all changes over time, `c4us:` the user stories told about it):
 
 - **`c4:` (core)** says what the architecture *is*: elements, relationships, scenarios and their steps, states, use cases, sources in the repository. This is what you query, merge with other graphs, or reason over.
 - **`c4d:` (data)** says what data it keeps and moves: schemas, entities, fields, the references between them, relations, and which steps read and write what. It is architecture too (a consumer that drops `c4v:` keeps it); it is a module of its own so that a graph without data does not need it.
@@ -190,6 +193,12 @@ From the example project's graph, trimmed:
 
 A lifecycle (the status of an order, a task) is a set of `c4:State`s inside the element that owns it, one level below it. Moves between states are `c4:Transition`s, relationships whose ends are both states and whose label is the event; the shortcut is `c4:transitionsTo`. `c4:initial` and `c4:final` mark where the lifecycle starts and ends. States are an extension beyond core C4.
 
+## User stories
+
+The user-stories skill writes its pages as graphs too, when asked (`build-stories.mjs --rdf`, `stories-rdf.mjs`, or the page's **Download ▾ → Stories as an RDF graph**), in the terms of [`c4-stories.ttl`](c4-stories.ttl) (`c4us:`). A `c4us:UserStory` is told for an actor (`c4us:actor`: the architecture's `c4:Person`, or a `c4us:Persona`), says what they want and why (`c4us:want`, `c4us:soThat`), covers a range of a scenario's steps (`c4us:scenario`, `c4us:firstStep`, `c4us:lastStep`, `c4us:coversStep`: the architecture graph's `c4:Scenario` and `c4:Step` resources), has acceptance criteria (`c4us:AcceptanceCriterion`, split into Given / when / then when written so), code references (`c4us:CodeReference`, with the core's `c4:path` and `c4:line`) and screens (`c4us:Screen`, seen at a `c4:Step`, each with one or more `c4us:ScreenView`s: desktop, tablet, phone). The stories graph uses the architecture graph's base, so loaded together, SPARQL follows a story to the steps it covers and on to the elements those steps touch.
+
+Readers' notes (`c4us:Note`, with `c4us:Pin`s) go into a graph only when its writer is asked for them, and the collection says so (`c4us:withFeedback`): they are people's words. The audio of a voice note never does; a note says that it has one, how long it is and the file it is extracted to. [`c4-stories-shapes.ttl`](c4-stories-shapes.ttl) checks a stories graph on its own; the merged graph still meets `c4-shapes.ttl` (a screen view is not a `schema:ImageObject`). The mapping, the IRIs and tested queries are in the user-stories skill's `references/stories-graph.md`.
+
 ## An example
 
 From the graph of the [example project](https://caviri.github.io/c4-model-agentic-plugin/example/) (`examples/image-annotation-tool`), trimmed. In Turtle the empty prefix `:` is the model's own base IRI.
@@ -265,7 +274,7 @@ const g = await rete.open(await rete.build(turtle, 'ttl'));
 console.log(g.shacl(shapesTurtle));      // { conforms: true, results: [] }
 ```
 
-Any SHACL engine works (Apache Jena `shacl validate`, TopBraid, RDF4J). The shapes need only the data graph: the exported data names its superclasses itself.
+Any SHACL engine works (Apache Jena `shacl validate`, TopBraid, RDF4J). The shapes need only the data graph: the exported data names its superclasses itself. A user stories graph is checked with [`c4-stories-shapes.ttl`](c4-stories-shapes.ttl) the same way (`pyshacl -s c4-stories-shapes.ttl -df turtle stories.ttl`).
 
 Domain and range axioms in `c4.ttl` are few on purpose. They make a reasoner *infer* (anything that `c4:uses` something is a `c4:Element`), they never report an error. Checking is what the shapes are for.
 
@@ -296,7 +305,7 @@ Add terms in a namespace of your own, never in `c4:`, `c4d:` or `c4v:`; prefer s
 
 `owl:versionInfo "0.1.0"`. Until 1.0, terms may still change; every change is listed here. From 1.0 on, each release gets an `owl:versionIRI` whose file stays published, and terms are deprecated (`owl:deprecated true`, `dcterms:isReplacedBy`) for at least one minor version before they go.
 
-**Added in 0.1.0, after the first publication** (no term changed meaning): the data module [`c4-data.ttl`](c4-data.ttl) (`c4d:`, version 0.1.0); in the view module `c4v:valueList`, `c4v:definedByList`, `c4v:readList` and `c4v:writeList`, and `c4v:order`, `c4v:column`, `c4v:row`, `c4v:tone`, `c4v:dashed`, `c4v:noteList`, `c4v:technologyList` now also apply to schemas, entities, indexes and relations; in the shapes, a data module section and `c4s:LineNeedsPathShape` accepting a field's line in the file of its entity; in the history module, the element kinds schema, entity, field and relation. Icons, in the view module: the class `c4v:IconDefinition` and the properties `c4v:icon`, `c4v:iconColor`, `c4v:iconDefinition`, `c4v:iconKey`, `c4v:svg`, `c4v:iconStyle` and `c4v:showIcons`, with their shapes (`c4s:IconShape`, `c4s:IconColorShape`, `c4s:IconDefinitionShape`, and the model's view settings).
+**Added in 0.1.0, after the first publication** (no term changed meaning): the user stories module [`c4-stories.ttl`](c4-stories.ttl) (`c4us:`, version 0.1.0) with its shapes [`c4-stories-shapes.ttl`](c4-stories-shapes.ttl) and SKOS mappings in `alignments.ttl`; the data module [`c4-data.ttl`](c4-data.ttl) (`c4d:`, version 0.1.0); in the view module `c4v:valueList`, `c4v:definedByList`, `c4v:readList` and `c4v:writeList`, and `c4v:order`, `c4v:column`, `c4v:row`, `c4v:tone`, `c4v:dashed`, `c4v:noteList`, `c4v:technologyList` now also apply to schemas, entities, indexes and relations; in the shapes, a data module section and `c4s:LineNeedsPathShape` accepting a field's line in the file of its entity; in the history module, the element kinds schema, entity, field and relation. Icons, in the view module: the class `c4v:IconDefinition` and the properties `c4v:icon`, `c4v:iconColor`, `c4v:iconDefinition`, `c4v:iconKey`, `c4v:svg`, `c4v:iconStyle` and `c4v:showIcons`, with their shapes (`c4s:IconShape`, `c4s:IconColorShape`, `c4s:IconDefinitionShape`, and the model's view settings).
 
 **Changes from the earlier, unpublished vocabulary** (`arch:` = `urn:arch-explorer:vocab#`, used by exports before 0.1.0):
 

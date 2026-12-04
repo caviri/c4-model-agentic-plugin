@@ -1,0 +1,110 @@
+# A release, from a version tag: push vX.Y.Z (or run this workflow on a tag, "Use workflow from: Tags").
+#   1. the CI checks
+#   2. the tag matches .claude-plugin/plugin.json, mcp/package.json and a dated CHANGELOG section
+#   3. the assets (the plugin as a ZIP, the example's pages, an empty explorer, checksums), each with a build provenance
+#      attestation, on a GitHub release whose notes are the CHANGELOG section; a tag with a "-" (v0.2.0-rc.1) is a
+#      pre-release
+#   4. the MCP server's image, ghcr.io/<owner>/c4-explorer-mcp:X.Y.Z (and X.Y, latest), attested too
+# See docs/development.md, "Releases".
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: GitHub release
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # create the release and upload its assets
+      id-token: write        # sign the provenance attestations
+      attestations: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0     # the commit's date and the previous tag
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: The tag matches the version and the CHANGELOG
+        run: node .github/scripts/release.mjs check --tag "$TAG"
+
+      - name: Assets
+        run: node .github/scripts/release.mjs package --tag "$TAG" --out dist
+
+      - name: Notes
+        run: node .github/scripts/release.mjs notes --tag "$TAG" > "$RUNNER_TEMP/notes.md"
+
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*
+
+      - name: Publish
+        run: |
+          pre=""; case "$TAG" in *-*) pre="--prerelease";; esac
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md" $pre
+          else
+            gh release create "$TAG" dist/* --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" $pre
+          fi
+
+  image:
+    name: MCP server image
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/c4-explorer-mcp
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+          labels: |
+            org.opencontainers.image.title=C4 architecture explorer · MCP server
+            org.opencontainers.image.description=Remote MCP server with an MCP Apps widget: C4 architecture models as RDF in ChatGPT and Claude
+      - id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: mcp/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ghcr.io/${{ github.repository_owner }}/c4-explorer-mcp
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true

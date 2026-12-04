@@ -119,6 +119,8 @@ test('the host theme, and the editor\'s model.js download renamed for hosts that
   assert.equal(await inner.evaluate(() => document.documentElement.getAttribute('data-theme')), 'dark');
   assert.equal(await inner.evaluate(() => window.ARCH_EXPLORER.api.view()), 'pins');
   await inner.click('#btn-edit');
+  await inner.click('#ed-rail [data-ed="dl"]');   // the rail's download menu
+  await inner.waitForSelector('#ed-dlmenu:not([hidden]) [data-ed="dl-model"]', { visible: true, timeout: 10000 });   // placed beside the rail first
   await inner.click('[data-ed="dl-model"]');
   await page.waitForFunction(() => window.hostLog.downloads.length >= 1, { timeout: 10000 });
   const d = await page.evaluate(() => window.hostLog.downloads[0].contents[0].resource);

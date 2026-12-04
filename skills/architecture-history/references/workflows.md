@@ -80,9 +80,9 @@ after the commit that last changed the model. `status`, `timeline`, `diff` and `
 file and the nodes whose `path` covers it:
 
 ```
-NEEDS    main @ 05e7755: communications/architecture-explorer/model.js was last changed in 4d60afd, 1 commit(s) earlier; the code changed since:
+NEEDS    HEAD @ 9168db3: communications/architecture-explorer/model.js was last changed in f96d7d9, 1 commit(s) earlier; the code changed since:
            A worker/jobs/cleanup.py                       → worker
-           M worker/jobs/thumbnail.py                     → thumb
+           M worker/jobs/thumbnail.py                     → thumb · data: entity bucket-thumbnails
 ```
 
 Regenerate incrementally. Never in the user's checkout: no checkout, stash, reset or commit there.
@@ -128,17 +128,21 @@ as red ghosts, and changed ones in amber, and its Data view does the same for sc
 to it (a table or a field opens the Data view on it). `History` (or `H`) opens the version list: each version's message, authors, pull request, model origin and
 changes, with show, compare, copy-SHA and forge links. The URL hash keeps the state: `#ver=<key>`, `#cmp=<key>` (with
 `ver`), `#hist=open` and `#hx=<key>` (the list, and a card unfolded in it), for example
-`index.html#cmp=a889a40&ver=4d60afd&hist=open&hx=4d60afd`.
+`index.html#cmp=a1e2423&ver=f96d7d9&hist=open&hx=f96d7d9`.
 
 ## Demonstration data
 
-`scripts/make-demo-history.mjs <new dir>` replays a made-up evolution of the plugin's example project into a new git
-repository outside any other: fictional authors with `example.invalid` addresses, invented dates, two merged pull
-requests (merge messages only), three tags, a code-only commit that leaves the model stale, and an open pull request
-(`refs/pull/3/head`) that adds a mail server and removes a code element. When the example has a data layer, the schema
-migrates with the code: three columns of `images` (thumbnail_key, width, height) arrive with the thumbnail worker, and
-the export runs table, first `export_jobs`, is renamed `exports` before v1.0 (reported as a probable rename). Build its
-history with `--demo`: the dataset
+`scripts/make-demo-history.mjs <new dir>` replays a made-up but coherent evolution of the plugin's example project into
+a new git repository outside any other, one basic function per version: a first commit (sign in, upload image
+batches), six merged pull requests (merge messages only: tasks, annotating, review, rework of rejected tasks, a
+thumbnail worker, the COCO export), a model-only commit that draws the task lifecycle, a commit that documents the
+data, two tags (v0.1, v1.0), a code-only commit that leaves the model stale, and an open pull request
+(`refs/pull/7/head`) that adds a mail server and removes a code element. Fictional authors with `example.invalid`
+addresses, invented dates. Code, model and data layer grow together: files several functions share arrive trimmed to
+what is built, and every source path and line points at that commit's code; three columns of `images` (thumbnail_key,
+width, height) arrive with the thumbnail worker, and the export runs table, first `export_jobs`, is renamed `exports`
+before v1.0 (reported as a probable rename). The last model commit is the example as it is, and the example ships the
+history built from it (`timeline --resolution merges --pr 7 --demo`). Build its history with `--demo`: the dataset
 says `c4h:demo true`, every person is `c4h:fictional true`, the reports and the page say "demonstration data".
 Never present demo provenance as real, and never invent provenance for a real repository.
 

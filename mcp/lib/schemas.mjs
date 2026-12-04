@@ -40,6 +40,32 @@ const iconProps = (E) => ({
   icon: str('Optional icon: a built-in name ("user", "server", "database", "bucket", "stack-push"; search_icons lists them), "tabler:<name>" (any Tabler icon, MIT), "si:<slug>" (a Simple Icons brand logo such as "si:postgresql", CC0; the logo stays a trademark of its owner), a key of icons, a path next to model.js, an https URL or a data:image/svg+xml URI. Library icons that are not built in draw where build-explorer.mjs built the page (it fetches them), or when their SVG is in icons; elsewhere they show a placeholder.', 100_000, { minLength: 1 }),
   iconColor: enumOr(E.tones ? ['brand'].concat(E.tones) : null, '"brand" (a logo in its own colours) or a tone; omit it and the icon takes the colour of its box\'s text.'),
 });
+// the deployment (references/data-model.md, "Deployment"): environments of nested deployment nodes, the instances of
+// containers and software systems they run, infrastructure nodes, and relationships the model's edges do not give.
+// Nested nodes are open objects here (no recursion in a tool's schema); the validator checks every level.
+const dSrc = { path: str('Where it is declared, relative to the repository root (docker-compose.yml, k8s/api.yaml, main.tf).', 500), line: { type: 'integer', minimum: 1, description: 'Line in that file.' } };
+const dInst = (what) => ({ type: 'object', required: ['of'], additionalProperties: true, properties: {
+  of: str('The id of the ' + what + ' of the model this instance runs.', 120, { minLength: 1 }),
+  id: str('Its id in the environment: needed only when the same box runs in several places of one environment.', 120),
+  instances: { type: 'integer', minimum: 1, description: 'How many copies run here (×N); omit for one.' },
+  tech: str('How it runs here: the image, the runtime, the port ("python:3.12-slim · uvicorn · port 8000").', 300), ...dSrc } });
+const dNode = { type: 'object', required: ['id', 'name'], additionalProperties: true, properties: {
+  id: str('Unique in the environment (with infrastructure nodes and instances).', 120, { minLength: 1 }), name: str('What it is: "Docker host", "eu-west-1", "Web server".', 200, { minLength: 1 }),
+  tech: str('Its technology: "Docker Engine", "Kubernetes · AWS EKS", "Ubuntu 22.04", "PostgreSQL server".', 300), desc: str('One sentence.', 1000),
+  instances: { type: 'integer', minimum: 1, description: 'How many such nodes (×N); omit for one.' }, icon: str('Optional icon (as on a box).', 200), ...dSrc,
+  nodes: { type: 'array', maxItems: 100, items: { type: 'object', additionalProperties: true }, description: 'Deployment nodes nested in this one, with the same fields.' },
+  containers: { type: 'array', maxItems: 200, items: dInst('container or data store'), description: 'Instances of the model\'s containers and data stores running here.' },
+  systems: { type: 'array', maxItems: 100, items: dInst('software system (often ext or sibling)'), description: 'Instances of software systems running here.' },
+  infra: { type: 'array', maxItems: 100, description: 'Infrastructure nodes here: load balancer, DNS, firewall, CDN.', items: { type: 'object', required: ['id', 'name'], additionalProperties: true, properties: {
+    id: str('Unique in the environment.', 120, { minLength: 1 }), name: str('"Load balancer", "DNS".', 200, { minLength: 1 }), tech: str('Its technology.', 300), desc: str('One sentence.', 1000), icon: str('Optional icon.', 200), ...dSrc } } } } };
+const deployment = { type: 'object', required: ['environments'], additionalProperties: true,
+  description: 'Optional: where the containers run (C4 deployment diagrams), only from deployment files of the repository (docker-compose, Kubernetes manifests, Helm charts, Terraform, platform configs). Never invent environments or infrastructure. The explorer gets a Deployment view.',
+  properties: { environments: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', required: ['id', 'name', 'nodes'], additionalProperties: true, properties: {
+    id: str('Environment id.', 120, { minLength: 1 }), name: str('"Production", "Staging", "Local (Docker Compose)".', 200, { minLength: 1 }), desc: str('One or two sentences.', 2000),
+    nodes: { type: 'array', minItems: 1, maxItems: 100, items: dNode, description: 'Top-level deployment nodes.' },
+    relationships: { type: 'array', maxItems: 500, description: 'Only what the model\'s own edges do not give (they are drawn between the instances already): a load balancer → an API, a database replicating.',
+      items: { type: 'object', required: ['from', 'to'], additionalProperties: true, properties: { from: str('An id of this environment.', 120, { minLength: 1 }), to: str('An id of this environment.', 120, { minLength: 1 }),
+        label: str('What travels.', 300), tech: str('Protocol.', 200), dashed: bool('Asynchronous or optional.') } } } } } } } };
 const iconDefs = { type: 'object', maxProperties: 300, propertyNames: { pattern: '^[A-Za-z0-9][\\w.:-]{0,79}$' },
   description: 'Optional custom icons by key ("gpu", or "si:redis" for a library icon kept with the model so it draws offline), named by an element\'s icon. The page draws only shapes from the SVG (svg, g, path, circle, ellipse, rect, line, polyline, polygon).',
   additionalProperties: { type: 'object', required: ['svg'], additionalProperties: true, properties: {
@@ -197,6 +223,7 @@ export function modelSchema() {
       schemas: { type: 'array', maxItems: LIMITS.schemas, items: DL.schema, description: 'Optional data layer: each data model (SQL schema, JSON Schema, ontology, JSON-LD context, bucket layout, queue messages) and the node it lives in. import_schema writes schemas, entities and relations from the source files.' },
       entities: { type: 'array', maxItems: LIMITS.entities, items: DL.entity, description: 'Tables, views, classes, objects, enums, buckets, messages, with their fields. With entities the explorer has a Data tab.' },
       relations: { type: 'array', maxItems: LIMITS.relations, items: DL.relation, description: 'Links between entities that are not a field\'s ref: contains, extends, maps, assoc.' },
+      deployment,
       variants: { type: 'object', additionalProperties: true, description: 'Optional filter dimension (editions, runtime modes). Omit when there is none.', properties: {
         label: str('Name of the dimension.', 100),
         items: { type: 'array', maxItems: 10, items: { type: 'object', required: ['id'], additionalProperties: true, properties: { id: str('Variant id.', 120), name: str('Display name.', 100), short: str('Shorter name.', 40), tone: enumOr(E.tones, 'Colour tone.') } } } } },

@@ -27,6 +27,7 @@ The page validates the model at boot. Errors replace the page with a list of wha
 | `schemas` | no | Data models and where each lives (a database, a bucket, a queue, an API, an ontology): the clusters of the Data tab. See "Data: schemas, entities, relations" |
 | `entities` | no | Tables, classes, objects, buckets, messages with their fields: the cards of the Data tab (hidden when absent or empty) |
 | `relations` | no | Links between entities and fields that are not a field's `ref`: nesting, inheritance, the same thing in two schemas |
+| `deployment` | no | Where the containers run, one diagram per environment: the Deployment tab (hidden when absent). See "Deployment" |
 | `variants` | no | The filter group in the toolbar, the dots on each box, coloured chips (hidden when absent) |
 | `source` | no | "Source" links in the details panel |
 | `view` | no | What is open when the page loads, the arrow style, the default colour theme |
@@ -371,6 +372,48 @@ source: { repoUrl: 'https://github.com/org/repo', branch: 'main' }
 - `levelNames`: array of exactly four strings replacing `System context`, `Containers`, `Components`, `Code`.
 - `legend`: object mapping a kind (`person`, `system`/`highlight`, `container`, `store`, `code`/`plain`, `ext`, `sibling`, `state`, a tone, or `dashed`) to its legend label. Required in practice for any tone you use that is not a variant's tone.
 - `rdf`: `{ base, vocab, prefixes }`, all optional. `base` is the prefix of every element IRI in the RDF export. Default: `source.repoUrl` + `#` when set, else `urn:architecture:<project-slug>:`. `vocab` replaces the `c4:` namespace of the published ontology; leave it out (with another vocabulary the graph no longer uses the ontology and the SHACL shapes do not apply). `prefixes` maps prefix names to the namespaces of extension terms. See rdf-graph.md.
+
+## Deployment
+
+Optional. Where the containers run, as C4 deployment diagrams (<https://c4model.com/diagrams/deployment>): one diagram per **environment** (production, staging, a developer's machine), each a tree of **deployment nodes** (physical, virtual or containerised infrastructure, or an execution environment: a server, a VM, a Docker host, a Kubernetes cluster or namespace, a database server) that hold **instances** of the model's containers and software systems, and **infrastructure nodes** (a load balancer, DNS, a firewall). With a deployment the explorer has a Deployment tab (features.md, "Deployment view").
+
+Write it **only from deployment files of the repository**: docker-compose files, Kubernetes manifests or Helm charts, Terraform or other infrastructure code, Dockerfiles, Procfiles, CI deploy jobs, platform configs (`fly.toml`, `render.yaml`, `app.yaml`, `vercel.json`). One environment per real target those files describe. Never invent an environment, a node, a replica count or a load balancer.
+
+```js
+deployment: {
+  environments: [
+    { id: 'prod', name: 'Production', desc: 'AWS eu-west-1, from infra/main.tf and k8s/.',
+      nodes: [
+        { id: 'aws', name: 'Amazon Web Services', tech: 'eu-west-1', path: 'infra/main.tf', line: 1,
+          nodes: [
+            { id: 'eks', name: 'Kubernetes cluster', tech: 'AWS EKS 1.30', path: 'infra/eks.tf', line: 4,
+              nodes: [
+                { id: 'web-pods', name: 'web', tech: 'Deployment · 2 replicas', instances: 2, path: 'k8s/web.yaml', line: 1,
+                  containers: [{ of: 'web', tech: 'nginx 1.27 image' }] },
+                { id: 'api-pods', name: 'api', tech: 'Deployment · HPA 3–10', instances: 3, path: 'k8s/api.yaml', line: 1,
+                  containers: [{ of: 'api', tech: 'python:3.12-slim · uvicorn' }] } ] },
+            { id: 'rds', name: 'Amazon RDS', tech: 'db.t3.medium', path: 'infra/rds.tf', line: 1, containers: [{ of: 'postgres', tech: 'PostgreSQL 16' }] } ],
+          infra: [{ id: 'alb', name: 'Load balancer', tech: 'AWS ALB', path: 'infra/alb.tf', line: 1 }] } ],
+      relationships: [{ from: 'alb', to: 'web-pods', label: 'forwards HTTPS', tech: 'HTTPS' }] }
+  ]
+}
+```
+
+| Field | Where | Notes |
+|---|---|---|
+| `environments[]` | `deployment` | Required, at least one. `id` (unique), `name` (required), `desc`, `nodes` (required, at least one), `relationships` |
+| `nodes[]` | an environment, or a node (nested) | A deployment node: `id`, `name` (required), `tech` (one string: "Docker Engine", "Kubernetes · AWS EKS", "Ubuntu 22.04"), `desc`, `instances` (×N: how many such nodes), `icon`, `path`, `line`, `url`, and inside it `nodes`, `containers`, `systems`, `infra`. Nested at most 8 deep |
+| `containers[]` | a node | Instances of containers and data stores: `of` (required: a `container` or `store` id of the model), `instances` (×N copies running here), `tech` (how it runs here: the image, the runtime, the port; else the box's own `tech`), `id`, `path`, `line`, `url` |
+| `systems[]` | a node | Instances of software systems (`system`, `ext`, `sibling`), same fields; typically an external system you host yourself, or a neighbouring one |
+| `infra[]` | a node | Infrastructure nodes: `id`, `name` (required), `tech`, `desc`, `icon`, `path`, `line`, `url` |
+| `relationships[]` | an environment | Only what the model does not already say: `from`, `to` (ids of this environment: nodes, infrastructure nodes, instances), `label`, `tech`, `dashed` |
+
+- **Ids.** Deployment nodes, infrastructure nodes and instances share one set of ids per environment. An instance's id is its `id`, else the id of the box it runs (`of`): give `id` only when the same box runs in two places of one environment (two regions), and then to each of them.
+- **Relationships come from the model.** Between the instances, the explorer draws the model's own edges, lifted to the boxes the instances run (an edge from a component of `api` to `postgres` becomes an arrow from the `api` instance to the `postgres` instance), so `relationships` holds only what the deployment adds: a load balancer forwarding to an instance, replication, a CDN in front.
+- **Rules the validator checks:** environment ids unique; `name` on environments, nodes and infrastructure nodes; `of` is a box of the right type (`containers`: container or store; `systems`: system, ext or sibling); a box at most once per node (use `instances`); ids unique per environment; `instances` a whole number of at least 1; relationship ends resolve; unknown fields are warned about. `check-model.mjs --root` checks `path` and `line` like a box's, and prints a `DEPLOY` line per environment (with the boxes no environment runs).
+- **Edits keep it in step.** Deleting a box (edit mode, the agent tools, the Mermaid text applied back) drops its instances and the relationships that named them; changing a box's id moves its instances.
+- **RDF.** `c4:DeploymentEnvironment`, `c4:DeploymentNode` (nested by `c4:deployedIn`), `c4:ContainerInstance` and `c4:SoftwareSystemInstance` (`c4:instanceOf` the element, `c4:instances` for ×N), `c4:InfrastructureNode`, and `c4:DeploymentRelationship` (`c4:deploymentSource`, `c4:deploymentTarget`); rdf-graph.md has the mapping. The round trip is lossless.
+- **Mermaid.** `model-to-mermaid.mjs --deployment [env]` writes an environment as Mermaid `C4Deployment`; the page's Mermaid panel shows it in the Deployment view.
 
 ## Images
 

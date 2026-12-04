@@ -32,34 +32,34 @@ GRAPH <blame:sha>        (blame-*.trig) one origin reifier per triple of that ve
 ```turtle
 :history:image-annotation-tool a c4h:History, prov:Collection ;
     c4h:modelPath "communications/architecture-explorer/model.js" ; c4h:resolution "merges" ;
-    c4h:includesEmails false ; prov:hadMember :version:a889a40…, :version:5fe7797… ;
-    c4h:hasChangeSet :changeset:a889a40…..5fe7797… .
+    c4h:includesEmails false ; prov:hadMember :version:7e691fd…, :version:91a0e03… ;
+    c4h:hasChangeSet :changeset:7e691fd…..91a0e03… .
 
-:version:5fe7797… a c4h:Version, prov:Entity ;
-    c4h:sequenceNumber 2 ; c4h:commitSha "5fe7797…" ; c4h:modelCommit :commit:5fe7797… ;
+:version:91a0e03… a c4h:Version, prov:Entity ;
+    c4h:sequenceNumber 7 ; c4h:commitSha "91a0e03…" ; c4h:modelCommit :commit:b32f917… ;
     c4h:modelPath "communications/architecture-explorer/model.js" ; c4h:modelOrigin c4h:Committed ;
-    prov:wasRevisionOf :version:a889a40… ;
-    prov:generatedAtTime "2026-09-18T07:00:00Z"^^xsd:dateTime ;
-    prov:wasGeneratedBy :commit:5fe7797… ;                       # a c4h:Merge
+    prov:wasRevisionOf :version:7e691fd… ;
+    prov:generatedAtTime "2026-10-08T07:00:00Z"^^xsd:dateTime ;
+    prov:wasGeneratedBy :commit:91a0e03… ;                       # a c4h:Merge
     prov:wasAttributedTo :agent:bo-sample, :agent:alex-example ;  # the branch's authors, then the merger
-    c4h:tripleCount 1736 .
+    c4h:tripleCount 3280 ; c4h:pullRequest :pr:5 .
 
-:commit:5fe7797… a prov:Activity, c4h:Merge, c4h:Commit ;
-    c4h:sha "5fe7797…" ; c4h:parentSha "a889a40…", "eedeced…" ; c4h:message "Merge pull request #1 …" ;
+:commit:91a0e03… a prov:Activity, c4h:Merge, c4h:Commit ;
+    c4h:sha "91a0e03…" ; c4h:parentSha "7e691fd…", "b32f917…" ; c4h:message "Merge pull request #5 …" ;
     c4h:author :agent:alex-example ; c4h:committer :agent:alex-example ; prov:endedAtTime "…"^^xsd:dateTime .
 
 :agent:bo-sample a prov:Agent ; foaf:name "Bo Sample" .
 
-GRAPH :changeset:a889a40…..5fe7797… {
-  :change:3f2a… rdf:reifies <<( :worker rdfs:label "Worker" )>> ;
-      a c4h:Addition ; c4h:inChangeSet :changeset:a889a40…..5fe7797… ;
-      c4h:changedIn :version:5fe7797… ;            # the version of this history that holds the change
-      prov:wasGeneratedBy :commit:981064d… ;       # the commit that made it, inside the merged branch
-      prov:wasAttributedTo :agent:bo-sample ; prov:generatedAtTime "2026-09-15T10:05:00Z"^^xsd:dateTime .
+GRAPH :changeset:7e691fd…..91a0e03… {
+  :change:510d737… rdf:reifies <<( :worker rdfs:label "Worker" )>> ;
+      a c4h:Addition ; c4h:inChangeSet :changeset:7e691fd…..91a0e03… ;
+      c4h:changedIn :version:91a0e03… ;            # the version of this history that holds the change
+      prov:wasGeneratedBy :commit:9564ac7… ;       # the commit that made it, inside the merged branch
+      prov:wasAttributedTo :agent:bo-sample ; prov:generatedAtTime "2026-10-06T10:05:00Z"^^xsd:dateTime .
   :delta:1a2b…:worker a c4h:ElementAddition ; c4h:element :worker ; c4h:elementKind "box" ; c4h:elementKey "worker" ;
-      c4h:changedIn :version:5fe7797… ; prov:wasGeneratedBy :commit:981064d… ; prov:wasAttributedTo :agent:bo-sample .
+      c4h:changedIn :version:91a0e03… ; prov:wasGeneratedBy :commit:9564ac7… ; prov:wasAttributedTo :agent:bo-sample .
 }
-GRAPH :version:5fe7797… { :worker a c4:Element, c4:Container ; rdfs:label "Worker" ; … }
+GRAPH :version:91a0e03… { :worker a c4:Element, c4:Container ; rdfs:label "Worker" ; … }
 ```
 
 The reified triple is **not asserted** in the changeset graph (`r rdf:reifies <<( s p o )>>`, not the annotation syntax

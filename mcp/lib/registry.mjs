@@ -6,6 +6,7 @@
 import { Worker } from 'node:worker_threads';
 import vm from 'node:vm';
 import { template } from './template.mjs';
+import { rete } from './rdf.mjs';
 
 const SPARQL_MS = 10000, SPARQL_ROWS = 500;
 
@@ -34,7 +35,7 @@ function compiled() {
 /** the registry tools the server offers: they read a model (and may use SPARQL; "data" = the model has entities,
     which the registry checks on each call against the model passed in) */
 export function serverRegistryTools() {
-  return compiled().defs.filter((d) => d.server !== false && d.needs.every((n) => n === 'model' || n === 'sparql' || n === 'data'));
+  return compiled().defs.filter((d) => d.server !== false && d.needs.every((n) => n === 'model' || n === 'sparql' || n === 'data' || n === 'coherence'));
 }
 export function registryInfo() { const c = compiled(); return { from: c.from, version: c.version, tools: c.defs.map((d) => d.name) }; }
 
@@ -44,15 +45,35 @@ export async function runRegistryTool(name, args, model, { ntriples } = {}) {
   const sb = { window: {}, Map, Set, Math, encodeURIComponent, decodeURIComponent, __args: JSON.stringify(args || {}), __model: JSON.stringify(model) };
   vm.createContext(sb, { codeGeneration: { strings: false, wasm: false } });
   // the validator and the RDF mapping; the core and the Mermaid export for get_mermaid (the map's edge lifting)
-  for (const id of ['icons', 'validator', 'rdf', 'core', 'mermaid']) if (t.compiled[id]) t.compiled[id].runInContext(sb, { timeout: 5000 });
+  for (const id of ['icons', 'validator', 'rdf', 'core', 'mermaid', 'coherence']) if (t.compiled[id]) t.compiled[id].runInContext(sb, { timeout: 5000 });
   c.script.runInContext(sb, { timeout: 2000 });
   sb.__sparql = (query) => sparql(ntriples || rdfNTriples(sb), query);
+  // the coherence rules: one rete graph for the whole run (many small queries), in this process, with a time limit
+  sb.__coherence = (opts) => coherence(sb, opts);
   const p = vm.runInContext('(function () { var M = JSON.parse(__model); return window.ARCH_TOOLS.run(' + JSON.stringify(name) +
-    ', JSON.parse(__args), { model: M, rdf: window.archRdf, validate: window.validateArchModel, sparql: __sparql }); })()', sb, { timeout: 8000 });
+    ', JSON.parse(__args), { model: M, rdf: window.archRdf, validate: window.validateArchModel, sparql: __sparql, coherence: window.archCoherence ? __coherence : undefined }); })()', sb, { timeout: 8000 });
   const r = await p;
   return r && r.error ? { error: String(r.error) } : { text: String(r && r.text != null ? r.text : '') };
 }
 function rdfNTriples(sb) { return vm.runInContext('window.archRdf(JSON.parse(__model)).toNTriples()', sb, { timeout: 8000 }); }
+
+const COHERENCE_MS = 20000;
+/** run the template's coherence rules (window.archCoherence in the sandbox) on the sandbox's model, with one rete graph:
+    resolves to the report ({ rules, findings, counts, engine }) or { error } */
+async function coherence(sb, opts) {
+  try {
+    const R = await rete();
+    const nt = rdfNTriples(sb), base = vm.runInContext('window.archRdf(JSON.parse(__model)).base', sb, { timeout: 8000 });
+    const g = await R.open(await R.build(nt, 'nt'));
+    sb.__q = async (q) => JSON.stringify(vm.runInContext('window.archCoherence', sb).fromRete(await g.query(q)));
+    const run = vm.runInContext('(function (opts) { return window.archCoherence.run(JSON.parse(__model), function (q) { return __q(q).then(function (t) { return JSON.parse(t); }); }, ' +
+      JSON.stringify(base) + ', opts); })', sb, { timeout: 2000 });
+    const report = await Promise.race([run(opts && opts.rules ? { rules: opts.rules } : {}), new Promise((_, no) => setTimeout(() => no(new Error('the rules took longer than ' + COHERENCE_MS / 1000 + ' s')), COHERENCE_MS))]);
+    const out = JSON.parse(JSON.stringify(report)); out.engine = 'rete-graph';   // ms (the run's and each rule's) stay: the tool's log reports them
+    out.triples = nt.split('\n').filter(Boolean).length;
+    return out;
+  } catch (e) { return { error: e.message }; }
+}
 
 export const SPARQL_PREFIXES = {
   c4: 'https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#', c4v: 'https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#',

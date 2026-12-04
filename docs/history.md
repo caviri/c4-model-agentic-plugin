@@ -47,7 +47,7 @@ node skills/architecture-explorer/scripts/build-explorer.mjs \
   --root . --history communications/architecture-history/history.json
 ```
 
-![The version list of the demonstration history, opened upward from the history bar: the pull request #3 card unfolded, with its kind, date, author, change counts, where they are, the full commit message, git details and the list of changes](img/history-version.png){ .shot }
+![The version list of the demonstration history, opened upward from the history bar: the pull request #7 card unfolded, with its kind, date, author, change counts, where they are, the full commit message, git details and the list of changes](img/history-version.png){ .shot }
 
 *The version list on demonstration data (fictional authors and invented dates, as its banner says).*
 
@@ -56,6 +56,13 @@ node skills/architecture-explorer/scripts/build-explorer.mjs \
   or press play. The page runs again on that version's model, keeping your zoom and the boxes you opened. The panel
   says who made the version, when, and what it changed. The bar never covers the minimap, the zoom buttons or the
   panel; with the panel folded away it spans the whole width, and on a phone it sits above the bottom sheet.
+- **A long history**: past 24 versions, or as many as the bar fits, the bar draws a window of chips: the first and
+  last versions, the one shown and those around it; the others are folded into `⋯ n` chips (press one to move the
+  window there). `‹ ›` and play still walk every version, and the window follows.
+- **History settings** (`⚙` on the bar, or in the version list's header on a phone): show every version, the milestones
+  only (tags, merges, pull requests) or the last N; some kinds of version; a date range; one author; and how many chips
+  the bar draws. The bar then walks only those (the button reads `128/800`), the version list still has every version,
+  and the choice is kept in your browser and in the link (`hshow=milestones`, `hlast=50`, …).
 - **Version list**: **▴ History** (or `H`) opens a drawer with every version, newest first, the one shown highlighted.
   Each card has the tag, pull request or short SHA, the kind (commit, merge, tag, pull request, squash), the date, the
   authors, the first line of the commit message, the pull request, whether the model was committed or regenerated, and
@@ -63,7 +70,8 @@ node skills/architecture-explorer/scripts/build-explorer.mjs \
   removed), and **where**: the same counts per container (`where API service +12 ~1 · Worker ~1`). Unfold a card for
   the full message, the SHA, parents, branches, the pull request's branches and the list of changes. Each card can be **shown**, **compared** with the version on screen (or set as end A or B of a
   comparison), its **SHA copied**, and its **commit** or **pull request** opened on GitHub, GitLab or Bitbucket when
-  the repository is known. `Esc` closes it; `#hist=open` in the URL opens it.
+  the repository is known. `Esc` closes it; `#hist=open` in the URL opens it. A long list has a search box (message, author, `#PR`, tag, SHA,
+  date), and draws only the cards in view, so a history of hundreds of versions opens at once.
 - **Compare mode** (`⇄ compare` or `C`): the later version is drawn with **added** boxes and arrows in green,
   **removed** ones brought back from the earlier version as red, dashed ghosts, and **changed** ones in amber, as an
   outline and a tint, in exactly the colours of the panel's change list and legend (the same CSS variables).
@@ -87,7 +95,8 @@ node skills/architecture-explorer/scripts/build-explorer.mjs \
 - **Schemas too**: in the [Data view](data.md) (++a++), compare mode marks tables, classes, objects and their rows
   the same way: added in green, changed in amber, removed as red dashed ghosts, struck through. The panel lists schema,
   entity, field and relation changes with the others; a click on one opens the Data view on that table or field.
-- You edit the page's own model only: **✎ edit** is hidden while an older version or a comparison is shown.
+- You edit the page's own model only: pressing **✎ edit** while an older version or a comparison is shown goes back to
+  the page's own model first.
 
 ![The same comparison one level down, with the API service open and selected: the new Notifications component in green, the closed Task state machine with a −2 badge, and the panel's Changes inside list grouped by child](img/history-compare.png){ .shot }
 
@@ -103,7 +112,7 @@ view's compare mode draws them.
 
 ![Compare mode in the Data view on demonstration data: the table export_jobs as a red dashed ghost, the table exports in green, the lines that now point at exports in amber, and the panel's change list with "exports (was export-jobs)", above the history bar with its DEMO DATA badge](img/history-data-rename.png){ .shot }
 
-*Compare mode in the Data view, on demonstration data (fictional authors and invented dates): between pull request #2
+*Compare mode in the Data view, on demonstration data (fictional authors and invented dates): between pull request #6
 and v1.0 the table `export_jobs` is renamed `exports`. The old table is a red ghost, the new one green, and the lines
 that follow it amber.*
 
@@ -113,7 +122,7 @@ In the demonstration's `timeline.md` the same version reads:
 ### Entities
 
 - **added** `exports` (table) · probably a rename of `export-jobs`
-- **modified** `bucket-exports` exports (bucket) · code: ["export-approved"] → ["minio-init","export-approved"] · fields: ~export_id
+- **modified** `bucket-exports` exports (bucket) · fields: ~export_id
 - **removed** `export-jobs` export_jobs (table) · probably renamed to `exports`
 
 ### Fields
@@ -159,12 +168,12 @@ commit, merge, release or pull request that produced it, the people it is attrib
 consecutive versions, a **changeset** graph describes each added or removed triple with an **RDF 1.2 reifier**:
 
 ```turtle
-:change:3f2a… rdf:reifies <<( :worker rdfs:label "Worker" )>> ;
+:change:510d737… rdf:reifies <<( :worker rdfs:label "Worker" )>> ;
     a c4h:Addition ;
-    c4h:changedIn :version:5fe7797… ;          # the merge that brought it into main
-    prov:wasGeneratedBy :commit:981064d… ;     # the commit on the branch that wrote it
+    c4h:changedIn :version:91a0e03… ;          # the merge that brought it into main
+    prov:wasGeneratedBy :commit:9564ac7… ;     # the commit on the branch that wrote it
     prov:wasAttributedTo :agent:bo-sample ;
-    prov:generatedAtTime "2026-09-15T10:05:00Z"^^xsd:dateTime .
+    prov:generatedAtTime "2026-10-06T10:05:00Z"^^xsd:dateTime .
 ```
 
 Next to them, one element change per box, state, arrow, transition, scenario, schema, entity, field or relation
@@ -201,16 +210,39 @@ messages the dataset and the page carry. Credentials in a remote URL are never e
 
 ## Real history and demonstration data
 
-The example in this repository is real: its model has five committed versions (the first model; use-case fields on
-two scenarios; three illustrative wireframes and a flow colour; the data layer; then icons on 18 boxes, 4 arrows and
-the 7 schemas). The data layer was added to the
-three earlier versions afterwards, from the code at each commit (`prepare --archive`, then `adopt --by-kind software`),
-so those versions are marked regenerated and the data triples are credited to the skill, not to the commit's author:
-the 5 schemas that code already had (PostgreSQL, MinIO, RQ, the COCO file as `build_coco()` built it, the API JSON).
-The fourth version adds the annotation vocabulary, the JSON-LD context and the COCO JSON Schema file (+2 schemas,
-+10 entities, +33 relations). The published explorer has that history embedded. To show merges, pull requests, releases, a stale model and a branch comparison,
-`skills/architecture-history/scripts/make-demo-history.mjs` replays a made-up evolution of the same project into a
-new repository, with fictional authors and invented dates. Its schema migrates with the code: three columns of
-`images` arrive with the thumbnail worker, and the table `export_jobs` is renamed `exports` before v1.0. A history
-built from it with `--demo` says so in the dataset (`c4h:demo`, `c4h:fictional`), the reports and the page. The
-screenshots on this page come from that demonstration repository.
+The history the example ships with is **demonstration data**. `skills/architecture-history/scripts/make-demo-history.mjs`
+replays a made-up but coherent evolution of the example in a new git repository, one basic function at a time, the
+code, the model and its data layer growing together:
+
+| # | Version | By (fictional) | Date | What it adds |
+|---:|---|---|---|---|
+| 1 | first commit | Alex Example | 2026-09-01 | sign in with a role; admins upload image batches to MinIO |
+| 2 | pull request #1 | Bo Sample | 2026-09-09 | one task per image; annotators claim the next |
+| 3 | pull request #2 | Chris Fixture | 2026-09-16 | draw labelled boxes and submit for review |
+| 4 | pull request #3 | Chris Fixture | 2026-09-23 | the review queue: approve or reject |
+| 5 | direct commit | Dana Placeholder | 2026-09-24 | the task lifecycle drawn as a state machine (model only) |
+| 6 | pull request #4, **v0.1** | Bo Sample | 2026-09-30 | rejected tasks go back to their annotator |
+| 7 | pull request #5 | Bo Sample | 2026-10-08 | thumbnails: Redis and an RQ worker; three columns of `images` |
+| 8 | pull request #6 | Chris Fixture | 2026-10-16 | the COCO export, its runs in a table `export_jobs` |
+| 9 | direct commit, **v1.0** | Dana Placeholder | 2026-10-20 | the data documented (vocabulary, JSON-LD context); `export_jobs` renamed `exports` |
+| 10 | pull request #7, open | Dana Placeholder | 2026-11-04 | e-mail the annotator on a rejection (a mail server, a notification component) |
+
+The deployment diagram grows with the versions too: the Docker host runs five compose services at first, and seven
+once the thumbnail worker brings Redis and the worker. After v1.0 a code-only commit leaves the model stale (`timeline`
+reports it). Files that several functions share (the
+compose file, the migration, the routers, the pages, the README) arrive trimmed to what is built, and every source path
+and line of each version's model points at that commit's code; adding code above a line moves it, so a version also
+counts the boxes and fields whose source line moved (`~`). Version 9 is the example as it is: the published explorer's
+own model is the history's v1.0, and the pull request is a comparison on top. The authors are fictional
+(`example.invalid` addresses), the dates are invented, and the pull requests exist only as merge messages and
+`refs/pull/7/head`. The history is built with `--demo`, so the dataset (`c4h:demo`, `c4h:fictional`), the reports and
+the page say so. The screenshots on this page come from it. To regenerate it:
+
+```sh
+node skills/architecture-history/scripts/make-demo-history.mjs <new directory outside this repository>
+cd <that directory>
+node <plugin>/skills/architecture-history/scripts/arch-history.mjs timeline --resolution merges --pr 7 --demo \
+  --out <plugin>/examples/image-annotation-tool/communications/architecture-history
+```
+
+then rebuild the example explorer with `--history` (see [Development](development.md#test-a-change-against-the-example)).

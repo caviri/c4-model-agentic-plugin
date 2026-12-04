@@ -5,7 +5,7 @@ description: Let an AI agent drive an explorer page through WebMCP or, from Clau
 # Agents in the page (WebMCP)
 
 An explorer page carries its own tools for an AI agent. With them an agent reads the model, moves the view (opens a
-level or some boxes, hides boxes, zooms, selects connections, shows a scenario), finds icons, and changes the model: adds, connects, changes, moves,
+level or some boxes, hides boxes, zooms, selects connections, shows a scenario or plays one inside a box), finds icons, and changes the model: adds, connects, changes, moves,
 groups and deletes boxes and arrows, many at once, and undoes. Every change is shown to you first, in a bar on the
 page, and nothing changes until you apply it.
 
@@ -20,7 +20,7 @@ The tools reach an agent two ways:
 [:octicons-arrow-right-24: The live example](example/explorer.md){ .md-button }
 
 The empty explorer is a page with nothing on its map, for building one from scratch: add boxes by hand (**✎ Add a
-box**), let an agent build it, or open a `model.js`. Your edits stay in your browser, and the edit bar downloads them
+box**), let an agent build it, or open a `model.js`. Your edits stay in your browser, and the editor's rail downloads them
 as `model.js`, the page, JSON-LD, Turtle or `.rete` (and `export ▾` → Mermaid).
 
 ## What it is
@@ -185,8 +185,8 @@ In plain words, what you can ask, and what the agent calls on the [example](exam
   any notes. Nothing changes until you click **Apply**; **Reject**, `Esc`, the agent cancelling, or two minutes
   without an answer leave the model as it was. Only a real click or key press answers: a click made by a script in
   the page is ignored.
-- **One step to take back.** An applied edit (a whole `apply_edits` batch too) is one undo step: `↶ undo` in the edit
-  bar, `Ctrl+Z`, or `undo_edit`. Edits stay in your browser until you download them; `discard edits` goes back to the
+- **One step to take back.** An applied edit (a whole `apply_edits` batch too) is one undo step: undo on the editor's
+  rail, `Ctrl+Z`, or `undo_edit`. Edits stay in your browser until you download them; `discard edits` goes back to the
   page's model.
 - **The opt-in.** The bar's checkbox *Let the agent apply edits without asking (this tab, until it reloads)* is off by
   default and never remembered. While it is on, a dashed bar on the map says so, counts the edits, names the last one,
@@ -224,7 +224,8 @@ For developers of the plugin. A tool is an object in the `TOOLS` list of `<scrip
 ```
 
 - **needs** decides where it is offered: `model` (any model), `view` (the drawn page), `edit` (the page's editor),
-  `data` (a data layer), `history` (versions embedded), `sparql` (the MCP server). `server: false` or `page: false`
+  `data` (a data layer), `history` (versions embedded), `sparql` (the MCP server), `issues` (the page's Issues area:
+  the coherence findings), `coherence` (runs the coherence rules: the MCP server). `server: false` or `page: false`
   keeps it off the MCP server or the page.
 - **ctx** holds `model` (the editor's working copy in edit mode), `validate`, `rdf`, `view` (`ARCH_EXPLORER.api`:
   `setLevel`, `setOpen`, `setHidden`, `fit`, `layoutOf`, …), `edit` (`ARCH_EDIT`), `history`, `confirm(question)` and

@@ -22,7 +22,18 @@ reifiers describe every triple added or removed between two versions. The terms 
 [history term reference](c4-history.md); [History and diffs](../history.md) shows how the `architecture-history`
 skill builds such datasets from git.
 
+## User stories module (c4us:)
+
+[`c4-stories.ttl`](c4-stories.ttl) (prefix `c4us:`, namespace
+`https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-stories#`) describes what the
+[user-stories skill](../stories.md) tells about a system: stories, the personas they are told for, the part of a
+scenario each covers, acceptance criteria and the code behind them, the screens seen at a step and their views, and,
+only when asked for, readers' notes on those screens. Its graphs use the architecture graph's base, so the two load
+together. Every term is in the [user stories term reference](c4-stories.md); graphs are checked with
+[`c4-stories-shapes.ttl`](c4-stories-shapes.ttl); the mapping, the IRIs and tested queries are in
+[The stories as an RDF graph](../reference/stories-graph.md).
+
 ---
 
 !!! info "Source"
-    This page is [`ontology/README.md`](https://github.com/caviri/c4-model-agentic-plugin/blob/main/ontology/README.md) in the repository. Every term is documented in the [core term reference](c4.md), the [data term reference](c4-data.md), the [view term reference](c4-view.md) and the [history term reference](c4-history.md), generated from the Turtle files. [Schemas and data](../data.md) shows the data module at work in the explorer.
+    This page is [`ontology/README.md`](https://github.com/caviri/c4-model-agentic-plugin/blob/main/ontology/README.md) in the repository. Every term is documented in the [core term reference](c4.md), the [data term reference](c4-data.md), the [view term reference](c4-view.md), the [history term reference](c4-history.md) and the [user stories term reference](c4-stories.md), generated from the Turtle files. [Schemas and data](../data.md) shows the data module at work in the explorer.

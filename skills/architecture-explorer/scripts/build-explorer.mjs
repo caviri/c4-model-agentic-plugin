@@ -4,7 +4,7 @@
 //   architecture.jsonld   always (same mapping code as the page's export menu: the "rdf" script inside the template)
 //   architecture.ttl      always, the same graph as Turtle
 //   architecture.rete     when the `rete` CLI is on PATH, or the `rete-graph` npm package can be resolved; skipped otherwise
-// Usage: node build-explorer.mjs <model.js | graph.nt|ttl|jsonld|rete> <out.html> [--template path/to/explorer.html] [--root path/to/repo] [--strict] [--no-rdf] [--from-rdf]
+// Usage: node build-explorer.mjs <model.js | graph.nt|ttl|jsonld|rete> <out.html> [--template path/to/explorer.html] [--root path/to/repo] [--strict] [--no-rdf] [--from-rdf] [--no-coherence]
 //   <model.js> contains exactly what goes between the MODEL markers:  window.MODEL = { ... };
 //   a graph instead (recognised by its extension, or forced with --from-rdf) recreates the MODEL from the RDF first,
 //              with model-from-rdf.mjs: the graph holds everything the page draws
@@ -29,22 +29,43 @@
 //   --icon-cache <dir>  the cache folder (default: the OS cache folder, or $C4_ICON_CACHE; icon-library.mjs, cacheRoot())
 //   Icon suggestions from each box's tech and type: suggest-icons.mjs <model.js>.
 // Mermaid diagrams of the same map, for a README or a pull request: model-to-mermaid.mjs <model.js> [--level N | --all].
+//   coherence  with rete-graph available (resolved like check-coherence.mjs: here, the output folder, the plugin's mcp/), the
+//              coherence rules run on the model's graph and their findings go into the page (<script id="coherence-data">),
+//              so its Issues area works offline; without it the page can still check in the browser (Issues → Re-check, with
+//              the network). --no-coherence (or --no-rdf) leaves the block empty. The findings carry no timings: the same model and the
+//              same rete-graph give the same page.
 // Exit code: 0 = written and valid, 1 = written but the model has errors, 2 = nothing written.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, copyFileSync } from 'node:fs';
 import { dirname, resolve, join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { iconOwners, customIcons, parseIconRef, loadIcons, libraryRefs, resolveLibraryIcons, iconDataScript, ICON_DATA_BLOCK, LIBRARIES } from './icon-library.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
+// the page's format: what a page of this kind carries (the MODEL block, the history block). Raise it when a page's
+// blocks change shape, and add the migration to skills/update-communications/scripts/migrations.mjs
+const PAGE_FORMAT = 1;
+function pluginVersion() { try { return JSON.parse(readFileSync(resolve(here, '../../../.claude-plugin/plugin.json'), 'utf8')).version || 'unknown'; } catch (e) { return 'unknown'; } }
+function stampPage(page, kind, format, tpl) {
+  const eol = page.includes('\r\n') ? '\r\n' : '\n';
+  const sha = createHash('sha256').update(String(tpl).replace(/\r\n/g, '\n')).digest('hex').slice(0, 12);
+  const meta = '<meta name="generator" content="c4-model-agentic-plugin ' + pluginVersion() + '">' + eol +
+    '<meta name="c4-page" content="' + kind + '; format ' + format + '; template sha256:' + sha + '">' + eol;
+  // only in the <head>: the scripts may hold such text in strings
+  const end = page.search(/<\/head>/i); if (end < 0) return page;
+  let head = page.slice(0, end).replace(/<meta name="(generator|c4-page)" content="[^"]*">\r?\n?/g, '');
+  head = /<meta charset="utf-8">\r?\n/i.test(head) ? head.replace(/<meta charset="utf-8">\r?\n/i, (m) => m + meta) : head.replace(/<head>\r?\n?/i, (m) => m + meta);
+  return head + page.slice(end);
+}
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const template = flag('--template') || resolve(here, '../templates/explorer.html');
 const root = flag('--root');
 const historyFile = flag('--history'), imagesFrom = flag('--images-from'), iconCache = flag('--icon-cache');
-const strict = args.includes('--strict'), noRdf = args.includes('--no-rdf'), embedImages = args.includes('--embed-images'), noFetch = args.includes('--no-fetch');
+const strict = args.includes('--strict'), noRdf = args.includes('--no-rdf'), noCoherence = args.includes('--no-coherence'), embedImages = args.includes('--embed-images'), noFetch = args.includes('--no-fetch');
 const [modelFile, outFile] = args.filter((a) => !a.startsWith('--'));
 if (!modelFile || !outFile) { console.error('Usage: node build-explorer.mjs <model.js | graph.nt|ttl|jsonld|rete> <out.html> [--template explorer.html] [--root repo] [--strict] [--no-rdf] [--from-rdf] [--history history.json] [--embed-images] [--images-from dir] [--no-fetch] [--icon-cache dir]'); process.exit(2); }
 const fromRdf = args.includes('--from-rdf') || /\.(nt|nq|ttl|jsonld|rete)$/i.test(modelFile);
@@ -166,6 +187,9 @@ if (historyFile) {
   page = page.replace(hblock, () => '/* BEGIN HISTORY */\nwindow.ARCH_HISTORY = ' + data + ';\n' + core + '\n/* END HISTORY */');
   console.log('HISTORY  ' + hist.versions.length + ' versions embedded from ' + historyFile + ' (' + hist.resolution + (hist.demo ? ', DEMONSTRATION DATA' : '') + ', ' + Math.round(data.length / 1024) + ' KB)');
 }
+// the version stamp (update-communications.mjs reads it): the plugin's version, and the template's fingerprint with its
+// line endings normalised, so a CRLF and an LF checkout write the same page
+page = stampPage(page, 'explorer', PAGE_FORMAT, html);
 mkdirSync(outDir, { recursive: true });
 writeFileSync(outFile, page);
 console.log('WROTE    ' + outFile);
@@ -188,6 +212,23 @@ if (!noRdf && check.status === 0) {
     const note = await buildRete(g, jsonld, reteOut);
     console.log(note);
   } catch (e) { console.log('RDF      skipped: ' + e.message); }
+}
+// ---- coherence findings, embedded in the page (after the RDF step: the same graph, from the page's own MODEL block)
+if (!noCoherence && !noRdf && check.status === 0) {   // --no-rdf: no graph work at all (the playground stays the template and its model)
+  try {
+    const C = await import(pathToFileURL(join(here, 'check-coherence.mjs')).href);
+    const rete = await C.findRete([outDir]);
+    if (!rete) console.log('COHERENCE skipped: rete-graph is not installed (npm install in the plugin\'s mcp/ folder); the page can still check in the browser (Issues → Re-check, with the network)');
+    else {
+      const report = await C.coherenceReport(await C.readModel(outFile), { template, rete });
+      const built = readFileSync(outFile, 'utf8'), re = /^<script id="coherence-data">[\s\S]*?<\/script>/m;   // the block itself, at the start of a line (not a mention in a comment)
+      if (!re.test(built)) console.log('COHERENCE skipped: the template has no <script id="coherence-data"> block');
+      else {
+        writeFileSync(outFile, built.replace(re, () => '<script id="coherence-data">window.ARCH_COHERENCE = ' + JSON.stringify(report).replace(/<\//g, '<\\/') + ';</script>'));
+        console.log(C.summaryLine(report));
+      }
+    }
+  } catch (e) { console.log('COHERENCE skipped: ' + e.message); }
 }
 process.exit(check.status === 0 && !imageErrors ? 0 : 1);
 

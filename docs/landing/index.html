@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>c4-model-agentic-plugin · read any codebase like a map</title>
-<meta name="description" content="A Claude Code plugin that explores any repository and writes an interactive C4 architecture map and a slide deck that explains it. Every box points to a file.">
+<meta name="description" content="A Claude Code plugin that explores any repository and writes an interactive C4 architecture map, a slide deck that explains it, and user stories your team can mark up. Every box points to a file.">
 <meta property="og:title" content="c4-model-agentic-plugin · read any codebase like a map">
-<meta property="og:description" content="One command: an interactive C4 architecture map, from the system down to the code, and a deck that explains it.">
+<meta property="og:description" content="One command: an interactive C4 architecture map, from the system down to the code, a deck that explains it, and user stories to mark up.">
 <meta property="og:image" content="img/explorer-map.png">
 <meta name="theme-color" content="#0b1320">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -24,6 +24,7 @@
       <span>A Claude Code plugin that reads any repository</span>
       <span>It writes an interactive C4 map, from system context down to code</span>
       <span>Plus a slide deck that explains it to the next developer</span>
+      <span>And user stories your team can draw and talk over</span>
       <span>Every box points to a file</span>
       <span>Built on Simon Brown’s C4 model</span>
       <span>Open source · Apache-2.0</span>
@@ -33,6 +34,7 @@
       <span>A Claude Code plugin that reads any repository</span>
       <span>It writes an interactive C4 map, from system context down to code</span>
       <span>Plus a slide deck that explains it to the next developer</span>
+      <span>And user stories your team can draw and talk over</span>
       <span>Every box points to a file</span>
       <span>Built on Simon Brown’s C4 model</span>
       <span>Open source · Apache-2.0</span>
@@ -57,11 +59,60 @@
   <div class="hero-text">
     <p class="kicker">A Claude Code plugin · C4 model</p>
     <h1>Read any codebase<br>like a <span class="mark">map</span>.</h1>
-    <p class="lead">One command explores your repository and writes two pages: an interactive architecture map you can
-      open from the system down to the code, and a slide deck that explains it. Every box points to a file.</p>
+    <p class="lead">One command explores your repository and writes an interactive architecture map you can open from
+      the system down to the code, a slide deck that explains it, and user stories your team can mark up. Every box
+      points to a file.</p>
     <div class="cta">
       <a class="btn" href="#live">Open the live map <span aria-hidden="true">→</span></a>
       <a class="btn btn-ghost" href="getting-started/">Read the docs</a>
+    </div>
+
+    <!-- the ways to install: one tab each; without script the first panel shows and the others stay hidden -->
+    <div class="get" id="get">
+      <div class="get-tabs" role="tablist" aria-label="Ways to install">
+        <button type="button" role="tab" id="get-t-ask" aria-controls="get-ask" aria-selected="true" data-get="ask">Ask Claude</button>
+        <button type="button" role="tab" id="get-t-cc" aria-controls="get-cc" aria-selected="false" tabindex="-1" data-get="cc">Claude Code</button>
+        <button type="button" role="tab" id="get-t-cli" aria-controls="get-cli" aria-selected="false" tabindex="-1" data-get="cli">Terminal</button>
+        <button type="button" role="tab" id="get-t-team" aria-controls="get-team" aria-selected="false" tabindex="-1" data-get="team">Team</button>
+        <button type="button" role="tab" id="get-t-src" aria-controls="get-src" aria-selected="false" tabindex="-1" data-get="src">Source</button>
+        <button type="button" role="tab" id="get-t-mcp" aria-controls="get-mcp" aria-selected="false" tabindex="-1" data-get="mcp">MCP</button>
+      </div>
+      <div class="get-panel" role="tabpanel" id="get-ask" aria-labelledby="get-t-ask" tabindex="0">
+        <div class="get-code"><pre class="get-msg">Install the Claude Code plugin c4-model-agentic-plugin for me. Read https://raw.githubusercontent.com/caviri/c4-model-agentic-plugin/main/INSTALL.md and follow its "Steps for the agent" section exactly.</pre>
+          <button type="button" class="copy" data-copy="Install the Claude Code plugin c4-model-agentic-plugin for me.&#10;Read https://raw.githubusercontent.com/caviri/c4-model-agentic-plugin/main/INSTALL.md&#10;and follow its &quot;Steps for the agent&quot; section exactly. When you are done, tell me&#10;what you ran, what you checked, and how I start using the plugin.">copy</button></div>
+        <p class="get-note">Paste it into Claude Code. It runs the install, checks Python, Node.js and Chrome, and tells you how to start.</p>
+      </div>
+      <div class="get-panel" role="tabpanel" id="get-cc" aria-labelledby="get-t-cc" tabindex="0" hidden>
+        <div class="get-code"><pre><span class="p">›</span>/plugin marketplace add caviri/c4-model-agentic-plugin
+<span class="p">›</span>/plugin install c4-model-agentic-plugin@c4-model-agentic-plugin</pre>
+          <button type="button" class="copy" data-copy="/plugin marketplace add caviri/c4-model-agentic-plugin&#10;/plugin install c4-model-agentic-plugin@c4-model-agentic-plugin">copy</button></div>
+        <p class="get-note">Type them in Claude Code. Then, in the project to explain: <code>/c4-model-agentic-plugin:explain-project</code></p>
+      </div>
+      <div class="get-panel" role="tabpanel" id="get-cli" aria-labelledby="get-t-cli" tabindex="0" hidden>
+        <div class="get-code"><pre><span class="p">$</span>claude plugin marketplace add caviri/c4-model-agentic-plugin
+<span class="p">$</span>claude plugin install c4-model-agentic-plugin@c4-model-agentic-plugin</pre>
+          <button type="button" class="copy" data-copy="claude plugin marketplace add caviri/c4-model-agentic-plugin&#10;claude plugin install c4-model-agentic-plugin@c4-model-agentic-plugin">copy</button></div>
+        <p class="get-note">From any shell with the Claude Code CLI. The plugin loads in your next session.</p>
+      </div>
+      <div class="get-panel" role="tabpanel" id="get-team" aria-labelledby="get-t-team" tabindex="0" hidden>
+        <div class="get-code"><pre><span class="p">$</span>claude plugin marketplace add caviri/c4-model-agentic-plugin --scope project
+<span class="p">$</span>claude plugin install c4-model-agentic-plugin@c4-model-agentic-plugin --scope project</pre>
+          <button type="button" class="copy" data-copy="claude plugin marketplace add caviri/c4-model-agentic-plugin --scope project&#10;claude plugin install c4-model-agentic-plugin@c4-model-agentic-plugin --scope project">copy</button></div>
+        <p class="get-note">Run in your repository: both land in <code>.claude/settings.json</code>, so teammates are offered the plugin.</p>
+      </div>
+      <div class="get-panel" role="tabpanel" id="get-src" aria-labelledby="get-t-src" tabindex="0" hidden>
+        <div class="get-code"><pre><span class="p">$</span>git clone https://github.com/caviri/c4-model-agentic-plugin
+<span class="p">$</span>claude --plugin-dir ./c4-model-agentic-plugin</pre>
+          <button type="button" class="copy" data-copy="git clone https://github.com/caviri/c4-model-agentic-plugin&#10;claude --plugin-dir ./c4-model-agentic-plugin">copy</button></div>
+        <p class="get-note">Try it for one session without installing anything.</p>
+      </div>
+      <div class="get-panel" role="tabpanel" id="get-mcp" aria-labelledby="get-t-mcp" tabindex="0" hidden>
+        <div class="get-code"><pre><span class="p">$</span>git clone https://github.com/caviri/c4-model-agentic-plugin
+<span class="p">$</span>cd c4-model-agentic-plugin/mcp &amp;&amp; npm ci
+<span class="p">$</span>claude mcp add c4-explorer -- node "$PWD/server.mjs" --stdio</pre>
+          <button type="button" class="copy" data-copy="git clone https://github.com/caviri/c4-model-agentic-plugin&#10;cd c4-model-agentic-plugin/mcp &amp;&amp; npm ci&#10;claude mcp add c4-explorer -- node &quot;$PWD/server.mjs&quot; --stdio">copy</button></div>
+        <p class="get-note">The explorer as MCP tools, without the plugin. For ChatGPT or Claude on the web, host it and add its URL: <a href="mcp/#connect-it">how</a>.</p>
+      </div>
     </div>
   </div>
 
@@ -136,13 +187,14 @@
         <div class="tabs" role="tablist" aria-label="Generated page">
           <button type="button" role="tab" aria-selected="true" data-src="demo/explorer/index.html" data-full="example/explorer/">Architecture explorer</button>
           <button type="button" role="tab" aria-selected="false" data-src="demo/deck/index.html" data-full="example/deck/">Project deck</button>
+          <button type="button" role="tab" aria-selected="false" data-src="demo/stories/index.html" data-full="example/stories/">User stories</button>
         </div>
         <span class="spacer"></span>
         <button type="button" class="btn btn-small btn-tour" id="tour" hidden>▶ Take the tour</button>
         <a class="btn btn-small btn-ghost" id="live-full" href="example/explorer/">Full page ↗</a>
       </div>
       <div class="live-stage">
-        <iframe id="live-frame" src="demo/explorer/index.html" title="Architecture explorer generated for the example project" loading="lazy" allow="fullscreen"></iframe>
+        <iframe id="live-frame" src="demo/explorer/index.html" title="Architecture explorer generated for the example project" loading="lazy" allow="fullscreen; microphone"></iframe>
         <p class="tour-cap" id="tour-cap" hidden></p>
       </div>
     </figure>
@@ -252,6 +304,27 @@
       <img src="img/deck-containers.png" alt="" loading="lazy">
       <img src="img/deck-title.png" alt="Title slide of the example deck" loading="lazy">
     </a>
+  </div>
+</section>
+
+<!-- ============================== user stories ============================== -->
+<section class="band band-stories" id="stories">
+  <div class="wrap stories-grid">
+    <div>
+      <p class="kicker">And user stories</p>
+      <h2>Stories your team can draw and talk over</h2>
+      <ul class="ticks">
+        <li>One page per project: who wants what and why, the screens they see, the acceptance criteria checked against the code, and each journey through the architecture</li>
+        <li>Readers mark up any screen: pen, highlighter, arrows, boxes and numbered pins with notes, plus a comment</li>
+        <li>Record a voice note while you draw: the strokes are timed to your voice and replay with it</li>
+        <li>Download a story as one HTML file with its screens, drawings, comments and audio, send it, and import the files that come back. A script turns all of it into Markdown for the next round of work</li>
+      </ul>
+      <div class="stories-ctas"><a class="btn" href="stories/">User stories and feedback <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="example/stories/">Open the example</a></div>
+    </div>
+    <figure class="stories-shot">
+      <a href="example/stories/"><img src="img/stories-replay.png" alt="A user story page of the example: a wireframe of the annotate page with a red ring around the label field, a box around the Submit button, an arrow, a highlighted line and a numbered pin; beside it a feedback card with a comment, the pin's note and a voice note playing at 0:04, its timeline ticked where each stroke was drawn, and the transcript line being spoken shown over the screen" loading="lazy"></a>
+      <figcaption>A voice note replaying on the example: the arrow is drawn back as the voice reaches it. Demonstration feedback (DEMO DATA).</figcaption>
+    </figure>
   </div>
 </section>
 
@@ -367,7 +440,7 @@
       <pre><span class="p">›</span> /plugin marketplace add caviri/c4-model-agentic-plugin
 <span class="p">›</span> /plugin install c4-model-agentic-plugin@c4-model-agentic-plugin</pre>
       <div class="term-row"><span class="c">Then, in the project to explain</span><button type="button" class="copy" data-copy="/c4-model-agentic-plugin:explain-project">copy</button></div>
-      <pre><span class="p">›</span> /c4-model-agentic-plugin:explain-project <span class="arg">[deck | explorer] [audience or focus]</span></pre>
+      <pre><span class="p">›</span> /c4-model-agentic-plugin:explain-project <span class="arg">[deck | explorer | stories] [audience or focus]</span></pre>
     </div>
   </div>
 </section>
@@ -383,6 +456,7 @@
       <a href="explorer/">Empty explorer</a>
       <a href="data/">Schemas and data</a>
       <a href="deck/">Deck guide</a>
+      <a href="stories/">User stories</a>
       <a href="history/">History</a>
       <a href="mcp/">ChatGPT and Claude</a>
       <a href="ontology/">Ontology</a>

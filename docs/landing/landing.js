@@ -2,7 +2,8 @@
    1. the hero scene: a C4 "zoom" from the system context to a sequence drawn inside the API container,
       a few keyframe states tweened by a small engine (camera = SVG viewBox);
    2. the live example window: tabs, and a guided tour that drives the real explorer through its API;
-   3. copy buttons. */
+   3. copy buttons;
+   4. the install picker in the hero. */
 (function () {
   'use strict';
   var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -349,4 +350,38 @@
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
     });
   });
+
+  /* ======================================================================
+     4. the install picker in the hero: tabs (arrow keys, Home, End), the last choice remembered
+     ====================================================================== */
+  var get = document.getElementById('get');
+  if (get) {
+    var gtabs = [].slice.call(get.querySelectorAll('[role="tab"]'));
+    var pick = function (tab, focus) {
+      gtabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+      if (focus) tab.focus();
+      tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      try { localStorage.setItem('c4-install', tab.getAttribute('data-get')); } catch (e) {}
+    };
+    gtabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { pick(t); });
+      t.addEventListener('keydown', function (e) {
+        var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? gtabs.length - 1 : null;
+        if (j === null) return;
+        e.preventDefault(); pick(gtabs[(j + gtabs.length) % gtabs.length], true);
+      });
+    });
+    var saved = null;
+    try { saved = localStorage.getItem('c4-install'); } catch (e) {}
+    var first = gtabs.filter(function (t) { return t.getAttribute('data-get') === saved; })[0];
+    if (first) {
+      gtabs.forEach(function (t) { t.setAttribute('aria-selected', t === first ? 'true' : 'false'); t.tabIndex = t === first ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = t !== first; });
+    }
+  }
 })();

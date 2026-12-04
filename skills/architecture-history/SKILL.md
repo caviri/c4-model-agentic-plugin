@@ -17,7 +17,7 @@ Files in this skill (`${CLAUDE_PLUGIN_ROOT}/skills/architecture-history/`):
 - `scripts/history-core.js`: the element-level comparison, shared by the command line and the page: boxes, arrows,
   scenarios and their steps, variants, settings, and the data layer (schemas, entities with field-level changes,
   relations, what steps and arrows read and write).
-- `scripts/make-demo-history.mjs`: builds a demonstration repository (fictional authors) for trying the skill.
+- `scripts/make-demo-history.mjs`: builds a demonstration repository (fictional authors): the plugin's example growing one basic function at a time, for trying the skill. The example's shipped history is built from it.
 - `scripts/check-timeline-options.mjs`: a regression check of `timeline`'s options on that demonstration repository.
 - `references/workflows.md`: choosing source and resolution, the four workflows, regenerating a missing or stale model,
   the page, the command reference. Read it before step 1.

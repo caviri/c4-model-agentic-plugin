@@ -4,14 +4,17 @@
 // the text is the one the page shows for the same view. For a README, a pull request description or a wiki: GitHub,
 // GitLab and most wikis draw ```mermaid blocks.
 // Usage: node model-to-mermaid.mjs <model.js | page.html | graph.(ttl|jsonld|nt|nq|rete)> [--level N] [--open a,b]
-//          [--variant id] [--syntax flowchart|c4] [--direction TB|LR] [--all] [--out file] [--template explorer.html]
+//          [--variant id] [--syntax flowchart|c4] [--direction TB|LR] [--all] [--deployment [env]] [--out file] [--template explorer.html]
 //   Without --level and --open: the model's opening view (view.open, else view.startLevel, else level 2).
 //   --open a,b   exactly these boxes open (and the boxes around them), as #open= in the page's URL
 //   --variant id only the boxes and relationships of that variant
 //   --syntax     flowchart (default: open boxes as nested subgraphs, the explorer's colours) or c4 (Mermaid's C4Context,
 //                C4Container or C4Component, chosen from the deepest level drawn, with technology and descriptions)
 //   --all        one Markdown file: the system context, the containers, and what is inside each container (its
-//                components), each diagram under a heading in a ```mermaid block
+//                components), each diagram under a heading in a ```mermaid block; and, with a deployment, one
+//                C4Deployment diagram per environment
+//   --deployment [env]  the deployment of one environment (the first when no id follows) as Mermaid C4Deployment, as
+//                the page's Deployment view draws it
 //   Without --out the text goes to standard output. A graph is read as model-from-rdf.mjs reads it.
 // Exit code: 0 = written, 1 = the model has errors (the page's validator), 2 = usage / unreadable input.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -65,6 +68,11 @@ export function markdownAll(A, archCore, model, { syntax = 'flowchart', directio
     const v = Object.assign({}, s.view, variant ? { variant } : {});
     parts.push('## ' + s.heading, '', s.note, '', '```mermaid', A.fromView(model, v, { syntax, direction, core: C }).replace(/\s+$/, ''), '```', '');
   }
+  // the deployment: one C4Deployment diagram per environment
+  (model.deployment && Array.isArray(model.deployment.environments) ? model.deployment.environments : []).forEach((env) => {
+    const B = env && A.deployment ? A.deployment(model, env.id) : null;
+    if (B) parts.push('## Deployment · ' + B.view.envName, '', 'Where the containers run in ' + B.view.envName + ': deployment nodes nested, the instances of containers and software systems on them, and the relationships between them.', '', '```mermaid', B.text.replace(/\s+$/, ''), '```', '');
+  });
   return parts.join('\n');
 }
 
@@ -72,12 +80,13 @@ export function markdownAll(A, archCore, model, { syntax = 'flowchart', directio
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const USAGE = 'Usage: node model-to-mermaid.mjs <model.js | page.html | graph.(ttl|jsonld|nt|rete)> [--level N] [--open a,b] [--variant id]\n' +
-    '         [--syntax flowchart|c4] [--direction TB|LR] [--all] [--out file] [--template explorer.html]';
+    '         [--syntax flowchart|c4] [--direction TB|LR] [--all] [--deployment [env]] [--out file] [--template explorer.html]';
   if (args.includes('--help') || args.includes('-h')) { console.log(USAGE); process.exit(0); }
   const VALUE = ['--level', '--open', '--variant', '--syntax', '--direction', '--out', '--template'], FLAGS = ['--all'];
   const o = {}, rest = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
+    if (a === '--deployment') { o.deployment = i + 1 < args.length && !args[i + 1].startsWith('--') && !/\.(js|html?|ttl|jsonld|nt|nq|rete)$/i.test(args[i + 1]) ? args[++i] : true; continue; }   // an environment id, or the first
     if (VALUE.includes(a)) { if (i + 1 >= args.length) { console.error(a + ' needs a value.\n' + USAGE); process.exit(2); } o[a.slice(2)] = args[++i]; }
     else if (FLAGS.includes(a)) o[a.slice(2)] = true;
     else if (a.startsWith('--')) { console.error('Unknown option ' + a + '.\n' + USAGE); process.exit(2); }
@@ -100,7 +109,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const unknown = (open || []).filter((id) => !C.byId[id]);
   if (unknown.length) { console.error('No box with id ' + unknown.map((x) => '"' + x + '"').join(', ') + '.'); process.exit(2); }
   let text, what;
-  if (o.all) { text = markdownAll(A.archMermaid, A.archCore, model, { syntax, direction, variant: o.variant || null, source: basename(rest[0]) }); what = allViews(C).length + ' diagrams'; }
+  if (o.deployment) {
+    const envs = model.deployment && Array.isArray(model.deployment.environments) ? model.deployment.environments : [];
+    if (!envs.length) { console.error('This model has no deployment.'); process.exit(2); }
+    if (o.deployment !== true && !envs.some((e) => e && e.id === o.deployment)) { console.error('No environment "' + o.deployment + '". Environments: ' + envs.map((e) => e.id).join(', ') + '.'); process.exit(2); }
+    const B = A.archMermaid.deployment(model, o.deployment === true ? null : o.deployment);
+    text = B.text; what = 'C4Deployment, ' + B.nodes + ' items, ' + B.edges + ' arrows: ' + B.title;
+  }
+  else if (o.all) { text = markdownAll(A.archMermaid, A.archCore, model, { syntax, direction, variant: o.variant || null, source: basename(rest[0]) }); what = allViews(C).length + ' diagrams'; }
   else {
     const view = open ? { open } : o.level ? { level: +o.level } : null;
     const B = A.archMermaid.build(model, view ? Object.assign(view, o.variant ? { variant: o.variant } : {}) : (o.variant ? { variant: o.variant, open: A.archMermaid.view(model, null).open } : null), { syntax, direction, core: C });

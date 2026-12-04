@@ -12,7 +12,7 @@ import { normalizeModel, rdf } from '../lib/template.mjs';
 
 // the explorer's agent tools the server offers: the ones that read a model, and edit_model (the page's apply_edits as a pure
 // function: a model in, the edited model out); never the page's view or edit tools
-const TOOLS = ['get_method', 'github_tree', 'github_read_file', 'github_search', 'validate_model', 'export_rdf', 'model_from_rdf', 'show_explorer', 'build_explorer_page', 'import_schema', 'list_elements', 'get_element', 'list_relationships', 'get_layout', 'get_mermaid', 'query_sparql', 'list_schemas', 'get_entity', 'search_icons', 'edit_model'];
+const TOOLS = ['get_method', 'github_tree', 'github_read_file', 'github_search', 'validate_model', 'export_rdf', 'model_from_rdf', 'show_explorer', 'build_explorer_page', 'import_schema', 'list_elements', 'get_element', 'list_relationships', 'get_layout', 'get_mermaid', 'query_sparql', 'list_schemas', 'get_entity', 'search_icons', 'edit_model', 'check_coherence'];
 const IAT = join(REPO, 'examples/image-annotation-tool');
 const read = (f) => readFileSync(join(IAT, f), 'utf8');
 const TRIPLES = rdf(EXAMPLE, []).tripleCount;
@@ -213,6 +213,26 @@ for (const transport of ['stdio', 'http']) {
       assert.equal(none.isError, true); assert.match(textOf(none), /Give text/);
       const show = await c.callTool({ name: 'show_explorer', arguments: { model: EXAMPLE, view: { tab: 'data', entity: 'tasks.status' } } });
       assert.ok(!show.isError); assert.doesNotMatch(textOf(show), /Unknown ids/);
+    });
+
+    test('check_coherence: the coherence rules on a model, with stable ids, filters and dismissals', async () => {
+      const r = JSON.parse(textOf(await c.callTool({ name: 'check_coherence', arguments: { model: EXAMPLE } })));
+      assert.equal(r.rules.length, 16); assert.equal(r.counts.warning, 5); assert.equal(r.counts.error, 0);
+      const step = r.findings.find((f) => f.id === 'flow.step-without-arrow@review#5');
+      assert.ok(step, r.findings.map((f) => f.id).join(', '));
+      assert.ok(step.why && step.fix && step.focus.some((x) => x.kind === 'step' && x.scenario === 'review' && x.step === 5));
+      // only warnings and worse; one rule
+      const w = JSON.parse(textOf(await c.callTool({ name: 'check_coherence', arguments: { model: EXAMPLE, severity: 'warning' } })));
+      assert.ok(w.findings.length === 5 && w.findings.every((f) => f.severity === 'warning'));
+      const one = JSON.parse(textOf(await c.callTool({ name: 'check_coherence', arguments: { model: EXAMPLE, rules: ['flow.call-without-arrow'] } })));
+      assert.deepEqual(one.rules.map((x) => x.id), ['flow.call-without-arrow']); assert.equal(one.findings.length, 3);
+      assert.equal((await c.callTool({ name: 'check_coherence', arguments: { model: EXAMPLE, rules: ['no.such-rule'] } })).isError, true);
+      // a dismissal in the model: left out, then listed with its reason
+      const m = JSON.parse(JSON.stringify(EXAMPLE)); m.view = Object.assign({}, m.view, { coherence: { ignore: [{ rule: 'flow.step-without-arrow', focus: 'review#5', reason: 'drawn on purpose' }] } });
+      const d = JSON.parse(textOf(await c.callTool({ name: 'check_coherence', arguments: { model: m } })));
+      assert.equal(d.counts.dismissed, 1); assert.ok(!d.findings.some((f) => f.id === 'flow.step-without-arrow@review#5'));
+      const d2 = JSON.parse(textOf(await c.callTool({ name: 'check_coherence', arguments: { model: m, dismissed: true } })));
+      assert.equal(d2.findings.find((f) => f.id === 'flow.step-without-arrow@review#5').dismissed, 'drawn on purpose');
     });
 
     test('the explorer\'s own agent tools: list_elements, get_element, get_mermaid, query_sparql', async () => {

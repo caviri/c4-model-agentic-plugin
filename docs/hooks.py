@@ -1,17 +1,21 @@
 """MkDocs hook: things the site publishes that MkDocs does not build.
 
-- The explorer and the deck that the plugin produced for examples/image-annotation-tool are copied into
-  the built site under demo/, unchanged (the explorer with its img/ folder), and the pages in docs/example/ show
-  them in a frame. The example
-  folder stays the single source: rebuild the example and the docs pick it up.
+- The explorer, the deck and the user stories page that the plugin produced for examples/image-annotation-tool are
+  copied into the built site under demo/ (the explorer with its img/ folder; the deck and the stories page are one
+  file each, the stories page with its screens inside), and the pages in docs/example/ show them in a frame. The
+  example folder stays the single source: rebuild the example and the docs pick it up. Besides the origin-trial token
+  (below), the copies change in one way: the example's folders have other names on the site (architecture-explorer/
+  is demo/explorer/), so links from one page to another are pointed at the site's names (the stories page links each
+  journey to the explorer).
 - docs/landing/ is the hand-made landing page. It replaces the index.html MkDocs writes for docs/index.md.
 - docs/playground/index.html, the empty explorer (built by build-explorer.mjs from docs/playground/model.js), is
   published at explorer/, full screen, the way the landing page replaces the home page; the explorer guide is
   explorer-guide/. Old links to guide sections (explorer/#mermaid) are sent on to explorer-guide/#mermaid by a small
   script added to that page only, so the explorer's own URL states (explorer/#level=2) keep working.
 - WEBMCP_ORIGIN_TRIAL (an environment variable of the docs build) or extra.webmcp_origin_trial in mkdocs.yml: a WebMCP
-  origin-trial token for the site's origin, added as <meta http-equiv="origin-trial"> to the empty explorer and the
-  example's explorer and deck. Without it nothing is added (the pages then need the browser flag).
+  origin-trial token for the site's origin, added as <meta http-equiv="origin-trial"> to the pages that offer WebMCP
+  tools: the empty explorer and the example's explorer and deck (not the stories page, which has none and would carry
+  the token into every story downloaded from it). Without it nothing is added (the pages then need the browser flag).
 - The plugin icon (.claude-plugin/) becomes the site's logo and favicon under assets/.
 - The ontology's Turtle files (ontology/**/*.ttl) are published as they are under ontology/, so the namespace
   .../ontology/c4# has its file at .../ontology/c4.ttl. The term reference pages (docs/ontology/c4.md, c4-data.md,
@@ -58,11 +62,20 @@ def into_head(page, extra):
     at = c.end() if c else m.end()
     return page[:at] + extra + page[at:]
 
-# site path -> (source folder, files to copy; index.html is required)
+# site path -> (source folder, files and folders to copy; index.html is required)
 DEMOS = {
-    "demo/explorer": (OUTPUT / "architecture-explorer", ["index.html", "model.js", "architecture.jsonld", "architecture.ttl", "architecture.rete"]),
+    "demo/explorer": (OUTPUT / "architecture-explorer", ["index.html", "model.js", "architecture.jsonld", "architecture.ttl", "architecture.rete", "img"]),
     "demo/deck": (OUTPUT / "project-deck", ["index.html"]),
+    "demo/stories": (OUTPUT / "user-stories", ["index.html", "stories.jsonld", "stories.ttl"]),
 }
+
+
+def relink(page):
+    """Links from one example page to another ("../architecture-explorer/index.html" in the stories page's data) point
+    where the site publishes that page ("../explorer/index.html")."""
+    for target, (source, _) in DEMOS.items():
+        page = page.replace(f'"../{source.name}/', f'"../{Path(target).name}/')
+    return page
 
 
 def on_files(files, config, **kwargs):
@@ -177,11 +190,14 @@ def on_post_build(config, **kwargs):
         for name in names:
             if (source / name).is_file():
                 shutil.copy2(source / name, dest / name)
+            # a folder: the explorer's img/, the pictures it shows from files next to it (build-explorer.mjs copies
+            # them there); the stories page has its screens inside, so its img/ (their source) stays behind
+            elif (source / name).is_dir():
+                shutil.copytree(source / name, dest / name, dirs_exist_ok=True)
         page = dest / "index.html"
-        page.write_text(into_head(page.read_text(encoding="utf-8"), origin_trial(config)), encoding="utf-8")
-        # the images a page shows from files next to it (build-explorer.mjs copies them there): img/ goes along
-        if (source / "img").is_dir():
-            shutil.copytree(source / "img", dest / "img", dirs_exist_ok=True)
+        text = relink(page.read_text(encoding="utf-8"))
+        # the token only where WebMCP tools are registered (document.modelContext / navigator.modelContext)
+        page.write_text(into_head(text, origin_trial(config) if "modelContext" in text else ""), encoding="utf-8")
 
     # the empty explorer, full screen at explorer/
     if not (PLAYGROUND / "index.html").is_file():

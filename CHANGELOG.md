@@ -1,0 +1,67 @@
+# Changelog
+
+All notable changes to this plugin. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
+versions follow [Semantic Versioning](https://semver.org/). A release is cut by tagging `vX.Y.Z` once the section below
+carries its date: see [Releases](docs/development.md#releases).
+
+## [0.1.0] - Unreleased
+
+The first release.
+
+### Skills and commands
+
+- **explore-project**: explores a codebase with a playbook and a question bank and writes `project-brief.md`, the
+  source every other page is built from. `/explain-project` runs the whole chain.
+- **project-deck**: a self-contained reveal.js deck that explains what the project is about, with diagrams, code
+  slides and animations.
+- **architecture-explorer**: a C4 model page, from system context down to code, built from one `model.js`, plus a
+  guide to modelling with C4 (what is a system, a container, a component; anti-patterns; a review checklist).
+- **architecture-history**: the architecture at each commit, compared version by version in the explorer
+  (`/architecture-history`).
+- **user-stories**: who does what and why, each story's journey through the system, acceptance criteria checked
+  against the code, and the screens people see, which readers annotate with drawings and voice notes; optionally the
+  stories as an RDF graph (`c4us:`) linked to the architecture's graph, readers' feedback only on request.
+- **update-communications**: brings pages made by an older version up to date (`/update-communications`): it reads
+  the version stamp every page now carries, recovers what only a page holds (a model edited in the page, its history,
+  readers' notes), migrates old formats, rebuilds, backs up and reports.
+
+### Architecture explorer
+
+- Map, Pinned board, Dynamic view (collaboration, sequence, steps), Data view (schemas, entities, the data each step
+  reads and writes) and Deployment view (one C4 deployment diagram per environment), in six colour themes, with every
+  view addressable from the URL. The Pinned board and the sequences pan and zoom like the map; pinned boxes sit in
+  frames for the box they belong to.
+- Boxes open in place; arrows are routed around boxes and around open boxes that are not theirs. Labels sit in the
+  boxes as IN and OUT rows (or on the arrows), with a card per arrow and a click that selects a connection.
+- A scenario plays inside an open container as a numbered collaboration diagram (`⇄ flow`), step by step, with the
+  people who act in it and an optional left-to-right layout; the map and the scenario's sequence side by side (`V`),
+  in step; a sequence inside a box takes its arrows on the message rows they carry.
+- Arrange (`R`): Tidy, Flow left → right or top → bottom, or Layers, for the whole map or one box, as the reader's
+  own layout or, in edit mode, the model's `at`.
+- Zoomed out, names stay readable, the pointer shows a box at full size, and a click collects boxes; long text
+  slides by under the pointer (Long text); a status bar along the bottom says what is open, selected, hidden or
+  moved.
+- The frame beyond the view names where arrows go, the minimap is coloured by type, and readers can move boxes,
+  hide them, pin them and keep their layout.
+- Edit mode: a tool rail on the left (the `✎ edit` handle), drag new boxes by C4 level, edit a box in a card on the
+  map, colour boxes and arrows with swatches, draw connections from a box's dots, undo, and download the model, the
+  page, the graph or everything as a ZIP. Boxes a reader moved keep their places in edit mode.
+- Coherence checks (Issues): rules over the RDF graph (rete-graph; also as SHACL-SPARQL shapes) find steps no arrow
+  carries, data out of reach, one-sided queues, call cycles and lifecycle gaps; the Issues area shows each finding
+  with a verdict, a small diagram, how it was found and a run log; agents go through them with `list_issues` →
+  `next_issue` → … → `recheck_issues`, and dismissals carry a reason in the model.
+- History: long histories show a window of versions with a settings dialog (milestones, the last N, kinds, dates,
+  an author); the example ships a simulated history of the project growing one function at a time (DEMO DATA).
+- Exports: SVG, PNG, HTML of the view on screen; the whole explorer as one file; Mermaid (flowchart or C4) with edits
+  applied back; RDF as JSON-LD, Turtle or `.rete`, with the `c4:`, `c4d:`, `c4v:` and `c4h:` ontology.
+- Agents in the page: WebMCP tools to look at, navigate and edit the model.
+- Scripts: `build-explorer.mjs`, `check-model.mjs` (validator, layout report, modelling hints, `--arrange`,
+  `--coherence`), `check-coherence.mjs`, schema import, Mermaid and RDF round trips, icon suggestions, screenshots.
+- Every page says where it comes from: a version stamp in its head and a credit line linking to this repository.
+
+### MCP server
+
+- `mcp/`: a remote MCP server with an MCP Apps widget that builds C4 models as RDF in ChatGPT or Claude and shows
+  the explorer inline; a container image and a Hugging Face Space recipe.
+
+[0.1.0]: https://github.com/caviri/c4-model-agentic-plugin/releases/tag/v0.1.0

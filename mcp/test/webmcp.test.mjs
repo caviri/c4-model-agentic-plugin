@@ -16,9 +16,9 @@ const noFonts = (h) => h.replace(/<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com
 const withoutTools = (h) => h.replace(/<script id="tools">[\s\S]*?<\/script>\s*/, '');
 // the example has a data layer, so the data tools (get_entity, list_schemas, show_data) are there too; the page has the
 // editor, so the edit tools are registered from the start (the first edit the reader applies turns edit mode on)
-const READ_AND_VIEW = ['close_boxes', 'focus_element', 'get_element', 'get_entity', 'get_instructions', 'get_layout', 'get_mermaid', 'get_model', 'get_rdf', 'get_view', 'hide_elements',
-  'list_elements', 'list_relationships', 'list_schemas', 'open_boxes', 'open_level', 'search_icons', 'select_elements', 'select_relationships', 'set_labels', 'set_theme', 'show_data', 'show_flows', 'show_scenario', 'unhide_elements', 'zoom_to'];
-const EDIT = ['add_element', 'apply_edits', 'connect_elements', 'delete_element', 'delete_relationship', 'group_elements', 'move_element', 'redo_edit', 'rename_element', 'undo_edit', 'update_element', 'update_relationship'];
+const READ_AND_VIEW = ['arrange_boxes', 'close_boxes', 'focus_element', 'focus_issue', 'get_element', 'get_entity', 'get_instructions', 'get_issue', 'get_layout', 'get_mermaid', 'get_model', 'get_rdf', 'get_view', 'hide_elements',
+  'list_elements', 'list_issues', 'list_relationships', 'list_schemas', 'next_issue', 'open_boxes', 'open_level', 'recheck_issues', 'search_icons', 'select_elements', 'select_relationships', 'set_labels', 'set_theme', 'show_collaboration', 'show_data', 'show_flows', 'show_scenario', 'unhide_elements', 'zoom_to'];
+const EDIT = ['add_element', 'apply_edits', 'connect_elements', 'delete_element', 'delete_relationship', 'dismiss_issue', 'group_elements', 'move_element', 'redo_edit', 'rename_element', 'restore_issue', 'undo_edit', 'update_element', 'update_relationship'];
 let withFlag, without, files = {};
 
 before(async () => {
@@ -82,14 +82,27 @@ test('explorer: the tools register and answer on the example', { skip }, async (
   assert.match(await call(page, 'set_theme', { theme: 'neon' }), /^Error: Unknown theme/);
   assert.match(await call(page, 'open_level', { level: 3 }), /level 3/);
   await settle();
-  // the arrow labels in the boxes: rows under the boxes, in the URL and in get_view; back on the arrows
-  const lb = JSON.parse(await call(page, 'set_labels', { mode: 'box', inputs: true }));
-  assert.deepEqual([lb.mode, lb.inputs, lb.outputs], ['box', true, true]);
-  await settle();
-  assert.ok(await page.evaluate(() => location.hash.includes('labels=box') && location.hash.includes('io=in,out') && document.querySelectorAll('#map .io-r').length > 0), 'rows drawn, in the URL');
+  // the arrow labels: in the boxes by default (IN and OUT unfolded), so not in the URL; on the arrows (labels=arrow); in the
+  // boxes again with IN folded (io=out); then the default again
   assert.equal(JSON.parse(await call(page, 'get_view', {})).labels.mode, 'box');
   assert.equal(JSON.parse(await call(page, 'set_labels', { mode: 'arrow' })).mode, 'arrow');
   await settle();
+  assert.ok(await page.evaluate(() => location.hash.includes('labels=arrow') && document.querySelectorAll('#map .io-r').length === 0), 'on the arrows, in the URL');
+  const lb = JSON.parse(await call(page, 'set_labels', { mode: 'box', inputs: false }));
+  assert.deepEqual([lb.mode, lb.inputs, lb.outputs], ['box', false, true]);
+  await settle();
+  assert.ok(await page.evaluate(() => !location.hash.includes('labels=') && location.hash.includes('io=out') && document.querySelectorAll('#map .io-r').length > 0), 'rows drawn, IN folded in the URL');
+  assert.deepEqual(JSON.parse(await call(page, 'set_labels', { inputs: true })).inputs, true);
+  await settle();
+  assert.ok(await page.evaluate(() => !location.hash.includes('io=')), 'the default again: nothing in the URL');
+  // arranging the boxes inside one box: a view of the reader's own (the model keeps its cells), then back
+  const ar = JSON.parse(await call(page, 'arrange_boxes', { strategy: 'tidy', box: 'worker' }));
+  assert.equal(ar.groups.length, 1); assert.equal(ar.groups[0].box, 'worker');
+  assert.ok(ar.crossings[1] <= ar.crossings[0], 'not more crossings');
+  if (ar.applied === 'view') assert.ok(await page.evaluate(() => Object.keys(window.ARCH_EXPLORER.api.moves()).includes('worker')), 'kept as the reader\'s moves');
+  assert.match(await call(page, 'arrange_boxes', { reset: true }), /back where the model has it/);
+  await settle();
+  assert.equal(await page.evaluate(() => Object.keys(window.ARCH_EXPLORER.api.moves()).length), 0);
   // flows on the map: two scenarios painted in their colours, in the URL, in get_view; [] turns them off
   const fl = JSON.parse(await call(page, 'show_flows', { ids: ['upload', 'review'] }));
   assert.deepEqual(fl.shown.map((f) => [f.id, f.color]), [['upload', 'blue'], ['review', 'violet']]);
@@ -100,6 +113,18 @@ test('explorer: the tools register and answer on the example', { skip }, async (
   await page.screenshot({ path: join(OUT, 'webmcp-01-explorer-after-tools.png') });
   assert.match(await call(page, 'show_flows', { ids: [] }), /No flow is painted/);
   assert.equal(await page.evaluate(() => document.querySelectorAll('#L-flows *').length), 0);
+  // a flow played inside a box: the box opens, the steps numbered as drawn (some across its border), the bar, in the URL and
+  // in get_view; a box with nothing inside or an unknown scenario is refused; off leaves it
+  const co = JSON.parse(await call(page, 'show_collaboration', { box: 'api', scenario: 'upload', step: 2 }));
+  assert.deepEqual([co.box, co.scenario, co.step], ['api', 'upload', 2]);
+  assert.ok(co.list.length > 2 && co.list.some((s) => s.crosses), 'the steps, some across the border');
+  await settle();
+  assert.ok(await page.evaluate(() => location.hash.includes('collab=api:upload') && location.hash.includes('cstep=2') && document.querySelectorAll('#L-ftags .co-msg').length === 1 && !document.getElementById('cobar').hidden), 'drawn, the bar, in the URL');
+  assert.deepEqual(JSON.parse(await call(page, 'get_view', {})).collaboration.box, 'api');
+  assert.match(await call(page, 'show_collaboration', { box: 'admin' }), /^Error: "admin" has nothing inside it/);
+  assert.match(await call(page, 'show_collaboration', { box: 'api', scenario: 'nope' }), /^Error: No scenario "nope"/);
+  assert.match(await call(page, 'show_collaboration', { off: true }), /No flow is played/);
+  assert.ok(await page.evaluate(() => document.getElementById('cobar').hidden && !location.hash.includes('collab=')), 'left');
   assert.deepEqual(errs, []);
   await page.close();
 });
@@ -164,11 +189,13 @@ test('explorer without WebMCP: nothing registers and the page draws exactly as w
   assert.equal(await a.page.evaluate(() => typeof document.modelContext), 'undefined');
   assert.equal(await a.page.evaluate(() => typeof window.ARCH_TOOLS.page.registered), 'undefined', 'no registration attempted');
   assert.ok(await a.page.evaluate(() => typeof window.archTools.call === 'function' && window.archTools.list().some((t) => t.name === 'apply_edits')), 'the bridge for browser automation is there');
-  await settle(800);
+  // the minimap's dashed frames can be anti-aliased a level apart from one load to the next (the markup is compared above)
+  const still = (p) => p.evaluate(() => { const s = document.createElement('style'); s.textContent = '#minimap { visibility: hidden !important; }'; document.head.appendChild(s); });
+  await settle(800); await still(a.page);
   const sa = await snap(a.page), pa = await a.page.screenshot();
   assert.deepEqual(a.errs, []); await a.page.close();
   const b = await open(without, files.noTools);
-  await settle(800);
+  await settle(800); await still(b.page);
   const sb = await snap(b.page), pb = await b.page.screenshot();
   assert.deepEqual(b.errs, []); await b.page.close();
   assert.deepEqual(sa.counts, sb.counts); assert.equal(sa.map, sb.map); assert.equal(sa.panel, sb.panel); assert.equal(sa.bar, sb.bar); assert.equal(sa.hash, sb.hash);

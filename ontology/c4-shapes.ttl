@@ -338,6 +338,7 @@ c4s:ModelViewShape a sh:NodeShape ;
     sh:property [ sh:path c4v:levelNames ; sh:maxCount 1 ] ;
     sh:property [ sh:path ( c4v:levelNames [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ; sh:datatype xsd:string ] ;
     sh:property [ sh:path c4v:legendEntry ; sh:class c4v:LegendEntry ] ;
+    sh:property [ sh:path c4v:dismissal ; sh:class c4v:Dismissal ] ;
     sh:property [ sh:path c4v:sourceHost ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
     sh:property [ sh:path c4v:fileTemplate ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
     sh:property [ sh:path c4v:dirTemplate ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
@@ -355,6 +356,16 @@ c4s:PrefixDeclarationShape a sh:NodeShape ;
     sh:targetClass sh:PrefixDeclaration ;
     sh:property [ sh:path sh:prefix ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
     sh:property [ sh:path sh:namespace ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:anyURI ] .
+
+c4s:DismissalShape a sh:NodeShape ;
+    sh:targetClass c4v:Dismissal ;
+    sh:property [ sh:path c4v:coherenceRule ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path c4v:focusKey ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path dcterms:description ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path dcterms:creator ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path dcterms:date ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" ] ;
+    sh:property [ sh:path c4v:order ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path [ sh:inversePath c4v:dismissal ] ; sh:minCount 1 ; sh:class c4:Model ] .
 
 c4s:LegendEntryShape a sh:NodeShape ;
     sh:targetClass c4v:LegendEntry ;
@@ -466,8 +477,8 @@ c4s:IconShape a sh:NodeShape ;
     sh:targetSubjectsOf c4v:icon ;
     sh:property [ sh:path c4v:icon ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ;
                   sh:message "One icon per box, arrow, scenario, schema or entity (c4v:icon): a reference such as database, si:postgresql or tabler:cloud." ] ;
-    sh:property [ sh:path rdf:type ; sh:qualifiedValueShape [ sh:in ( c4:Element c4:Relationship c4:Scenario c4d:Schema c4d:Entity ) ] ; sh:qualifiedMinCount 1 ;
-                  sh:message "Only an element, a relationship, a scenario, a schema or an entity has an icon (c4v:icon)." ] .
+    sh:property [ sh:path rdf:type ; sh:qualifiedValueShape [ sh:in ( c4:Element c4:Relationship c4:Scenario c4d:Schema c4d:Entity c4:DeploymentNode c4:InfrastructureNode ) ] ; sh:qualifiedMinCount 1 ;
+                  sh:message "Only an element, a relationship, a scenario, a schema, an entity, a deployment node or an infrastructure node has an icon (c4v:icon)." ] .
 
 c4s:IconColorShape a sh:NodeShape ;
     sh:targetSubjectsOf c4v:iconColor ;
@@ -486,3 +497,62 @@ c4s:IconDefinitionShape a sh:NodeShape ;
     sh:property [ sh:path dcterms:license ; sh:maxCount 1 ; sh:nodeKind sh:IRIOrLiteral ] ;
     sh:property [ sh:path [ sh:inversePath c4v:iconDefinition ] ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:Model ;
                   sh:message "An icon definition belongs to the model (c4v:iconDefinition)." ] .
+
+#################################################################
+#  Deployment
+#################################################################
+
+c4s:DeploymentEnvironmentShape a sh:NodeShape ;
+    sh:targetClass c4:DeploymentEnvironment ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path dcterms:identifier ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path dcterms:isPartOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:Model ;
+                  sh:message "A deployment environment is part of one model." ] .
+
+c4s:DeploymentNodeShape a sh:NodeShape ;
+    sh:targetClass c4:DeploymentNode ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path dcterms:identifier ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path c4:environment ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:DeploymentEnvironment ;
+                  sh:message "A deployment node belongs to one deployment environment." ] ;
+    sh:property [ sh:path c4:deployedIn ; sh:maxCount 1 ; sh:class c4:DeploymentNode ; sh:message "A deployment node is nested in at most one deployment node." ] ;
+    sh:property [ sh:path c4:instances ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 2 ;
+                  sh:message "c4:instances (×N) is a whole number above 1; one copy is not written." ] .
+
+c4s:ContainerInstanceShape a sh:NodeShape ;
+    sh:targetClass c4:ContainerInstance ;
+    sh:property [ sh:path c4:instanceOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:Container ;
+                  sh:message "A container instance runs exactly one container or data store of the model." ] ;
+    sh:property [ sh:path dcterms:identifier ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path c4:environment ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:DeploymentEnvironment ] ;
+    sh:property [ sh:path c4:deployedIn ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:DeploymentNode ;
+                  sh:message "An instance runs in exactly one deployment node." ] ;
+    sh:property [ sh:path c4:instances ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 2 ] .
+
+c4s:SoftwareSystemInstanceShape a sh:NodeShape ;
+    sh:targetClass c4:SoftwareSystemInstance ;
+    sh:property [ sh:path c4:instanceOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:SoftwareSystem ;
+                  sh:message "A software system instance runs exactly one software system of the model." ] ;
+    sh:property [ sh:path dcterms:identifier ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path c4:environment ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:DeploymentEnvironment ] ;
+    sh:property [ sh:path c4:deployedIn ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:DeploymentNode ] ;
+    sh:property [ sh:path c4:instances ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 2 ] .
+
+c4s:InfrastructureNodeShape a sh:NodeShape ;
+    sh:targetClass c4:InfrastructureNode ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path dcterms:identifier ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path c4:environment ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:DeploymentEnvironment ] ;
+    sh:property [ sh:path c4:deployedIn ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:DeploymentNode ;
+                  sh:message "An infrastructure node sits in exactly one deployment node." ] .
+
+c4s:DeploymentRelationshipShape a sh:NodeShape ;
+    sh:targetClass c4:DeploymentRelationship ;
+    sh:property [ sh:path c4:deploymentSource ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+                  sh:or ( [ sh:class c4:DeploymentNode ] [ sh:class c4:InfrastructureNode ] [ sh:class c4:ContainerInstance ] [ sh:class c4:SoftwareSystemInstance ] ) ;
+                  sh:message "A deployment relationship starts at one deployment node, infrastructure node or instance." ] ;
+    sh:property [ sh:path c4:deploymentTarget ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+                  sh:or ( [ sh:class c4:DeploymentNode ] [ sh:class c4:InfrastructureNode ] [ sh:class c4:ContainerInstance ] [ sh:class c4:SoftwareSystemInstance ] ) ;
+                  sh:message "A deployment relationship ends at one deployment node, infrastructure node or instance." ] ;
+    sh:property [ sh:path rdfs:label ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path c4:environment ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:DeploymentEnvironment ] .

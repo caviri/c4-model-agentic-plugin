@@ -808,6 +808,27 @@ window.MODEL = {
     { from: 'task-context.comment',     to: 'iat-review.iat:comment',     kind: 'maps' }
   ],
 
+  // Where it runs: the one environment the repository describes, docker-compose.yml. One Docker host runs a container per
+  // compose service; the technology says the image and what compose publishes (ports, the named volumes).
+  deployment: {
+    environments: [
+      { id: 'local', name: 'Local (Docker Compose)',
+        desc: 'docker compose up on one machine: one container per compose service on the default network. The API and the worker read .env; minio-init runs once and exits.',
+        nodes: [
+          { id: 'docker-host', name: 'Docker host', tech: 'Docker Engine · Docker Compose', icon: 'server',
+            desc: 'The machine that runs docker compose up.', path: 'docker-compose.yml', line: 1,
+            containers: [
+              { of: 'web', tech: 'nginx 1.27 image built from web/Dockerfile · port 3000 → 80', path: 'docker-compose.yml', line: 2 },
+              { of: 'api', tech: 'python:3.12-slim image built from api/Dockerfile · uvicorn · port 8000', path: 'docker-compose.yml', line: 9 },
+              { of: 'worker', tech: 'python:3.12-slim image built from worker/Dockerfile', path: 'docker-compose.yml', line: 22 },
+              { of: 'postgres', tech: 'postgres:16-alpine · port 5432 · volume pgdata', path: 'docker-compose.yml', line: 33 },
+              { of: 'redis', tech: 'redis:7-alpine · port 6379', path: 'docker-compose.yml', line: 46 },
+              { of: 'minio', tech: 'minio/minio · ports 9000, 9001 · volume miniodata', path: 'docker-compose.yml', line: 51 },
+              { of: 'minio-init', tech: 'minio/mc · runs once, then exits', path: 'docker-compose.yml', line: 62 }
+            ] }
+        ] }
+    ]
+  },
 
   defaultPins: ['annotator', 'reviewer', 'web', 'apply-action', 'next-status', 'queue', 'postgres', 'redis', 'worker', 'minio']
 };

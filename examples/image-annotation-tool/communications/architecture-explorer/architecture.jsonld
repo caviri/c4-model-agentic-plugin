@@ -143,6 +143,14 @@
       "@type": "@id"
     },
     "legendKey": "c4v:legendKey",
+    "dismissal": {
+      "@id": "c4v:dismissal",
+      "@type": "@id"
+    },
+    "coherenceRule": "c4v:coherenceRule",
+    "focusKey": "c4v:focusKey",
+    "creator": "dcterms:creator",
+    "date": "dcterms:date",
     "sourceHost": "c4v:sourceHost",
     "fileTemplate": "c4v:fileTemplate",
     "dirTemplate": "c4v:dirTemplate",
@@ -261,7 +269,28 @@
     "iconSource": "dcterms:source",
     "license": "dcterms:license",
     "iconStyle": "c4v:iconStyle",
-    "showIcons": "c4v:showIcons"
+    "showIcons": "c4v:showIcons",
+    "environment": {
+      "@id": "c4:environment",
+      "@type": "@id"
+    },
+    "deployedIn": {
+      "@id": "c4:deployedIn",
+      "@type": "@id"
+    },
+    "instanceOf": {
+      "@id": "c4:instanceOf",
+      "@type": "@id"
+    },
+    "instanceCount": "c4:instances",
+    "deploymentSource": {
+      "@id": "c4:deploymentSource",
+      "@type": "@id"
+    },
+    "deploymentTarget": {
+      "@id": "c4:deploymentTarget",
+      "@type": "@id"
+    }
   },
   "@graph": [
     {
@@ -6973,6 +7002,112 @@
         "@id": "https://example.org/iat#comment"
       },
       "line": 31
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:env:local",
+      "@type": "c4:DeploymentEnvironment",
+      "name": "Local (Docker Compose)",
+      "identifier": "local",
+      "description": "docker compose up on one machine: one container per compose service on the default network. The API and the worker read .env; minio-init runs once and exits.",
+      "isPartOf": "urn:architecture:image-annotation-tool:model:image-annotation-tool",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:dnode:local:docker-host",
+      "@type": "c4:DeploymentNode",
+      "name": "Docker host",
+      "identifier": "docker-host",
+      "technology": "Docker Engine · Docker Compose",
+      "description": "The machine that runs docker compose up.",
+      "environment": "urn:architecture:image-annotation-tool:env:local",
+      "order": 1,
+      "icon": "server",
+      "path": "docker-compose.yml",
+      "line": 1
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:instance:local:web",
+      "@type": "c4:ContainerInstance",
+      "identifier": "web",
+      "instanceOf": "urn:architecture:image-annotation-tool:web",
+      "technology": "nginx 1.27 image built from web/Dockerfile · port 3000 → 80",
+      "environment": "urn:architecture:image-annotation-tool:env:local",
+      "deployedIn": "urn:architecture:image-annotation-tool:dnode:local:docker-host",
+      "order": 1,
+      "path": "docker-compose.yml",
+      "line": 2
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:instance:local:api",
+      "@type": "c4:ContainerInstance",
+      "identifier": "api",
+      "instanceOf": "urn:architecture:image-annotation-tool:api",
+      "technology": "python:3.12-slim image built from api/Dockerfile · uvicorn · port 8000",
+      "environment": "urn:architecture:image-annotation-tool:env:local",
+      "deployedIn": "urn:architecture:image-annotation-tool:dnode:local:docker-host",
+      "order": 2,
+      "path": "docker-compose.yml",
+      "line": 9
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:instance:local:worker",
+      "@type": "c4:ContainerInstance",
+      "identifier": "worker",
+      "instanceOf": "urn:architecture:image-annotation-tool:worker",
+      "technology": "python:3.12-slim image built from worker/Dockerfile",
+      "environment": "urn:architecture:image-annotation-tool:env:local",
+      "deployedIn": "urn:architecture:image-annotation-tool:dnode:local:docker-host",
+      "order": 3,
+      "path": "docker-compose.yml",
+      "line": 22
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:instance:local:postgres",
+      "@type": "c4:ContainerInstance",
+      "identifier": "postgres",
+      "instanceOf": "urn:architecture:image-annotation-tool:postgres",
+      "technology": "postgres:16-alpine · port 5432 · volume pgdata",
+      "environment": "urn:architecture:image-annotation-tool:env:local",
+      "deployedIn": "urn:architecture:image-annotation-tool:dnode:local:docker-host",
+      "order": 4,
+      "path": "docker-compose.yml",
+      "line": 33
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:instance:local:redis",
+      "@type": "c4:ContainerInstance",
+      "identifier": "redis",
+      "instanceOf": "urn:architecture:image-annotation-tool:redis",
+      "technology": "redis:7-alpine · port 6379",
+      "environment": "urn:architecture:image-annotation-tool:env:local",
+      "deployedIn": "urn:architecture:image-annotation-tool:dnode:local:docker-host",
+      "order": 5,
+      "path": "docker-compose.yml",
+      "line": 46
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:instance:local:minio",
+      "@type": "c4:ContainerInstance",
+      "identifier": "minio",
+      "instanceOf": "urn:architecture:image-annotation-tool:minio",
+      "technology": "minio/minio · ports 9000, 9001 · volume miniodata",
+      "environment": "urn:architecture:image-annotation-tool:env:local",
+      "deployedIn": "urn:architecture:image-annotation-tool:dnode:local:docker-host",
+      "order": 6,
+      "path": "docker-compose.yml",
+      "line": 51
+    },
+    {
+      "@id": "urn:architecture:image-annotation-tool:instance:local:minio-init",
+      "@type": "c4:ContainerInstance",
+      "identifier": "minio-init",
+      "instanceOf": "urn:architecture:image-annotation-tool:minio-init",
+      "technology": "minio/mc · runs once, then exits",
+      "environment": "urn:architecture:image-annotation-tool:env:local",
+      "deployedIn": "urn:architecture:image-annotation-tool:dnode:local:docker-host",
+      "order": 7,
+      "path": "docker-compose.yml",
+      "line": 62
     },
     {
       "@id": "urn:architecture:image-annotation-tool:relation:1",

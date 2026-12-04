@@ -436,3 +436,91 @@ c4:illustrative a owl:DatatypeProperty ;
     rdfs:domain schema:ImageObject ;
     rdfs:range xsd:boolean ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+#################################################################
+#  Deployment (C4 deployment diagrams)
+#################################################################
+# Where the containers run, one diagram per environment (https://c4model.com/diagrams/deployment). A deployment
+# environment is part of the model (dcterms:isPartOf); deployment nodes nest (c4:deployedIn); a node holds instances of
+# the model's containers and software systems (c4:instanceOf, c4:instances for ×N) and infrastructure nodes. Every item
+# names its environment (c4:environment). The model's own relationships between the elements the instances run are not
+# repeated here (c4:uses says them); relationships that only the deployment has (a load balancer forwarding to an API,
+# a database replicating) are c4:DeploymentRelationship, with c4:deploymentSource and c4:deploymentTarget. None of these
+# is a c4:Element: they say where elements run, not what the software is.
+
+c4:DeploymentEnvironment a owl:Class ;
+    rdfs:label "Deployment environment"@en ;
+    skos:definition "Where a software system is deployed as a whole, such as production, staging or a developer's machine. Each environment is one deployment diagram."@en ;
+    skos:example "Production (AWS eu-west-1); Local (Docker Compose)." ;
+    dcterms:source <https://c4model.com/diagrams/deployment> ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:DeploymentNode a owl:Class ;
+    rdfs:label "Deployment node"@en ;
+    skos:definition "Where an instance of a container or a software system runs: physical infrastructure (a server, a device), virtualised infrastructure (IaaS, PaaS, a virtual machine), containerised infrastructure (a Docker host, a Kubernetes cluster or namespace) or an execution environment (a database server, a web server). Deployment nodes nest."@en ;
+    dcterms:source <https://c4model.com/diagrams/deployment> ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:InfrastructureNode a owl:Class ;
+    rdfs:label "Infrastructure node"@en ;
+    skos:definition "Infrastructure that supports the deployment but is not part of the software: a DNS service, a load balancer, a firewall, a CDN. It sits in a deployment node."@en ;
+    dcterms:source <https://c4model.com/diagrams/deployment> ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:ContainerInstance a owl:Class ;
+    rdfs:label "Container instance"@en ;
+    skos:definition "A container (or data store) of the model as it runs in a deployment node of an environment; c4:instances says how many copies run there."@en ;
+    dcterms:source <https://c4model.com/diagrams/deployment> ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:SoftwareSystemInstance a owl:Class ;
+    rdfs:label "Software system instance"@en ;
+    skos:definition "A software system of the model (often an external or a neighbouring one) as it runs in a deployment node of an environment."@en ;
+    dcterms:source <https://c4model.com/diagrams/deployment> ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:DeploymentRelationship a owl:Class ;
+    rdfs:label "Deployment relationship"@en ;
+    skos:definition "A relationship that only the deployment has, between deployment nodes, infrastructure nodes or instances of one environment: a load balancer forwarding to an API, a database replicating to another region. The model's own relationships between the elements the instances run are not repeated."@en ;
+    dcterms:source <https://c4model.com/diagrams/deployment> ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( c4:Element c4:DeploymentEnvironment c4:DeploymentNode c4:InfrastructureNode c4:ContainerInstance c4:SoftwareSystemInstance c4:DeploymentRelationship ) .
+
+c4:environment a owl:ObjectProperty ;
+    rdfs:label "environment"@en ;
+    skos:definition "The deployment environment a deployment node, an infrastructure node, an instance or a deployment relationship belongs to."@en ;
+    rdfs:range c4:DeploymentEnvironment ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:deployedIn a owl:ObjectProperty ;
+    rdfs:label "deployed in"@en ;
+    skos:definition "The deployment node something is in: a nested deployment node, an infrastructure node or an instance. A top-level deployment node has none."@en ;
+    rdfs:range c4:DeploymentNode ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:instanceOf a owl:ObjectProperty ;
+    rdfs:label "instance of"@en ;
+    skos:definition "The element of the model an instance runs: a container or data store (c4:ContainerInstance), a software system (c4:SoftwareSystemInstance)."@en ;
+    rdfs:range c4:Element ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:instances a owl:DatatypeProperty ;
+    rdfs:label "instances"@en ;
+    skos:definition "How many copies of a deployment node or of an instance there are (×N). Written only above 1."@en ;
+    rdfs:range xsd:integer ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:deploymentSource a owl:ObjectProperty ;
+    rdfs:label "deployment source"@en ;
+    skos:definition "Where a deployment relationship starts: a deployment node, an infrastructure node or an instance."@en ;
+    rdfs:comment "Not c4:source, whose range is c4:Element."@en ;
+    rdfs:domain c4:DeploymentRelationship ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:deploymentTarget a owl:ObjectProperty ;
+    rdfs:label "deployment target"@en ;
+    skos:definition "Where a deployment relationship goes: a deployment node, an infrastructure node or an instance."@en ;
+    rdfs:domain c4:DeploymentRelationship ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .

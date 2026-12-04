@@ -61,7 +61,7 @@ command yourself, and report the exact output of anything that fails.
    | Check | Needed for | Required |
    |---|---|---|
    | `python3 --version` (on Windows `python --version` or `py --version`) | building the slide deck | yes, Python 3 |
-   | `node --version` | building and validating the architecture explorer | optional, Node.js 18+ |
+   | `node --version` | building and validating the architecture explorer and the user stories page | optional, Node.js 18+ (22+ for the stories page's check) |
    | `git --version` | the architecture history (with Node.js) | optional |
    | Chrome or Edge installed | letting Claude screenshot and check its own output | optional |
 
@@ -73,8 +73,10 @@ command yourself, and report the exact output of anything that fails.
    ```
 
    Variants: `/c4-model-agentic-plugin:explain-project deck` for only the slides,
-   `/c4-model-agentic-plugin:explain-project explorer` for only the architecture map, and free
-   text after either to set the audience or focus. Plain requests such as "build an
+   `/c4-model-agentic-plugin:explain-project explorer` for only the architecture map,
+   `/c4-model-agentic-plugin:explain-project stories` for the user stories page (it uses the
+   explorer's model), `/c4-model-agentic-plugin:explain-project all` for all three, and free
+   text after any of them to set the audience or focus. Plain requests such as "build an
    architecture explorer for this repo" also work. Once the explorer's `model.js` is
    committed, `/c4-model-agentic-plugin:architecture-history` shows how the architecture
    changed over time.
@@ -116,6 +118,13 @@ git clone https://github.com/caviri/c4-model-agentic-plugin
 claude --plugin-dir ./c4-model-agentic-plugin
 ```
 
+**A released version:** each [release](https://github.com/caviri/c4-model-agentic-plugin/releases) has the
+plugin as `c4-model-agentic-plugin-X.Y.Z.zip`. Unzip it and start Claude Code with it:
+
+```sh
+claude --plugin-dir ./c4-model-agentic-plugin
+```
+
 ## Update or remove
 
 ```sh
@@ -133,7 +142,8 @@ claude plugin marketplace remove c4-model-agentic-plugin
 - Claude Code.
 - Python 3 to build the slide deck (standard library only).
 - Node.js 18+ to build and validate the architecture explorer. Optional: without it, Claude
-  pastes the model into the template by hand.
+  pastes the model into the template by hand. Needed for the user stories page (22+ for its
+  browser check).
 - git and Node.js 18+ for the architecture history.
 - Chrome or Edge, optional, so Claude can screenshot its own output and fix layout problems.
 

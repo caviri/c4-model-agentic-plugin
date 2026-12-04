@@ -68,6 +68,11 @@ c4v:LegendEntry a owl:Class ;
     skos:definition "What one colour or line style means in this model's legend: a key (a colour kind such as teal, or dashed) and its label."@en ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
 
+c4v:Dismissal a owl:Class ;
+    rdfs:label "Dismissal"@en ;
+    skos:definition "A coherence finding the model dismisses, with the reason (view.coherence.ignore): the rule (c4v:coherenceRule), the finding's key or * for every finding of that rule (c4v:focusKey), why (dcterms:description), and optionally who dismissed it (dcterms:creator: reader, agent or a name) and when (dcterms:date, YYYY-MM-DD). The explorer still lists the finding, marked dismissed. The rules: ontology/c4-coherence-shapes.ttl."@en ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
 #################################################################
 #  Order and layout
 #################################################################
@@ -274,6 +279,24 @@ c4v:legendEntry a owl:AnnotationProperty ;
 c4v:legendKey a owl:AnnotationProperty ;
     rdfs:label "legend key"@en ;
     skos:definition "The colour kind or line style a legend entry explains: a tone, a type's look, highlight, plain, or dashed. Its rdfs:label is the explanation."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:dismissal a owl:AnnotationProperty ;
+    rdfs:label "dismissal"@en ;
+    skos:definition "A c4v:Dismissal of the model: a coherence finding it dismisses."@en ;
+    rdfs:range c4v:Dismissal ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:coherenceRule a owl:AnnotationProperty ;
+    rdfs:label "coherence rule"@en ;
+    skos:definition "The id of the coherence rule a c4v:Dismissal dismisses a finding of, such as flow.step-without-arrow."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
+
+c4v:focusKey a owl:AnnotationProperty ;
+    rdfs:label "focus key"@en ;
+    skos:definition "The key of the dismissed finding: what the finding is about, in model ids (a box id, from>to for an arrow, scenario#step for a step, entity:id for an entity, a|b for a pair), or * for every finding of the rule."@en ;
     rdfs:range xsd:string ;
     rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view> .
 

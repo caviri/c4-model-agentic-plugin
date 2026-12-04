@@ -62,6 +62,9 @@ Other resources use a `kind:` prefix after the base, which cannot collide with a
 | Index k (from 1) of an entity | `<base>index:<entity id>:<k>` |
 | Relation (entry n of `relations`, from 1) | `<base>relation:<n>` |
 | Image k of a schema or an entity | `<base>image:dataschema:<id>:<k>`, `<base>image:entity:<id>:<k>` |
+| Deployment environment | `<base>env:<id>` |
+| Deployment node, infrastructure node, instance (ids of their environment) | `<base>dnode:<env>:<id>`, `<base>infra:<env>:<id>`, `<base>instance:<env>:<id>` (an instance's id is its `id`, else its `of`) |
+| Deployment relationship n of an environment (from 1) | `<base>drel:<env>:<n>` |
 
 In Turtle the base is the empty prefix: `:api`, `:rel:4`, `:step:checkout:2`, `:image:api:1`, `:entity:tasks`, `:field:tasks.status`.
 
@@ -90,6 +93,8 @@ Every node is a `c4:Element` and gets every class up to it, so SPARQL without in
 | `state` | `c4:Element`, `c4:State` |
 
 Other resources: `c4:Model` (the model), `c4:Relationship` (every edge), `c4:Transition` (additionally, an edge between two states), `c4:Scenario` and `c4:Step`, `c4:Variant`, `schema:ImageObject` (every image), `c4v:LegendEntry`, `c4v:IconDefinition` (every entry of `MODEL.icons`), `sh:PrefixDeclaration`.
+
+The deployment (C4 deployment diagrams): `c4:DeploymentEnvironment` (part of the model, `dcterms:isPartOf`), `c4:DeploymentNode` (nested by `c4:deployedIn`), `c4:ContainerInstance` and `c4:SoftwareSystemInstance` (`c4:instanceOf` the element they run, `c4:instances` for ×N, written above 1), `c4:InfrastructureNode`, and `c4:DeploymentRelationship` (`c4:deploymentSource`, `c4:deploymentTarget`, not `c4:source` and `c4:target`, whose range is `c4:Element`). Every item has `c4:environment`; order is `c4v:order` within its node; `c4:technology`, `c4:path`, `c4:line`, `c4v:icon` as on elements. None of them is a `c4:Element`. The model's own relationships between the elements the instances run are not repeated (`c4:uses` says them). The way back rebuilds `deployment` exactly; `c4-shapes.ttl` checks it.
 
 The data module, with its superclasses written out too:
 
@@ -474,6 +479,23 @@ WHERE {
   FILTER NOT EXISTS { ?other c4:uses ?part . ?part dcterms:isPartOf* ?n . FILTER NOT EXISTS { ?other dcterms:isPartOf* ?n } }
 }
 ORDER BY ?level ?name
+```
+
+### Where each container runs (deployment)
+
+Every environment, the node an instance runs in and the element it runs, with its replica count.
+
+```sparql
+PREFIX c4: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?environment ?node ?element ?copies
+WHERE {
+  ?i a c4:ContainerInstance ; c4:instanceOf ?e ; c4:deployedIn ?n ; c4:environment ?env .
+  ?e rdfs:label ?element . ?n rdfs:label ?node . ?env rdfs:label ?environment .
+  OPTIONAL { ?i c4:instances ?k }
+  BIND (COALESCE(?k, 1) AS ?copies)
+}
+ORDER BY ?environment ?node ?element
 ```
 
 ### The layout of one box (view module)

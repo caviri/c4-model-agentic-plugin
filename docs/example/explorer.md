@@ -19,4 +19,4 @@ theme_sync: true
 The architecture explorer the plugin generated for the Image Annotation Tool example: system context, containers,
 components and code as boxes that open in place, scenarios as collaboration and sequence diagrams and as flows on the
 map, a task lifecycle as a state machine, the data model (seven schemas, from PostgreSQL to a JSON-LD context) in a
-Data view, illustrative wireframes of three pages, the model's five committed versions, and an RDF export.
+Data view, illustrative wireframes of three pages, a simulated history of ten versions (demonstration data), and an RDF export.

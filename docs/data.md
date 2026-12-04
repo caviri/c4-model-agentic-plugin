@@ -336,7 +336,7 @@ Mappings to CSVW, SHACL, OWL and DCAT are SKOS mappings in `alignments.ttl`, and
 every reference, kind and multiplicity. The graph keeps everything, field order included: a page rebuilt from it
 draws the same Data view.
 
-Where each schema lives, on the example's graph (4,958 triples):
+Where each schema lives, on the example's graph (5,037 triples):
 
 ```sparql
 PREFIX c4d: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#>
@@ -379,14 +379,15 @@ In compare mode the Data view marks the changes in the colours of the map: added
 ones in amber, removed ones as red dashed ghosts brought back from the earlier version, struck through. The panel
 lists every change; a click on a table or a field opens the Data view on it.
 
-![Compare mode in the Data view on demonstration data, from v0.1 to pull request #1: the images table in amber with three new rows in green (thumbnail_key, width, height) and the line from thumbnail_key to the thumbnails bucket in green; the panel lists the changes with their fictional authors, above the history bar with its DEMO DATA badge](img/history-data-columns.png){ .shot }
+![Compare mode in the Data view on demonstration data, from v0.1 to pull request #5, with the images table selected: three new rows in green (thumbnail_key, width, height) and the line from thumbnail_key to the thumbnails bucket in green; the tasks table in amber, the tables not linked to images faded; the panel shows the images table with its fields, above the history bar with its DEMO DATA badge](img/history-data-columns.png){ .shot }
 
 *Compare mode on demonstration data (fictional authors and invented dates): the thumbnail worker's pull request adds
-three columns to `images`. The table is amber, its new rows green.*
+three columns to `images`. The table is amber, its new rows green; the other tables are amber too, because the new
+columns moved their lines in the migration, and their source lines moved with them.*
 
-![Compare mode in the Data view on demonstration data, from pull request #2 to v1.0: the table export_jobs as a red dashed ghost, the table exports in green, the lines that now point at exports in amber, and the panel listing "exports (was export-jobs)"](img/history-data-rename.png){ .shot }
+![Compare mode in the Data view on demonstration data, from pull request #6 to v1.0: the table export_jobs as a red dashed ghost, the table exports in green, the lines that now point at exports in amber, and the panel listing "exports (was export-jobs)"](img/history-data-rename.png){ .shot }
 
-*The same demonstration history, from pull request #2 to v1.0: the table `export_jobs` is renamed `exports`. The old
+*The same demonstration history, from pull request #6 to v1.0: the table `export_jobs` is renamed `exports`. The old
 table is a red ghost, the new one green, and the change list says `exports (was export-jobs)`.*
 
 When the history regenerates a model for a commit that has none, `prepare` lists the schemas and entities whose

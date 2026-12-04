@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" font-family="system-ui, Segoe UI, sans-serif" font-size="14" fill="#333">
+  <title>Illustrative wireframe of the annotate page after Fix: the reopened task with the reviewer's comment (not a screenshot)</title>
+  <rect width="800" height="500" fill="#fff"/>
+  <rect width="800" height="40" fill="#eceff3"/>
+  <text x="20" y="25">Image Annotation Tool - signed in as annotator</text>
+  <rect x="688" y="9" width="92" height="22" rx="4" fill="#fff" stroke="#999"/><text x="734" y="25" text-anchor="middle">Sign out</text>
+  <text x="20" y="80" font-size="24" font-weight="700">Annotate</text>
+  <text x="20" y="108">Task #7 - street-0031.jpg</text>
+  <rect x="16" y="117" width="474" height="26" rx="3" fill="#f6f7f9" stroke="#ccc"/><text x="24" y="135">Reviewer comment: too loose</text>
+  <text x="20" y="172">Label</text><rect x="64" y="156" width="150" height="24" rx="3" fill="#fff" stroke="#999"/><text x="72" y="173">car</text>
+  <rect x="20" y="190" width="470" height="198" fill="#dfe3e8" stroke="#999"/>
+  <path d="M20 340 L130 280 L210 318 L320 246 L490 340 V388 H20 Z" fill="#c9ced6"/>
+  <rect x="150" y="300" width="96" height="48" rx="8" fill="#aeb4bd"/>
+  <rect x="104" y="226" width="200" height="152" fill="none" stroke="#2563eb" stroke-width="3"/><text x="108" y="222" fill="#2563eb" font-size="12">car</text>
+  <rect x="146" y="296" width="104" height="56" fill="none" stroke="#2563eb" stroke-width="3"/><text x="150" y="291" fill="#2563eb" font-size="12">car</text>
+  <text x="20" y="410" font-size="13" fill="#555">Drag to draw a box, double-click a box to remove it.</text>
+  <rect x="20" y="422" width="98" height="28" rx="4" fill="#fff" stroke="#999"/><text x="69" y="441" text-anchor="middle">Save draft</text>
+  <rect x="128" y="422" width="150" height="28" rx="4" fill="#1d4f7a"/><text x="203" y="441" text-anchor="middle" fill="#fff">Submit for review</text>
+  <text x="520" y="180" font-size="18" font-weight="700">Rejected (0)</text>
+  <g transform="translate(520 430)"><rect width="260" height="46" rx="6" fill="#fff4e5" stroke="#c2410c" stroke-width="2"/>
+    <text x="130" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">ILLUSTRATIVE WIREFRAME</text>
+    <text x="130" y="37" text-anchor="middle" font-size="12" fill="#9a3412">drawn from the code, not a screenshot</text></g>
+</svg>

@@ -27,6 +27,8 @@ function load(path) {
   if (scripts.mermaid) compiled.mermaid = new vm.Script(scripts.mermaid, { filename: 'explorer.html#mermaid' });
   // the built-in icon set and the icon helpers (ARCH_ICONS: the search_icons tool, the validator's look at custom SVGs)
   if (scripts.icons) compiled.icons = new vm.Script(scripts.icons, { filename: 'explorer.html#icons' });
+  // the coherence rules (archCoherence: the check_coherence tool), when the template has them
+  if (scripts.coherence) compiled.coherence = new vm.Script(scripts.coherence, { filename: 'explorer.html#coherence' });
   return { path, html, scripts, compiled, mtimeMs: statSync(path).mtimeMs, enums: extractEnums(scripts.validator, compiled.validator) };
 }
 

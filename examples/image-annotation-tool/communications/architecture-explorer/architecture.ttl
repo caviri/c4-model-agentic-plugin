@@ -4048,6 +4048,94 @@
     c4d:represents <https://example.org/iat#comment> ;
     c4:line 31 .
 
+:env:local a c4:DeploymentEnvironment ;
+    rdfs:label "Local (Docker Compose)" ;
+    dcterms:identifier "local" ;
+    dcterms:description "docker compose up on one machine: one container per compose service on the default network. The API and the worker read .env; minio-init runs once and exits." ;
+    dcterms:isPartOf :model:image-annotation-tool ;
+    c4v:order 1 .
+
+:dnode:local:docker-host a c4:DeploymentNode ;
+    rdfs:label "Docker host" ;
+    dcterms:identifier "docker-host" ;
+    c4:technology "Docker Engine · Docker Compose" ;
+    dcterms:description "The machine that runs docker compose up." ;
+    c4:environment :env:local ;
+    c4v:order 1 ;
+    c4v:icon "server" ;
+    c4:path "docker-compose.yml" ;
+    c4:line 1 .
+
+:instance:local:web a c4:ContainerInstance ;
+    dcterms:identifier "web" ;
+    c4:instanceOf :web ;
+    c4:technology "nginx 1.27 image built from web/Dockerfile · port 3000 → 80" ;
+    c4:environment :env:local ;
+    c4:deployedIn :dnode:local:docker-host ;
+    c4v:order 1 ;
+    c4:path "docker-compose.yml" ;
+    c4:line 2 .
+
+:instance:local:api a c4:ContainerInstance ;
+    dcterms:identifier "api" ;
+    c4:instanceOf :api ;
+    c4:technology "python:3.12-slim image built from api/Dockerfile · uvicorn · port 8000" ;
+    c4:environment :env:local ;
+    c4:deployedIn :dnode:local:docker-host ;
+    c4v:order 2 ;
+    c4:path "docker-compose.yml" ;
+    c4:line 9 .
+
+:instance:local:worker a c4:ContainerInstance ;
+    dcterms:identifier "worker" ;
+    c4:instanceOf :worker ;
+    c4:technology "python:3.12-slim image built from worker/Dockerfile" ;
+    c4:environment :env:local ;
+    c4:deployedIn :dnode:local:docker-host ;
+    c4v:order 3 ;
+    c4:path "docker-compose.yml" ;
+    c4:line 22 .
+
+:instance:local:postgres a c4:ContainerInstance ;
+    dcterms:identifier "postgres" ;
+    c4:instanceOf :postgres ;
+    c4:technology "postgres:16-alpine · port 5432 · volume pgdata" ;
+    c4:environment :env:local ;
+    c4:deployedIn :dnode:local:docker-host ;
+    c4v:order 4 ;
+    c4:path "docker-compose.yml" ;
+    c4:line 33 .
+
+:instance:local:redis a c4:ContainerInstance ;
+    dcterms:identifier "redis" ;
+    c4:instanceOf :redis ;
+    c4:technology "redis:7-alpine · port 6379" ;
+    c4:environment :env:local ;
+    c4:deployedIn :dnode:local:docker-host ;
+    c4v:order 5 ;
+    c4:path "docker-compose.yml" ;
+    c4:line 46 .
+
+:instance:local:minio a c4:ContainerInstance ;
+    dcterms:identifier "minio" ;
+    c4:instanceOf :minio ;
+    c4:technology "minio/minio · ports 9000, 9001 · volume miniodata" ;
+    c4:environment :env:local ;
+    c4:deployedIn :dnode:local:docker-host ;
+    c4v:order 6 ;
+    c4:path "docker-compose.yml" ;
+    c4:line 51 .
+
+:instance:local:minio-init a c4:ContainerInstance ;
+    dcterms:identifier "minio-init" ;
+    c4:instanceOf :minio-init ;
+    c4:technology "minio/mc · runs once, then exits" ;
+    c4:environment :env:local ;
+    c4:deployedIn :dnode:local:docker-host ;
+    c4v:order 7 ;
+    c4:path "docker-compose.yml" ;
+    c4:line 62 .
+
 :relation:1 a c4d:Relation ;
     c4d:from :field:task-json.image ;
     c4d:to :entity:image-json ;

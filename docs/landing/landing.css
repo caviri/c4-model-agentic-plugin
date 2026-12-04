@@ -22,6 +22,8 @@
 }
 
 * { box-sizing: border-box; }
+/* `hidden` wins over the display of .btn, .hints and the like (the tour button, the explorer's key hints) */
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 var(--f-body); overflow-x: hidden; }
@@ -109,6 +111,7 @@ h3 { font-size: 20px; font-weight: 700; }
   .hero h1 { font-size: min(10.6cqi, 9vh, 72px); }
   .hero .lead { margin-left: 0; font-size: clamp(16px, min(1.35vw, 2.4vh), 19px); }
   .hero .cta { justify-content: flex-start; }
+  .hero .get { margin-left: 0; }
   .hero-area { align-self: stretch; min-width: 0; min-height: 0; margin-top: 0; align-items: center; }
 }
 .mark { position: relative; color: var(--sky); white-space: nowrap; }
@@ -116,6 +119,29 @@ h3 { font-size: 20px; font-weight: 700; }
   background: linear-gradient(90deg, var(--teal), var(--sky)); opacity: .55; z-index: -1; }
 .lead { font-size: clamp(17px, 2vw, 20px); color: var(--on-ink-muted); max-width: 62ch; margin: clamp(14px, 2.6vh, 26px) auto 0; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: clamp(18px, 3.2vh, 32px); }
+
+/* the install picker under the hero's buttons: a tab per way to install, the commands, a copy button */
+.get { max-width: 640px; margin: clamp(18px, 3vh, 30px) auto 0; text-align: left; border: 1px solid var(--ink-line); border-radius: 12px;
+  background: color-mix(in srgb, var(--ink-2) 88%, transparent); box-shadow: 0 24px 50px -30px rgba(0, 0, 0, .7); overflow: hidden; }
+.get-tabs { display: flex; gap: 2px; padding: 6px 6px 0; background: var(--ink-3); border-bottom: 1px solid var(--ink-line); overflow-x: auto; scrollbar-width: none; }
+.get-tabs::-webkit-scrollbar { display: none; }
+.get-tabs button { flex: none; font: 500 12.5px/1 var(--f-mono); color: var(--on-ink-muted); background: none; border: 0; border-radius: 8px 8px 0 0; padding: 9px 10px 10px;
+  cursor: pointer; position: relative; white-space: nowrap; }
+.get-tabs button:hover { color: var(--on-ink); }
+.get-tabs button[aria-selected="true"] { color: var(--on-ink); background: var(--ink-2); }
+.get-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--teal), var(--sky)); }
+.get-tabs button:focus-visible, .get-panel:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+.get-panel { padding: 12px 14px 12px; }
+.get-code { display: flex; align-items: flex-start; gap: 10px; min-height: 4.9em; }
+.get-code pre { flex: 1; min-width: 0; margin: 0; font: 13px/1.7 var(--f-mono); color: var(--on-ink); white-space: pre; overflow-x: auto;
+  scrollbar-width: thin; scrollbar-color: var(--ink-line) transparent; }
+.get-code pre.get-msg { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.6; }
+.get-code .p { color: var(--teal); margin-right: 8px; user-select: none; }
+.get-code .copy { flex: none; margin-top: 1px; }
+.get-note { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--on-ink-muted); }
+.get-note code { color: var(--on-ink); background: var(--ink-3); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.get-note a { color: var(--sky); }
 
 /* app windows */
 .window { margin: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--ink-line); background: var(--ink-2);
@@ -269,6 +295,14 @@ kbd { font: 12px var(--f-mono); border: 1px solid var(--line); border-bottom-wid
 @media (max-width: 900px) { .data-grid { grid-template-columns: minmax(0, 1fr); } .data-shot { order: 2; } }
 
 /* history: a screenshot of compare mode beside the text, the other way round from the deck */
+.band-stories { background: linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--accent-soft) 40%, var(--bg))); }
+.stories-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 56px; align-items: center; }
+.stories-shot { margin: 0; min-width: 0; }
+.stories-shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
+  box-shadow: 0 30px 60px -34px rgba(11, 19, 32, .45); }
+.stories-shot figcaption { margin-top: 10px; font: 12.5px var(--f-mono); color: var(--muted); }
+.stories-ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+@media (max-width: 900px) { .stories-grid { grid-template-columns: minmax(0, 1fr); } }
 .band-history { background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 45%, var(--bg)), var(--bg)); }
 .history-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 56px; align-items: center; }
 .history-shot { margin: 0; min-width: 0; }

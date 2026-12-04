@@ -16,6 +16,7 @@ user can answer "defaults are fine". Skip any question the repository already an
 ## Ask when the repository leaves it open
 
 - **Runtime reality.** "The compose file defines X, Y, Z. Is that what runs in production, or only local development?" Ask when there is compose but no k8s/terraform, or both and they disagree.
+- **Environments to draw.** "The repository deploys to staging and production (from the CI jobs and the Terraform folders). Draw both, or only production?" Ask when there are several; never add an environment the files do not describe.
 - **Hidden externals.** "Does this depend on services that live outside the repository (SSO, a shared database, another team's API)?" Ask when env vars reference hosts you cannot find code for.
 - **Roles.** "The code has roles A and B. Are there others handled outside the app (support, admins using the database directly)?"
 - **Stale areas.** "Directories `old/` and `v1/` look unused. Leave them out?"

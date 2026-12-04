@@ -24,6 +24,7 @@ Standard library only. Exits with status 1 and a message on any unresolved place
 from __future__ import annotations
 
 import argparse
+import hashlib
 import base64
 import json
 import mimetypes
@@ -38,7 +39,14 @@ REVEAL_OPEN = '<div class="reveal">'
 FIG_RE = re.compile(r"<!--FIG:([A-Za-z0-9_.\-]+)-->")
 IMG_RE = re.compile(r'(<img\b[^>]*?\bsrc=")([^"]+)(")', re.I)
 SCRIPT_RE = re.compile(r'<script\s+src="(https?://[^"]+)"\s*></script>', re.I)
+# the version stamp (update-communications.mjs reads it). build.py is copied into each project, so the plugin's version is
+# a constant here, kept equal to .claude-plugin/plugin.json by .github/scripts/release.mjs check; the fingerprint is of
+# this file, its line endings normalised. PAGE_FORMAT: raise it when the page's shape changes.
+PLUGIN_VERSION = "0.1.0"
+PAGE_FORMAT = 1
 WRAP_HEAD = ('<!doctype html>\n<html lang="{lang}">\n<head>\n<meta charset="utf-8">\n'
+             '<meta name="generator" content="c4-model-agentic-plugin {version}">\n'
+             '<meta name="c4-page" content="deck; format {format}; template sha256:{sha}">\n'
              '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n')
 
 
@@ -214,7 +222,8 @@ def main():
     out = Path(args.out).resolve() if args.out else src.parent.parent / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     head, rest = body.split(REVEAL_OPEN, 1)
-    page = WRAP_HEAD.format(lang=args.lang) + head + "</head>\n<body>\n" + REVEAL_OPEN + rest + "\n</body>\n</html>\n"
+    builder_sha = hashlib.sha256(Path(__file__).read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:12]
+    page = WRAP_HEAD.format(lang=args.lang, version=PLUGIN_VERSION, format=PAGE_FORMAT, sha=builder_sha) + head + "</head>\n<body>\n" + REVEAL_OPEN + rest + "\n</body>\n</html>\n"
     out.write_text(page, encoding="utf-8", newline="\n")
     print(f"wrote {out} ({len(page.encode('utf-8')) // 1024} KB)")
 

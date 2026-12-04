@@ -270,7 +270,10 @@ test('docs/playground: the empty explorer is the template with its model, boots 
   // the committed page is current: the template with the playground's MODEL block
   const block = /\/\* BEGIN MODEL \*\/[\s\S]*?\/\* END MODEL \*\//;
   const tpl = readFileSync(join(REPO, 'skills/architecture-explorer/templates/explorer.html'), 'utf8'), pg = readFileSync(PLAYGROUND, 'utf8');
-  assert.equal(pg.replace(block, 'M'), tpl.replace(block, 'M'), 'docs/playground/index.html is out of date: node skills/architecture-explorer/scripts/build-explorer.mjs docs/playground/model.js docs/playground/index.html --no-rdf');
+  // the builder's version stamp (<meta name="generator">, <meta name="c4-page">) is the one difference in the head
+  const STAMP = /<meta name="(generator|c4-page)" content="[^"]*">\r?\n/g;
+  assert.match(pg, /<meta name="c4-page" content="explorer; format \d+; template sha256:[0-9a-f]{12}">/, 'the page carries the builder\'s version stamp');
+  assert.equal(pg.replace(STAMP, '').replace(block, 'M'), tpl.replace(block, 'M'), 'docs/playground/index.html is out of date: node skills/architecture-explorer/scripts/build-explorer.mjs docs/playground/model.js docs/playground/index.html --no-rdf');
   const ctx = await browser.createBrowserContext();
   const url = pathToFileURL(PLAYGROUND).href;
   let { page, errs } = await open(url, { stub: false, ctx });

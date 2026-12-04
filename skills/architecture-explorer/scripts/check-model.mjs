@@ -9,11 +9,16 @@
 //   5. every relative image path (images[].src such as img/screen.png) is a file next to the page,
 //   6. DATA report (models with entities): the Data view's schemas, entities, fields and lines, crossings, and lines that
 //      still cross a card (BEHIND, a warning); with --root, schema and entity paths (and field lines) are checked too.
+//   8. with --arrange [tidy|flow-x|flow-y|layers]: per group (laid out as in the LAYOUT report), the cells the page's arrange
+//      menu would give its boxes when they lower crossings, bends or lines behind boxes, as `at: [column, row]` per box, ready
+//      to copy into model.js, with the numbers before and after. Information only; the model is not changed.
+//   9. with --coherence: the coherence rules (check-coherence.mjs; references/coherence-rules.md) on the model, when rete-graph is
+//      installed: a COHERENCE section, one line per finding (information here: check-coherence.mjs has its own exit codes)
 //   7. ICONS: a bare name that is not built in (warning: the page reads it as a Tabler icon), a library icon (tabler:, si:) that
 //      is not in the page's icon-data block (warning: the page draws a placeholder; build-explorer.mjs resolves them), an icon
 //      file that is not next to the page (error), an SVG in MODEL.icons with a script, an event handler or a link (error);
 //      malformed references, iconColor and MODEL.icons' shape and size are the validator's.
-// Usage: node check-model.mjs path/to/index.html [--root path/to/repo] [--strict] [--no-layout] [--verbose]
+// Usage: node check-model.mjs path/to/index.html [--root path/to/repo] [--strict] [--no-layout] [--verbose] [--arrange [way]] [--coherence]
 //   --strict     treat warnings (including arrows left behind boxes) as failures
 // Exit code 0 = ok, 1 = errors (or warnings with --strict), 2 = usage / unreadable file.
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -25,9 +30,13 @@ const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const root = opt('--root');
 const edgesOpt = opt('--edges');   // orthogonal | straight: report on that arrow style instead of the model's view.edges
-const strict = args.includes('--strict'), noLayout = args.includes('--no-layout'), verbose = args.includes('--verbose');
+// --arrange [tidy | flow-x | flow-y | layers]: suggest `at` cells per group (tidy when no way is named)
+const ARRANGE_WAYS = ['tidy', 'flow-x', 'flow-y', 'layers'];
+let arrangeWay = null;
+{ const i = args.indexOf('--arrange'); if (i >= 0) { const v = args[i + 1]; if (ARRANGE_WAYS.includes(v)) { arrangeWay = v; args.splice(i, 2); } else { arrangeWay = 'tidy'; args.splice(i, 1); } } }
+const strict = args.includes('--strict'), noLayout = args.includes('--no-layout'), verbose = args.includes('--verbose'), coherence = args.includes('--coherence');
 const file = args.find((a) => !a.startsWith('--'));
-if (!file) { console.error('Usage: node check-model.mjs path/to/index.html [--root path/to/repo] [--strict] [--no-layout]'); process.exit(2); }
+if (!file) { console.error('Usage: node check-model.mjs path/to/index.html [--root path/to/repo] [--strict] [--no-layout] [--arrange [tidy|flow-x|flow-y|layers]] [--coherence]'); process.exit(2); }
 
 let html;
 try { html = readFileSync(file, 'utf8'); } catch (e) { console.error('Cannot read ' + file + ': ' + e.message); process.exit(2); }
@@ -49,7 +58,7 @@ for (const id of Object.keys(part)) if (!part[id]) errors.push('No <script id="'
 // optional: the built-in icons (parse, sanitize; the validator and the layout use them when present) and the library icons the build resolved
 const iconsPart = scripts.find((s) => idOf(s) === 'icons'), iconDataPart = scripts.find((s) => idOf(s) === 'icon-data');
 
-let M = null, C = null, DATA = null, ICONS = null, ICON_DATA = null;
+let M = null, C = null, DATA = null, DEPLOY = null, ICONS = null, ICON_DATA = null;
 if (!errors.length) {
   const sb = { window: {}, Map, Set, Math }; vm.createContext(sb);
   try {
@@ -62,7 +71,7 @@ if (!errors.length) {
     else {
       const res = sb.window.validateArchModel(M);
       errors.push(...res.errors); warnings.push(...res.warnings);
-      if (!res.errors.length) { vm.runInContext(part.core.code, sb, { filename: 'core.js', timeout: 20000 }); C = sb.window.archCore(M); if (typeof sb.window.archData === 'function') DATA = sb.window.archData(M); }
+      if (!res.errors.length) { vm.runInContext(part.core.code, sb, { filename: 'core.js', timeout: 20000 }); C = sb.window.archCore(M); if (typeof sb.window.archData === 'function') DATA = sb.window.archData(M); if (typeof sb.window.archDeployment === 'function') { DEPLOY = sb.window.archDeployment(M); if (DEPLOY) DEPLOY.archCore = sb.window.archCore; } }
     }
   } catch (e) { errors.push('The MODEL block threw while evaluating: ' + e.message); M = M || null; }
 }
@@ -134,6 +143,8 @@ if (root && M && Array.isArray(M.nodes)) {
   const owners = M.nodes.filter(Boolean).map((n) => ['Node "' + n.id + '"', n, [n.line]]);
   (Array.isArray(M.schemas) ? M.schemas : []).forEach((s) => s && owners.push(['Schema "' + s.id + '"', s, [s.line]]));
   (Array.isArray(M.entities) ? M.entities : []).forEach((e) => e && owners.push(['Entity "' + e.id + '"', e, [e.line].concat((Array.isArray(e.fields) ? e.fields : []).map((f) => f && f.line))]));
+  // the deployment: nodes, instances and infrastructure nodes with a source (a compose file, a manifest, a Terraform file)
+  if (DEPLOY) DEPLOY.ENVS.forEach((env) => env.items.forEach((it) => { if (typeof it.path === 'string') owners.push(['Deployment "' + env.id + '" ' + it.kind + ' "' + it.id + '"', it, [it.line]]); }));
   for (const [who, n, lines] of owners) {
     if (typeof n.path !== 'string' || n.path === '') continue;
     checked++;
@@ -148,6 +159,93 @@ if (root && M && Array.isArray(M.nodes)) {
     }
   }
   info.push('PATHS    ' + checked + ' paths checked against ' + root);
+}
+
+// ---- modelling hints (references/modelling.md): the model looks like one of the usual C4 mistakes. Information only:
+// never an error or a warning, and never fails a build (not even with --strict); each names the section of modelling.md
+// that explains it. What the validator already warns about (a component directly in a system, more than 12 children, …)
+// is not repeated. --no-hints leaves them out; past 15, --verbose lists them all.
+if (M && Array.isArray(M.nodes) && M.nodes.length && !errors.length && !args.includes('--no-hints')) {
+  const LV = { person: 1, system: 1, ext: 1, sibling: 1, container: 2, store: 2, component: 3, code: 4 };
+  const nodes = M.nodes.filter((n) => n && typeof n.id === 'string'), byId = new Map(nodes.map((n) => [n.id, n]));
+  const edges = (Array.isArray(M.edges) ? M.edges : []).filter((e) => e && byId.has(e.from) && byId.has(e.to) && e.from !== e.to);
+  const kids = new Map(); nodes.forEach((n) => { if (n.parent != null && byId.has(n.parent)) (kids.get(n.parent) || kids.set(n.parent, []).get(n.parent)).push(n); });
+  const parentOf = (n) => (n.parent != null ? byId.get(n.parent) : null);
+  const within = (a, b) => { for (let p = a; p; p = parentOf(p)) if (p === b) return true; return false; };   // a is b or inside it
+  const nm = (n) => '"' + (n.name || n.id) + '"', lbl = (e) => (typeof e.label === 'string' ? '"' + e.label + '"' : '(no label)');
+  const isState = (n) => n.type === 'state', lifecycle = (n) => (kids.get(n.id) || []).every(isState);
+  const hints = [], H = (section, text) => hints.push(text + '  [modelling.md, "' + section + '"]');
+  const word = (s, re) => typeof s === 'string' && re.test(s);
+  const GENERIC = /^(database|db|data ?base|backend|back-end|frontend|front-end|server|service|services|api|app|application|storage|store|cache|queue|microservice|system)$/i;
+  const LIBRARY = /\b(library|lib|libs|sdk|shared package|npm package|python package)\b/i;
+  const INFRA = /\b(kubernetes|k8s|cluster|namespace|node pool|virtual machine|vm|ec2|droplet|vpc|subnet|docker host|ingress controller)\b/i;
+  const VAGUE = /^(uses?|calls?|depends on|talks to|connects to|communicates with|interacts with|accesses|invokes|requests?|sends|gets|data)$/i;
+  const REPLY = /^(returns?|responds?|response|responses|reply|replies|result|results|answers?|ack|ok|[1-5]\d\d)\b/i;
+  // boxes: an external or neighbouring system drawn with its insides; code without a component; generic names;
+  // libraries and infrastructure drawn as containers; groups of one, or past the "hard to read" sizes the validator lets by
+  for (const n of nodes) {
+    const ks = kids.get(n.id) || [], p = parentOf(n);
+    if ((n.type === 'ext' || n.type === 'sibling') && ks.length) H('Software systems: yours, neighbouring, external', nm(n) + ' (' + n.type + ') has ' + ks.length + ' box' + (ks.length > 1 ? 'es' : '') + ' inside: a system you do not document here is one box; say in desc what this system uses it for.');
+    if (n.type === 'code' && p && ['container', 'store', 'system'].includes(p.type)) H('Code elements (`code`)', nm(n) + ' (code) sits directly in ' + nm(p) + ' (' + p.type + '): code belongs to a component. Add the component that groups it, or make it a component.');
+    if (['container', 'store', 'system'].includes(n.type) && word(n.name, GENERIC)) H('Names, `tag`, `sub` and `desc`', nm(n) + ' (' + n.type + ') has a generic name: name it by its role or by what it holds (' + (n.type === 'store' ? '"Orders DB", or its product' : '"Order service", "Admin web app"') + ').');
+    if (n.type === 'container' && (word(n.name, LIBRARY) || word(n.tag, LIBRARY))) H('Containers (`container`)', nm(n) + ' is a container but reads like a library: a library runs inside the containers that import it. Make it a component of them (or a tech chip), unless it runs on its own.');
+    if ((n.type === 'container' || n.type === 'store') && (word(n.name, INFRA) || word(n.tag, INFRA))) H('What is not in the model', nm(n) + ' (' + n.type + ') reads like infrastructure: where containers run is deployment, not a container. Leave it out, or record it in notes, variants or the rdf hook.');
+    if (ks.length === 1 && !isState(ks[0]) && n.type !== 'ext' && n.type !== 'sibling') H('How deep to go', nm(n) + ' has one box inside, ' + nm(ks[0]) + ': one box in another says nothing the outer one does not. Merge them, or model the other parts.');
+    const lim = n.type === 'system' ? 10 : n.type === 'component' ? 9 : null, sized = ks.filter((k) => !isState(k)).length;
+    if (lim && sized > lim && sized <= 12) H('Size of a group', nm(n) + ' has ' + sized + ' boxes inside: past ' + lim + ' a ' + n.type + ' is hard to read. Group them by responsibility into one more level.');
+  }
+  const top = nodes.filter((n) => n.parent == null || !byId.has(n.parent));
+  if (top.length > 10 && top.length <= 12) H('Size of a group', 'The top level has ' + top.length + ' boxes: past 10 it is hard to read. Merge externals of the same role into one box.');
+  // edges: vague labels; replies drawn as arrows back; a person on a data store; a store that calls; the same relationship
+  // declared again between the boxes around two ends that already have one
+  const pairs = new Map(); edges.forEach((e) => pairs.set(e.from + '\u0000' + e.to, e));
+  for (const e of edges) {
+    const a = byId.get(e.from), b = byId.get(e.to);
+    if (isState(a) && isState(b)) continue;   // transitions: a lifecycle may go back and forth
+    const label = typeof e.label === 'string' ? e.label.trim() : '';
+    if (VAGUE.test(label)) H('Relationships (`edges`)', nm(a) + ' → ' + nm(b) + ' is labelled ' + lbl(e) + ': say what is carried, as a verb phrase ("reads tasks", "POST /orders", "enqueue jobs").');
+    const back = pairs.get(e.to + '\u0000' + e.from);
+    if (back && REPLY.test(label)) H('Relationships (`edges`)', nm(a) + ' → ' + nm(b) + ' (' + lbl(e) + ') looks like the answer to ' + nm(b) + ' → ' + nm(a) + ' (' + lbl(back) + '): one arrow from the caller stands for the call and its answer. Keep it only if ' + nm(a) + ' starts it on its own (a callback, a webhook, a push).');
+    if (a.type === 'person' && b.type === 'store') H('People (`person`)', nm(a) + ' → ' + nm(b) + ': a person rarely talks to a data store directly. Draw the application in between, unless they really do (then say so in desc).');
+    let s = a; while (s && s.type !== 'store') s = parentOf(s);
+    if (s && !within(b, s) && !isState(b)) H('Data stores (`store`)', nm(a) + ' → ' + nm(b) + ' (' + lbl(e) + ') starts at a data store: a store answers, it does not call. Draw the reader or consumer as the source (' + nm(b) + ' → ' + nm(s) + '), unless the store really pushes (a trigger, a stream).');
+    const lower = edges.filter((f) => !(f.from === e.from && f.to === e.to) && within(byId.get(f.from), a) && within(byId.get(f.to), b));
+    if (lower.length) H('Relationships (`edges`)', nm(a) + ' → ' + nm(b) + ' is declared, and so ' + (lower.length > 1 ? 'are ' + lower.length + ' edges' : 'is ' + nm(byId.get(lower[0].from)) + ' → ' + nm(byId.get(lower[0].to))) + ' between boxes inside them: if they are the same relationship, keep only the lower one (the map lifts it; give it a summary).');
+  }
+  // scenarios: steps that name a box that has parts (the sequence inside it then shows nothing)
+  for (const s of Array.isArray(M.scenarios) ? M.scenarios : []) {
+    if (!s || !Array.isArray(s.steps)) continue;
+    const coarse = new Map();
+    s.steps.forEach((st) => { if (!st) return; [st.from, st.to].forEach((id) => { const n = byId.get(id); if (n && (kids.get(id) || []).length && !lifecycle(n) && n.type !== 'person') coarse.set(id, (coarse.get(id) || 0) + 1); }); });
+    if (coarse.size) H('Scenarios', 'Scenario "' + (s.id || s.name) + '": ' + [...coarse].map(([id, c]) => c + (c > 1 ? ' steps name ' : ' step names ') + nm(byId.get(id))).join(', ') + ', which ' + (coarse.size > 1 ? 'have' : 'has') + ' boxes inside: write those steps between the parts that send and receive, so the sequence inside the box shows them.');
+  }
+  // orphans: no edge, no step, at the box or anywhere inside it
+  const used = new Set(); edges.forEach((e) => { used.add(e.from); used.add(e.to); });
+  (Array.isArray(M.scenarios) ? M.scenarios : []).forEach((s) => s && Array.isArray(s.steps) && s.steps.forEach((st) => { if (st) { used.add(st.from); used.add(st.to); } }));
+  const live = new Set(); for (const id of used) for (let p = byId.get(id); p; p = parentOf(p)) live.add(p.id);
+  if (edges.length) for (const n of nodes) if (!live.has(n.id) && !isState(n) && (!parentOf(n) || live.has(parentOf(n).id))) H('Anti-patterns', nm(n) + ' (' + n.type + ') has no relationship and no scenario step, nor anything inside it: connect it, or leave it out.');
+  info.push('HINTS    ' + (hints.length ? hints.length + ' modelling hint' + (hints.length > 1 ? 's' : '') + ' (information, not warnings; references/modelling.md explains each)' : 'none: the model follows the modelling guide\'s rules that can be checked (references/modelling.md)'));
+  info.push(...(verbose || hints.length <= 15 ? hints : hints.slice(0, 15).concat(['… ' + (hints.length - 15) + ' more (run with --verbose)'])).map((h) => '  hint    ' + h));
+}
+
+// ---- the deployment (the Deployment view): per environment what it holds, and arrows the layout left behind a box
+if (DEPLOY) {
+  for (const env of DEPLOY.ENVS) {
+    const n = { node: 0, container: 0, system: 0, infra: 0 }; env.items.forEach((it) => { n[it.kind]++; });
+    let lay = '';
+    if (!noLayout) {
+      const K = DEPLOY.archCore(env.model); env.items.forEach((it) => { if (it.kind === 'node' && it.kids.length) K.expanded.add(it.id); });
+      K.setLabelMode('arrow'); const geo = K.layout(), A = K.analyse(geo, K.route(geo, K.aggregate()));
+      lay = '; ' + A.arrows + ' arrows, ' + A.crossings.length + ' crossings, ' + A.behind.length + ' behind a box';
+      if (A.behind.length) warnings.push('Deployment "' + env.id + '": ' + A.behind.length + ' arrow(s) run behind a box in the Deployment view.');
+    }
+    info.push('DEPLOY   ' + env.id + ' (' + env.name + '): ' + n.node + ' deployment node' + (n.node === 1 ? '' : 's') + ', ' + n.container + ' container instance' + (n.container === 1 ? '' : 's') +
+      (n.system ? ', ' + n.system + ' software system instance' + (n.system === 1 ? '' : 's') : '') + (n.infra ? ', ' + n.infra + ' infrastructure node' + (n.infra === 1 ? '' : 's') : '') +
+      ', ' + env.rels.length + ' relationships (' + env.rels.filter((r) => !r.derived).length + ' of its own)' + lay);
+  }
+  const deployed = new Set(); DEPLOY.ENVS.forEach((env) => env.items.forEach((it) => { if (it.of) deployed.add(it.of); }));
+  const missing = (M.nodes || []).filter((x) => x && (x.type === 'container' || x.type === 'store') && !deployed.has(x.id));
+  if (missing.length) info.push('DEPLOY   not deployed in any environment: ' + missing.map((x) => x.id).join(', ') + ' (fine for a library or a part that runs elsewhere; else add an instance)');
 }
 
 // ---- the data layer (the Data view): what it draws, and lines its routing could not keep clear of a card
@@ -171,7 +269,8 @@ if (C && !noLayout) {
   const seen = new Set(); let bends = 0, crosses = 0, overlaps = 0, folded = 0;
   const hitName = (h) => h.what === 'label' ? 'label "' + h.x.text + '"' : h.what === 'title' ? 'the header of "' + nm(h.n) + '"' : 'box "' + nm(h.n) + '"';
   if (edgesOpt) C.setEdgeStyle(edgesOpt);
-  const style = C.edgeStyle();
+  const style = C.edgeStyle(), labelsDefault = C.labelMode ? C.labelMode() : 'arrow';
+  if (C.setLabelMode) C.setLabelMode('arrow');   // first with the labels on the arrows (their collisions too), then in the boxes
   const groups = [{ label: '(top level)', node: null, open: [], size: C.ROOTS.length }].concat(
     C.NODES.filter((n) => n.kids.length).sort((a, b) => C.depthOf(a) - C.depthOf(b))
       .map((n) => ({ label: 'inside "' + n.name + '"', node: n, open: C.ancestors(n).concat([n]).map((a) => a.id), size: n.kids.length })));
@@ -214,11 +313,58 @@ if (C && !noLayout) {
       if (A.rows) A.rows.cut.forEach((c) => { const k = 'r' + c.n.id + '|' + c.side + '|' + c.x.key; if (kid(c.n) && !seenB.has(k)) { seenB.add(k); cutList.push(c); } });
       if (A.rows) geo.forEach((r, id) => { const n = C.byId[id]; if (kid(n) && n._io && !seenB.has('n' + id)) { seenB.add('n' + id); rows += n._io.filter((row) => row.x).length; } });
     }
-    C.setLabelMode('arrow');
-    info.push('LAYOUT   labels in the boxes (' + style + ' arrows, OUT unfolded, IN folded): ' + overB + ' lying on another arrow, ' + crossB + ' crossings, ' + behindB + ' left behind a box, ' +
+    C.setLabelMode(labelsDefault);
+    const iod = C.ioDefault ? C.ioDefault() : { in: false, out: true }, fold = (s) => (iod[s] ? 'unfolded' : 'folded');
+    info.push('LAYOUT   labels in the boxes (' + style + ' arrows, OUT ' + fold('out') + ', IN ' + fold('in') + '): ' + overB + ' lying on another arrow, ' + crossB + ' crossings, ' + behindB + ' left behind a box, ' +
       cutList.length + ' of ' + rows + ' rows cut with "…" (shown whole on hover)');
     if (verbose) for (const c of cutList) info.push('  cut     ' + c.side.toUpperCase() + ' row of "' + nm(c.n) + '": ' + C.ioLabel(c.x).text + (c.side === 'out' ? ' → ' + nm(c.x.b) : ' ← ' + nm(c.x.a)));
   }
+  // ---- --arrange: the cells the page's arrange menu would give each group (laid out as above: that box open, the rest
+  // closed; the labels as the page starts), when they do better; each group on its own, so apply one and check again
+  if (arrangeWay && !C.arrange) info.push('ARRANGE  this page\'s core cannot arrange its boxes (an older template): rebuild it with build-explorer.mjs.');
+  else if (arrangeWay) {
+    const mode0 = C.labelMode(); if (C.setLabelMode) C.setLabelMode(labelsDefault);
+    const lmode = C.labelMode() === 'box' ? 'labels in the boxes' : C.labelMode() === 'off' ? 'no labels' : 'labels on the arrows';
+    const pad = (s, n) => (s + ' '.repeat(n)).slice(0, Math.max(n, s.length));
+    let tried = 0, better = 0;
+    const modelAt = Object.fromEntries((M.nodes || []).filter(Boolean).map((n) => [n.id, n]));
+    for (const g of groups) {
+      if (g.size < 2) continue;
+      C.expanded.clear(); g.open.forEach((id) => C.expanded.add(id));
+      const r = C.arrange(g.node ? g.node.id : '', { strategy: arrangeWay });
+      if (!r) continue;
+      tried++;
+      if (!r.changed) continue;
+      better++;
+      const b = r.before, a = r.after, num = (k, w) => (b[k] === a[k] ? w + ' ' + b[k] : w + ' ' + b[k] + ' → ' + a[k]);
+      const parts = [num('crossings', 'crossings'), num('bends', 'bends'), num('behind', 'behind'), num('overlaps', 'overlapping')];
+      if (b.labels !== a.labels) parts.push(num('labels', 'labels as markers'));
+      // the same counts: what it gains is shorter arrows or a better shape, said so
+      if (['crossings', 'bends', 'behind', 'overlaps', 'labels'].every((k) => b[k] === a[k])) {
+        if (b.length !== a.length) parts.push(num('length', 'arrow length'));
+        if (a.w !== undefined && (b.w !== a.w || b.h !== a.h)) parts.push('frame ' + b.w + '×' + b.h + ' → ' + a.w + '×' + a.h);
+      }
+      info.push('ARRANGE  ' + g.label + ': ' + parts.join(', ') + '; set on every box of the group:');
+      const list = g.node ? g.node.kids : C.ROOTS, w = Math.max(...list.map((k) => k.id.length)) + 4;
+      for (const k of list) { const c = r.at[k.id], was = C.baseCell(k.id); info.push('           ' + pad("'" + k.id + "'", w) + 'at: [' + c[0] + ', ' + c[1] + ']' + (was && (was[0] !== c[0] || was[1] !== c[1]) ? '   (now ' + (Array.isArray((modelAt[k.id] || {}).at) ? '[' + was.join(', ') + ']' : 'automatic') + ')' : '')); }
+    }
+    info.push('ARRANGE  ' + arrangeWay + ' (' + style + ' arrows, ' + lmode + '): ' + (better ? better + ' of ' + tried + ' groups would ' + (arrangeWay === 'tidy' ? 'do better' : 'follow this way better (its rule first, then the fewest crossings: some cross more)') + ' with the cells above. Each group is measured on its own: set one, rebuild, check again.' : 'every group (' + tried + ') is already as good as this way gets.'));
+    C.setLabelMode(mode0);
+  }
+}
+
+// ---- coherence: the rules of the template's coherence block on the model (rete-graph), as information
+if (coherence && M && !errors.length) {
+  try {
+    const CH = await import(new URL('./check-coherence.mjs', import.meta.url).href);
+    const rete = await CH.findRete([dirname(resolve(file))]);
+    if (!rete) info.push('COHERENCE skipped: ' + CH.RETE_MISSING);
+    else {
+      const r = await CH.coherenceReport(M, { rete });
+      r.findings.filter((f) => verbose || !f.dismissed).forEach((f) => info.push(CH.findingLine(f).replace(/^\S+\s+/, (m) => 'COHERENCE ' + m.trim().toLowerCase().padEnd(9) + ' ')));
+      info.push(CH.summaryLine(r));
+    }
+  } catch (e) { info.push('COHERENCE skipped: ' + e.message); }
 }
 
 for (const e of errors) console.log('ERROR    ' + e);

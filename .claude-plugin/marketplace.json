@@ -2,13 +2,13 @@
   "name": "c4-model-agentic-plugin",
   "owner": { "name": "caviri" },
   "metadata": {
-    "description": "Claude Code plugin that explores a codebase and generates an explainer deck and an interactive C4 model architecture explorer as self-contained HTML."
+    "description": "Claude Code plugin that explores a codebase and generates an explainer deck, an interactive C4 model architecture explorer and a user stories page for feedback, as self-contained HTML."
   },
   "plugins": [
     {
       "name": "c4-model-agentic-plugin",
       "source": "./",
-      "description": "Explore any codebase and generate an explainer deck and an interactive C4 model architecture explorer as self-contained HTML."
+      "description": "Explore any codebase and generate an explainer deck, an interactive C4 model architecture explorer and a user stories page for feedback, as self-contained HTML."
     }
   ]
 }

@@ -3,11 +3,12 @@
 
    Builds the demonstration repository (make-demo-history.mjs) in a new temporary directory, runs timeline with
    --resolution, --refs and --pr on it, and checks the versions in each history.json:
-     - --resolution merges gives the five versions of the merge line;
-     - --resolution merges --pr 3 gives the same five plus the head of pull request #3 (the open one), last, with
+     - --resolution merges gives the nine versions of the merge line (the first commit, six merged pull requests and
+       two direct model commits);
+     - --resolution merges --pr 7 gives the same nine plus the head of pull request #7 (the open one), last, with
        the pull request recorded on it (number, kind pr) and the merge line's last version as its previous one;
-     - --refs v0.1,v1.0 --pr 3 gives exactly those two refs and the pull request;
-     - --resolution merges --pr 1 (merged, known from its merge message only) keeps the five versions and records
+     - --refs v0.1,v1.0 --pr 7 gives exactly those two refs and the pull request;
+     - --resolution merges --pr 1 (merged, known from its merge message only) keeps the nine versions and records
        #1 on its merge;
      - --squash with --pr is refused.
    With a SHACL engine (rete-graph through --rete-module or NODE_PATH, or pyshacl), the datasets are validated too.
@@ -26,13 +27,14 @@ const reteAt = args.indexOf('--rete-module'), rete = reteAt >= 0 ? ['--rete-modu
 const tmp = mkdtempSync(join(tmpdir(), 'arch-history-check-')), demo = join(tmp, 'demo');
 let failed = 0;
 const ok = (cond, msg) => { console.log((cond ? 'OK       ' : 'FAIL     ') + msg); if (!cond) failed++; };
+const LINE = 9, OPEN = 7;   // the merge line's versions, the open pull request (make-demo-history.mjs)
 const node = (script, argv) => spawnSync(process.execPath, [join(here, script), ...argv], { cwd: demo, encoding: 'utf8' });
 
 try {
   const made = spawnSync(process.execPath, [join(here, 'make-demo-history.mjs'), demo], { encoding: 'utf8' });
   if (made.status !== 0) throw new Error('make-demo-history.mjs failed: ' + made.stderr);
   const sha = (ref) => spawnSync('git', ['rev-parse', ref + '^{commit}'], { cwd: demo, encoding: 'utf8' }).stdout.trim().slice(0, 7);
-  const pr3 = sha('refs/pull/3/head');
+  const prOpen = sha('refs/pull/' + OPEN + '/head');
   const merge1 = spawnSync('git', ['rev-list', '-1', '--grep=^Merge pull request #1 ', 'main'], { cwd: demo, encoding: 'utf8' }).stdout.trim().slice(0, 7);
   let shacl = null;
   const run = (name, argv) => {
@@ -45,21 +47,21 @@ try {
   const keys = (h) => h.versions.map((v) => v.key);
 
   const merges = run('merges', ['--resolution', 'merges']), line = keys(merges);
-  ok(merges.resolution === 'merges' && line.length === 5, '--resolution merges: 5 versions (' + line.join(' ') + ')');
+  ok(merges.resolution === 'merges' && line.length === LINE, '--resolution merges: ' + LINE + ' versions (' + line.join(' ') + ')');
 
-  const withPr = run('merges-pr3', ['--resolution', 'merges', '--pr', '3']), last = withPr.versions[withPr.versions.length - 1];
-  ok(withPr.resolution === 'merges', '--resolution merges --pr 3: the resolution is kept (' + withPr.resolution + ')');
-  ok(JSON.stringify(keys(withPr)) === JSON.stringify(line.concat(pr3)), '--resolution merges --pr 3: the 5 versions plus #3\'s head ' + pr3 + ' (' + keys(withPr).join(' ') + ')');
-  ok(last.kind === 'pr' && last.pr && last.pr.number === 3 && last.prev === line[line.length - 1], '--resolution merges --pr 3: #3 recorded on it, previous version ' + last.prev);
+  const withPr = run('merges-pr', ['--resolution', 'merges', '--pr', String(OPEN)]), last = withPr.versions[withPr.versions.length - 1];
+  ok(withPr.resolution === 'merges', '--resolution merges --pr ' + OPEN + ': the resolution is kept (' + withPr.resolution + ')');
+  ok(JSON.stringify(keys(withPr)) === JSON.stringify(line.concat(prOpen)), '--resolution merges --pr ' + OPEN + ': the ' + LINE + ' versions plus #' + OPEN + '\'s head ' + prOpen + ' (' + keys(withPr).join(' ') + ')');
+  ok(last.kind === 'pr' && last.pr && last.pr.number === OPEN && last.prev === line[line.length - 1], '--resolution merges --pr ' + OPEN + ': #' + OPEN + ' recorded on it, previous version ' + last.prev);
 
-  const refs = run('refs-pr3', ['--refs', 'v0.1,v1.0', '--pr', '3']);
-  ok(refs.resolution === 'refs' && JSON.stringify(keys(refs)) === JSON.stringify([sha('v0.1'), sha('v1.0'), pr3]), '--refs v0.1,v1.0 --pr 3: v0.1, v1.0 and #3 (' + keys(refs).join(' ') + ')');
+  const refs = run('refs-pr', ['--refs', 'v0.1,v1.0', '--pr', String(OPEN)]);
+  ok(refs.resolution === 'refs' && JSON.stringify(keys(refs)) === JSON.stringify([sha('v0.1'), sha('v1.0'), prOpen]), '--refs v0.1,v1.0 --pr ' + OPEN + ': v0.1, v1.0 and #' + OPEN + ' (' + keys(refs).join(' ') + ')');
 
   const pr1 = run('merges-pr1', ['--resolution', 'merges', '--pr', '1']), m1 = pr1.versions.find((v) => v.key === merge1);
-  ok(JSON.stringify(keys(pr1)) === JSON.stringify(line) && m1 && m1.pr && m1.pr.number === 1, '--resolution merges --pr 1: the same 5 versions, #1 recorded on its merge ' + merge1);
+  ok(JSON.stringify(keys(pr1)) === JSON.stringify(line) && m1 && m1.pr && m1.pr.number === 1, '--resolution merges --pr 1: the same ' + LINE + ' versions, #1 recorded on its merge ' + merge1);
 
-  const sq = node('arch-history.mjs', ['timeline', '--range', 'v0.1..v1.0', '--squash', '--pr', '3', '--demo', '--out', join(tmp, 'squash'), '--no-validate']);
-  ok(sq.status === 2 && /--pr does not combine with --squash/.test(sq.stderr), '--squash --pr 3: refused');
+  const sq = node('arch-history.mjs', ['timeline', '--range', 'v0.1..v1.0', '--squash', '--pr', String(OPEN), '--demo', '--out', join(tmp, 'squash'), '--no-validate']);
+  ok(sq.status === 2 && /--pr does not combine with --squash/.test(sq.stderr), '--squash --pr ' + OPEN + ': refused');
   if (shacl === null) console.log('SKIPPED  SHACL: no rete-graph (--rete-module, NODE_PATH) or pyshacl found');
 } catch (e) {
   ok(false, e.message);

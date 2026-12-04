@@ -1,10 +1,10 @@
 ---
-description: The two commands, the four skills, and the project brief that connects them.
+description: The two commands, the five skills, and the project brief that connects them.
 ---
 
 # How it works
 
-The plugin is two commands and four skills. A command decides what to produce; the skills do the work, and each
+The plugin is two commands and five skills. A command decides what to produce; the skills do the work, and each
 one is a set of instructions, templates and scripts that Claude follows.
 
 ```mermaid
@@ -15,6 +15,9 @@ flowchart LR
   brief --> explorer["architecture-explorer"]
   deck --> d["project-deck/index.html"]
   explorer --> e["architecture-explorer/index.html<br/>+ model.js + architecture.ttl / .jsonld"]
+  brief --> stories["user-stories"]
+  e -. "model.js: people, scenarios" .-> stories
+  stories --> s["user-stories/index.html<br/>+ stories.js"]
   hcmd["/architecture-history"] --> hist["architecture-history"]
   e -. "model.js in git" .-> hist
   hist --> h["history.trig, reports<br/>+ explorer with versions"]
@@ -30,7 +33,8 @@ works outside in and stops reading as soon as a question is answered:
 2. **Ask.** One round of questions, each with a recommended default: audience, scope, outputs, emphasis, and
    "what did I get wrong?" about its summary. See the [question bank](reference/explore-questions.md).
 3. **Map the structure, C4 style.** People and external systems (L1), separately deployed units and stores (L2),
-   and the modules inside the containers that matter (L3). Every relationship gets a verb and a protocol. The data
+   and the modules inside the containers that matter (L3), each tested against [Modelling with C4](modelling.md).
+   Every relationship gets a verb and a protocol. The data
    too: every schema and where it lives (tables, file formats and API payloads, queue messages, object keys,
    ontologies), and the identifiers that cross stores.
 4. **Trace the flows.** Two to five flows end to end through real code, plus any state machine. At each step that
@@ -44,9 +48,10 @@ where to look per stack, and how to handle monorepos, libraries, CLIs and data p
 
 The brief from the example is [here](example/brief.md).
 
-## 2. Generate: `project-deck` and `architecture-explorer`
+## 2. Generate: `project-deck`, `architecture-explorer` and `user-stories`
 
-Once the brief exists the two outputs are independent, so Claude can build them in parallel.
+Once the brief exists the deck and the explorer are independent, so Claude can build them in parallel. The user
+stories come after the explorer, because they use its model.
 
 **The deck.** Claude writes an outline first (chapters, slide pattern, headline sentence and the source of each
 fact), then copies the slide patterns it needs from the template, draws figures with a small Python SVG library,
@@ -61,14 +66,22 @@ Where the architecture should also live in the repository (a README, `docs/`, a 
 as [Mermaid](explorer-guide.md#mermaid) diagrams. See [Architecture explorer](explorer-guide.md), [Schemas and data](data.md) and
 [RDF export](rdf.md).
 
+**The user stories.** Claude plans the stories with you, one line each, from the brief and the explorer's model: its
+people are the actors and its scenarios the journeys. It gets one or two screens per story (screenshots of the running
+app when it can run and you agree, else pictures the project has, else illustrative wireframes drawn from the UI
+code), writes the stories as one data block, `window.STORIES`, with acceptance criteria and the files and lines where
+they can be checked, and builds one HTML file with the screens inside. See [User stories and feedback](stories.md).
+
 ## 3. Check
 
-Neither output is reported as done until Claude has looked at it:
+No output is reported as done until Claude has looked at it:
 
 - the explorer build checks the model, every source path and line number, every image file, and the layout (arrows
   that bend around boxes, cross, or pass behind them; lines of the Data view that cross a card);
 - the deck build reports text that does not fit, arrows through boxes and labels that overrun;
-- both are opened in headless Chrome or Edge and screenshotted at the states that matter, and Claude reads the
+- the stories build checks every actor, scenario, step range, image and source line, and a check in headless Chrome
+  draws on a screen, records a voice note, exports a story and imports it back;
+- each page is opened in headless Chrome or Edge and screenshotted at the states that matter, and Claude reads the
   screenshots.
 
 Anything it could not verify is listed in its final report.

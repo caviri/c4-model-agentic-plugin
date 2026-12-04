@@ -1,0 +1,772 @@
+# Image Annotation Tool · user stories · terms: https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-stories
+@prefix c4us: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-stories#> .
+@prefix c4: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix schema: <https://schema.org/> .
+@prefix : <urn:architecture:image-annotation-tool:> .
+
+:stories:image-annotation-tool-stories a c4us:StoryCollection ;
+    rdfs:label "Image Annotation Tool" ;
+    dcterms:identifier "image-annotation-tool-stories" ;
+    dcterms:description "An admin uploads batches of images, annotators draw labelled boxes on them, and reviewers approve each task or reject it with a comment; the admin then exports the approved boxes as one COCO JSON file. The project has never been run, so the screens are wireframes drawn from the code." ;
+    dcterms:conformsTo <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-stories> ;
+    c4us:architecture :model:image-annotation-tool ;
+    c4us:withFeedback false ;
+    c4us:persona :persona:admin, :persona:annotator, :persona:reviewer ;
+    dcterms:hasPart :story:upload-batch, :story:annotate-next, :story:fix-rejected, :story:review-reject,
+        :story:review-approve, :story:export-coco .
+
+:persona:admin a c4us:Persona ;
+    rdfs:label "Admin" ;
+    dcterms:identifier "admin" ;
+    dcterms:description "Uploads batches of images and exports approved annotations. Role \"admin\"; works on /admin." ;
+    c4us:personaGoal "Get a batch of images in front of annotators", "Download every approved box as one file" ;
+    c4us:portrays :admin ;
+    schema:position 1 .
+
+:persona:annotator a c4us:Persona ;
+    rdfs:label "Annotator" ;
+    dcterms:identifier "annotator" ;
+    dcterms:description "Claims a task, draws and labels boxes, submits it for review and fixes rejected tasks. Role \"annotator\"; works on /annotate." ;
+    c4us:personaGoal "Always have the next image to work on", "Know what to fix when a task comes back" ;
+    c4us:portrays :annotator ;
+    schema:position 2 .
+
+:persona:reviewer a c4us:Persona ;
+    rdfs:label "Reviewer" ;
+    dcterms:identifier "reviewer" ;
+    dcterms:description "Works through the review queue and approves each task or rejects it with a comment. Role \"reviewer\"; works on /review." ;
+    c4us:personaGoal "Check submitted tasks oldest first", "Send wrong work back with a reason" ;
+    c4us:portrays :reviewer ;
+    schema:position 3 .
+
+:story:upload-batch a c4us:UserStory ;
+    dcterms:isPartOf :stories:image-annotation-tool-stories ;
+    schema:position 1 ;
+    rdfs:label "Upload a batch of images" ;
+    dcterms:identifier "upload-batch" ;
+    c4us:actor :admin ;
+    c4us:persona :persona:admin ;
+    c4us:want "to upload a named batch of JPEG and PNG files in one go" ;
+    c4us:soThat "each image becomes a task that annotators can pick up straight away" ;
+    c4us:status "implemented" ;
+    schema:keywords "upload", "admin" ;
+    c4us:note "Files are stored in MinIO before the database commit, so a request that fails on a later file leaves the earlier files in MinIO without rows; nothing cleans them up (open question in the project brief). The page shows no error when an upload fails: the request throws and nothing catches it. nginx accepts request bodies up to 200 MB (web/nginx.conf line 7)." ;
+    c4us:scenario :scenario:upload ;
+    c4us:firstStep :step:upload:1 ;
+    c4us:lastStep :step:upload:17 ;
+    c4us:coversStep :step:upload:1, :step:upload:2, :step:upload:3, :step:upload:4, :step:upload:5, :step:upload:6,
+        :step:upload:7, :step:upload:8, :step:upload:9, :step:upload:10, :step:upload:11,
+        :step:upload:12, :step:upload:13, :step:upload:14, :step:upload:15, :step:upload:16,
+        :step:upload:17 ;
+    c4us:acceptanceCriterion :criterion:upload-batch:1, :criterion:upload-batch:2, :criterion:upload-batch:3,
+        :criterion:upload-batch:4, :criterion:upload-batch:5, :criterion:upload-batch:6 ;
+    c4us:evidence :evidence:upload-batch:1, :evidence:upload-batch:2, :evidence:upload-batch:3,
+        :evidence:upload-batch:4, :evidence:upload-batch:5, :evidence:upload-batch:6,
+        :evidence:upload-batch:7 ;
+    c4us:screen :screen:upload-batch:s1 .
+
+:criterion:upload-batch:1 a c4us:AcceptanceCriterion ;
+    c4us:statement "Given an admin with a batch name and at least one file chosen, when they click Upload, then the API stores every file and answers 201 with the new image ids, and the page says \"<n> images uploaded. One annotation task was created for each.\"" ;
+    schema:position 1 ;
+    c4us:given "an admin with a batch name and at least one file chosen" ;
+    c4us:when "they click Upload" ;
+    c4us:then "the API stores every file and answers 201 with the new image ids, and the page says \"<n> images uploaded. One annotation task was created for each.\"" .
+
+:criterion:upload-batch:2 a c4us:AcceptanceCriterion ;
+    c4us:statement "Upload stays disabled until a file is chosen, the batch name is required, and the file picker offers JPEG and PNG only." ;
+    schema:position 2 .
+
+:criterion:upload-batch:3 a c4us:AcceptanceCriterion ;
+    c4us:statement "A file that is not image/jpeg or image/png fails the whole request with 415 \"unsupported file type: <name>\"; no image or task of that request is saved." ;
+    schema:position 3 .
+
+:criterion:upload-batch:4 a c4us:AcceptanceCriterion ;
+    c4us:statement "Each image gets exactly one task, created as pending, so annotators can claim it at once." ;
+    schema:position 4 .
+
+:criterion:upload-batch:5 a c4us:AcceptanceCriterion ;
+    c4us:statement "The thumbnail (at most 320 x 320 px) and the image's width and height are made afterwards by the worker; until then the review queue lists the task without a thumbnail." ;
+    schema:position 5 .
+
+:criterion:upload-batch:6 a c4us:AcceptanceCriterion ;
+    c4us:statement "Only the admin role may upload; other roles get 403." ;
+    schema:position 6 .
+
+:evidence:upload-batch:1 a c4us:CodeReference ;
+    c4:path "web/src/pages/AdminUploadPage.tsx" ;
+    c4:line 30 ;
+    rdfs:label "Upload form: batch name, JPEG/PNG picker, Upload" ;
+    schema:position 1 .
+
+:evidence:upload-batch:2 a c4us:CodeReference ;
+    c4:path "web/src/pages/AdminUploadPage.tsx" ;
+    c4:line 42 ;
+    rdfs:label "\"<n> images uploaded\" line" ;
+    schema:position 2 .
+
+:evidence:upload-batch:3 a c4us:CodeReference ;
+    c4:path "api/app/routes/images.py" ;
+    c4:line 30 ;
+    rdfs:label "upload_batch(): admin only, one pending task per image" ;
+    schema:position 3 .
+
+:evidence:upload-batch:4 a c4us:CodeReference ;
+    c4:path "api/app/routes/images.py" ;
+    c4:line 39 ;
+    rdfs:label "415 for other file types" ;
+    schema:position 4 .
+
+:evidence:upload-batch:5 a c4us:CodeReference ;
+    c4:path "db/migrations/001_init.sql" ;
+    c4:line 25 ;
+    rdfs:label "tasks.image_id UNIQUE: one task per image" ;
+    schema:position 5 .
+
+:evidence:upload-batch:6 a c4us:CodeReference ;
+    c4:path "worker/jobs/thumbnail.py" ;
+    c4:line 14 ;
+    rdfs:label "generate_thumbnail(): thumbnail, width, height" ;
+    schema:position 6 .
+
+:evidence:upload-batch:7 a c4us:CodeReference ;
+    c4:path "web/src/pages/ReviewQueuePage.tsx" ;
+    c4:line 35 ;
+    rdfs:label "Queue shows a task without a thumbnail" ;
+    schema:position 7 .
+
+:screen:upload-batch:s1 a c4us:Screen ;
+    dcterms:identifier "s1" ;
+    schema:position 1 ;
+    c4us:seenAtStep :step:upload:1 ;
+    c4us:screenKind "wireframe" ;
+    c4us:illustrative true ;
+    c4us:hasView :screenview:upload-batch:s1:desktop ;
+    c4us:defaultView :screenview:upload-batch:s1:desktop .
+
+:screenview:upload-batch:s1:desktop a c4us:ScreenView ;
+    c4us:viewName "desktop" ;
+    schema:position 1 ;
+    schema:contentUrl "../architecture-explorer/img/admin-upload.svg"^^xsd:anyURI ;
+    schema:caption "The admin page with a batch of 24 files chosen and the line shown once the upload has answered. The export lines at the bottom belong to the export story. Illustrative wireframe drawn from AdminUploadPage.tsx, not a screenshot: the example project was never run." ;
+    c4us:altText "Wireframe of the admin page: batch name \"street scenes, May\", a file picker with 24 files, an Upload button and the line \"24 images uploaded. One annotation task was created for each.\"; below, the Export section with an export marked done and a download link." ;
+    c4us:pixelWidth 800 ;
+    c4us:pixelHeight 500 .
+
+:story:annotate-next a c4us:UserStory ;
+    dcterms:isPartOf :stories:image-annotation-tool-stories ;
+    schema:position 2 ;
+    rdfs:label "Annotate the next image" ;
+    dcterms:identifier "annotate-next" ;
+    c4us:actor :annotator ;
+    c4us:persona :persona:annotator ;
+    c4us:want "to be handed the next image that needs boxes, draw labelled boxes on it and submit it" ;
+    c4us:soThat "every image is annotated once, by one person, and goes to review" ;
+    c4us:status "implemented" ;
+    schema:keywords "annotation" ;
+    c4us:note "Labels are free text; there is no list of allowed labels. An empty Label field gives boxes with an empty label, which the API refuses (422) when they are saved. The page shows no message when a save or a submit fails, and claimNextTask() turns every error, not only the 404, into \"No pending tasks\"." ;
+    c4us:scenario :scenario:annotate ;
+    c4us:firstStep :step:annotate:1 ;
+    c4us:lastStep :step:annotate:24 ;
+    c4us:coversStep :step:annotate:1, :step:annotate:2, :step:annotate:3, :step:annotate:4, :step:annotate:5,
+        :step:annotate:6, :step:annotate:7, :step:annotate:8, :step:annotate:9, :step:annotate:10,
+        :step:annotate:11, :step:annotate:12, :step:annotate:13, :step:annotate:14, :step:annotate:15,
+        :step:annotate:16, :step:annotate:17, :step:annotate:18, :step:annotate:19, :step:annotate:20,
+        :step:annotate:21, :step:annotate:22, :step:annotate:23, :step:annotate:24 ;
+    c4us:acceptanceCriterion :criterion:annotate-next:1, :criterion:annotate-next:2, :criterion:annotate-next:3,
+        :criterion:annotate-next:4, :criterion:annotate-next:5, :criterion:annotate-next:6,
+        :criterion:annotate-next:7, :criterion:annotate-next:8 ;
+    c4us:evidence :evidence:annotate-next:1, :evidence:annotate-next:2, :evidence:annotate-next:3,
+        :evidence:annotate-next:4, :evidence:annotate-next:5, :evidence:annotate-next:6,
+        :evidence:annotate-next:7, :evidence:annotate-next:8 ;
+    c4us:screen :screen:annotate-next:s1 .
+
+:criterion:annotate-next:1 a c4us:AcceptanceCriterion ;
+    c4us:statement "Given the annotator has no task in progress, when they open /annotate, then the oldest pending task is claimed for them: it moves from pending to in_progress and they become its assignee." ;
+    schema:position 1 ;
+    c4us:given "the annotator has no task in progress" ;
+    c4us:when "they open /annotate" ;
+    c4us:then "the oldest pending task is claimed for them: it moves from pending to in_progress and they become its assignee" .
+
+:criterion:annotate-next:2 a c4us:AcceptanceCriterion ;
+    c4us:statement "If they already have a task in progress, opening the page returns that task instead of claiming another." ;
+    schema:position 2 .
+
+:criterion:annotate-next:3 a c4us:AcceptanceCriterion ;
+    c4us:statement "Two annotators never get the same task: the claim locks the row with FOR UPDATE SKIP LOCKED." ;
+    schema:position 3 .
+
+:criterion:annotate-next:4 a c4us:AcceptanceCriterion ;
+    c4us:statement "With no pending task the API answers 404 \"no pending tasks\" and the page says \"No pending tasks. Check back after the next upload.\"" ;
+    schema:position 4 .
+
+:criterion:annotate-next:5 a c4us:AcceptanceCriterion ;
+    c4us:statement "Dragging on the image adds a box with the current label (default \"object\"); a box of 2 px or less in either direction (original-image pixels) is dropped; double-clicking a box removes it." ;
+    schema:position 5 .
+
+:criterion:annotate-next:6 a c4us:AcceptanceCriterion ;
+    c4us:statement "\"Submit for review\" is disabled while there is no box, and the API refuses to submit a task without annotations (422)." ;
+    schema:position 6 .
+
+:criterion:annotate-next:7 a c4us:AcceptanceCriterion ;
+    c4us:statement "Submit first replaces all the task's boxes, then moves the task from in_progress to submitted, then claims the next task. \"Save draft\" only stores the boxes." ;
+    schema:position 7 .
+
+:criterion:annotate-next:8 a c4us:AcceptanceCriterion ;
+    c4us:statement "Only the assigned annotator may save boxes or submit (403 otherwise), and boxes can change only while the task is in_progress (409 otherwise)." ;
+    schema:position 8 .
+
+:evidence:annotate-next:1 a c4us:CodeReference ;
+    c4:path "web/src/pages/AnnotatePage.tsx" ;
+    c4:line 15 ;
+    rdfs:label "AnnotatePage" ;
+    schema:position 1 .
+
+:evidence:annotate-next:2 a c4us:CodeReference ;
+    c4:path "api/app/routes/tasks.py" ;
+    c4:line 69 ;
+    rdfs:label "claim_next_task(): resume or claim the oldest pending" ;
+    schema:position 2 .
+
+:evidence:annotate-next:3 a c4us:CodeReference ;
+    c4:path "api/app/routes/tasks.py" ;
+    c4:line 83 ;
+    rdfs:label "FOR UPDATE SKIP LOCKED" ;
+    schema:position 3 .
+
+:evidence:annotate-next:4 a c4us:CodeReference ;
+    c4:path "web/src/components/BoundingBoxCanvas.tsx" ;
+    c4:line 26 ;
+    rdfs:label "finishDrag(): new box, 2 px minimum" ;
+    schema:position 4 .
+
+:evidence:annotate-next:5 a c4us:CodeReference ;
+    c4:path "web/src/components/BoundingBoxCanvas.tsx" ;
+    c4:line 43 ;
+    rdfs:label "Mouse events only: a finger drag draws nothing" ;
+    schema:position 5 .
+
+:evidence:annotate-next:6 a c4us:CodeReference ;
+    c4:path "api/app/routes/annotations.py" ;
+    c4:line 33 ;
+    rdfs:label "replace_annotations(): in_progress and assignee only" ;
+    schema:position 6 .
+
+:evidence:annotate-next:7 a c4us:CodeReference ;
+    c4:path "api/app/routes/tasks.py" ;
+    c4:line 103 ;
+    rdfs:label "submit_task(): at least one box" ;
+    schema:position 7 .
+
+:evidence:annotate-next:8 a c4us:CodeReference ;
+    c4:path "web/src/api/client.ts" ;
+    c4:line 78 ;
+    rdfs:label "claimNextTask(): any error becomes \"no task\"" ;
+    schema:position 8 .
+
+:screen:annotate-next:s1 a c4us:Screen ;
+    dcterms:identifier "s1" ;
+    schema:position 1 ;
+    c4us:seenAtStep :step:annotate:15 ;
+    c4us:screenKind "wireframe" ;
+    c4us:illustrative true ;
+    c4us:hasView :screenview:annotate-next:s1:desktop, :screenview:annotate-next:s1:phone ;
+    c4us:defaultView :screenview:annotate-next:s1:desktop .
+
+:screenview:annotate-next:s1:desktop a c4us:ScreenView ;
+    c4us:viewName "desktop" ;
+    schema:position 1 ;
+    schema:contentUrl "../architecture-explorer/img/annotate-page.svg"^^xsd:anyURI ;
+    schema:caption "The annotate page with boxes drawn, just before \"Submit for review\". Illustrative wireframe drawn from AnnotatePage.tsx, not a screenshot: the example project was never run." ;
+    c4us:altText "Wireframe of the Annotate page: \"Task #12 - street-0042.jpg\", a Label field set to \"car\", the image with two boxes labelled car, the hint \"Drag to draw a box, double-click a box to remove it.\", Save draft and Submit for review buttons, and on the right \"Rejected (1)\" with task #7 and a Fix button." ;
+    c4us:pixelWidth 800 ;
+    c4us:pixelHeight 500 .
+
+:screenview:annotate-next:s1:phone a c4us:ScreenView ;
+    c4us:viewName "phone" ;
+    schema:position 2 ;
+    schema:contentUrl "img/annotate-phone.svg"^^xsd:anyURI ;
+    schema:caption "The same page on a phone, 390 px wide. The page has no layout styles, so it is one column: the image shrinks to the width of the screen and the Rejected list moves below the buttons. The image listens to mouse events only (onMouseDown and onMouseUp in BoundingBoxCanvas.tsx), so a finger dragged on it does not draw a box. Illustrative wireframe drawn from AnnotatePage.tsx and BoundingBoxCanvas.tsx, not a screenshot: the example project was never run." ;
+    c4us:altText "Wireframe of the Annotate page at phone width: the header on two lines, \"Task #12 - street-0042.jpg\", the Label field, the image shrunk to the width of the screen with two boxes labelled car, the hint, Save draft and Submit for review, and below them \"Rejected (1)\" with task #7 and a Fix button." ;
+    c4us:pixelWidth 390 ;
+    c4us:pixelHeight 844 .
+
+:story:fix-rejected a c4us:UserStory ;
+    dcterms:isPartOf :stories:image-annotation-tool-stories ;
+    schema:position 3 ;
+    rdfs:label "See why my task was rejected and fix it" ;
+    dcterms:identifier "fix-rejected" ;
+    c4us:actor :annotator ;
+    c4us:persona :persona:annotator ;
+    c4us:want "to see which of my tasks were rejected and the reviewer's comment, then reopen one, correct its boxes and submit it again" ;
+    c4us:soThat "rejected work gets back to review without starting over" ;
+    c4us:status "implemented" ;
+    schema:keywords "annotation", "review", "rework" ;
+    c4us:note "Reopening does not close the task the annotator was working on, so they can have two tasks in progress; after submitting one, the page resumes the other (open question in the project brief). Only the last review travels with a task, so earlier comments on a task rejected twice are in the database but not shown." ;
+    c4us:scenario :scenario:review ;
+    c4us:firstStep :step:review:13 ;
+    c4us:lastStep :step:review:24 ;
+    c4us:coversStep :step:review:13, :step:review:14, :step:review:15, :step:review:16, :step:review:17,
+        :step:review:18, :step:review:19, :step:review:20, :step:review:21, :step:review:22,
+        :step:review:23, :step:review:24 ;
+    c4us:acceptanceCriterion :criterion:fix-rejected:1, :criterion:fix-rejected:2, :criterion:fix-rejected:3,
+        :criterion:fix-rejected:4, :criterion:fix-rejected:5, :criterion:fix-rejected:6 ;
+    c4us:evidence :evidence:fix-rejected:1, :evidence:fix-rejected:2, :evidence:fix-rejected:3,
+        :evidence:fix-rejected:4, :evidence:fix-rejected:5, :evidence:fix-rejected:6,
+        :evidence:fix-rejected:7 ;
+    c4us:screen :screen:fix-rejected:s1, :screen:fix-rejected:s2 .
+
+:criterion:fix-rejected:1 a c4us:AcceptanceCriterion ;
+    c4us:statement "Given a task of theirs was rejected, when the annotator opens /annotate, then the \"Rejected (n)\" list shows it with its file name, the reviewer's last comment and a Fix button." ;
+    schema:position 1 ;
+    c4us:given "a task of theirs was rejected" ;
+    c4us:when "the annotator opens /annotate" ;
+    c4us:then "the \"Rejected (n)\" list shows it with its file name, the reviewer's last comment and a Fix button" .
+
+:criterion:fix-rejected:2 a c4us:AcceptanceCriterion ;
+    c4us:statement "The list holds only the annotator's own rejected tasks (GET /api/tasks?status=rejected&mine=true)." ;
+    schema:position 2 .
+
+:criterion:fix-rejected:3 a c4us:AcceptanceCriterion ;
+    c4us:statement "Fix saves the boxes of the task that is open, then reopens the rejected task: it moves from rejected to in_progress and opens with its previous boxes." ;
+    schema:position 3 .
+
+:criterion:fix-rejected:4 a c4us:AcceptanceCriterion ;
+    c4us:statement "The reopened task shows \"Reviewer comment: …\" above the image." ;
+    schema:position 4 .
+
+:criterion:fix-rejected:5 a c4us:AcceptanceCriterion ;
+    c4us:statement "Only the assigned annotator can reopen a task (403 otherwise); reopening a task that is not rejected answers 409." ;
+    schema:position 5 .
+
+:criterion:fix-rejected:6 a c4us:AcceptanceCriterion ;
+    c4us:statement "Submitting again follows the rules of the first submit and puts the task back in the review queue; each review is kept as its own row." ;
+    schema:position 6 .
+
+:evidence:fix-rejected:1 a c4us:CodeReference ;
+    c4:path "web/src/pages/AnnotatePage.tsx" ;
+    c4:line 74 ;
+    rdfs:label "Rejected list with comment and Fix" ;
+    schema:position 1 .
+
+:evidence:fix-rejected:2 a c4us:CodeReference ;
+    c4:path "web/src/api/client.ts" ;
+    c4:line 79 ;
+    rdfs:label "listMyRejectedTasks()" ;
+    schema:position 2 .
+
+:evidence:fix-rejected:3 a c4us:CodeReference ;
+    c4:path "api/app/routes/tasks.py" ;
+    c4:line 54 ;
+    rdfs:label "list_tasks(): status and mine filters" ;
+    schema:position 3 .
+
+:evidence:fix-rejected:4 a c4us:CodeReference ;
+    c4:path "web/src/pages/AnnotatePage.tsx" ;
+    c4:line 42 ;
+    rdfs:label "reopen(): save the open task, then reopen" ;
+    schema:position 4 .
+
+:evidence:fix-rejected:5 a c4us:CodeReference ;
+    c4:path "api/app/routes/tasks.py" ;
+    c4:line 118 ;
+    rdfs:label "reopen_task(): assignee only" ;
+    schema:position 5 .
+
+:evidence:fix-rejected:6 a c4us:CodeReference ;
+    c4:path "api/app/state_machine.py" ;
+    c4:line 43 ;
+    rdfs:label "rejected + reopen → in_progress" ;
+    schema:position 6 .
+
+:evidence:fix-rejected:7 a c4us:CodeReference ;
+    c4:path "web/src/pages/AnnotatePage.tsx" ;
+    c4:line 57 ;
+    rdfs:label "\"Reviewer comment\" on the open task" ;
+    schema:position 7 .
+
+:screen:fix-rejected:s1 a c4us:Screen ;
+    dcterms:identifier "s1" ;
+    schema:position 1 ;
+    c4us:seenAtStep :step:review:16 ;
+    c4us:screenKind "wireframe" ;
+    c4us:illustrative true ;
+    c4us:hasView :screenview:fix-rejected:s1:desktop ;
+    c4us:defaultView :screenview:fix-rejected:s1:desktop .
+
+:screenview:fix-rejected:s1:desktop a c4us:ScreenView ;
+    c4us:viewName "desktop" ;
+    schema:position 1 ;
+    schema:contentUrl "../architecture-explorer/img/annotate-page.svg"^^xsd:anyURI ;
+    schema:caption "The annotator reads the comment in the Rejected list and clicks Fix. Illustrative wireframe drawn from AnnotatePage.tsx, not a screenshot: the example project was never run." ;
+    c4us:altText "Wireframe of the Annotate page: on the right, \"Rejected (1)\" lists \"#7 street-0031.jpg: \"too loose\"\" with a Fix button; on the left, the task in progress with two boxes." ;
+    c4us:pixelWidth 800 ;
+    c4us:pixelHeight 500 .
+
+:screen:fix-rejected:s2 a c4us:Screen ;
+    dcterms:identifier "s2" ;
+    schema:position 2 ;
+    c4us:seenAtStep :step:review:21 ;
+    c4us:screenKind "wireframe" ;
+    c4us:illustrative true ;
+    c4us:hasView :screenview:fix-rejected:s2:desktop ;
+    c4us:defaultView :screenview:fix-rejected:s2:desktop .
+
+:screenview:fix-rejected:s2:desktop a c4us:ScreenView ;
+    c4us:viewName "desktop" ;
+    schema:position 1 ;
+    schema:contentUrl "img/fix-rejected.svg"^^xsd:anyURI ;
+    schema:caption "After Fix: task #7 is open again with the reviewer's comment above the image, its loose box from the first attempt, and a tighter box just drawn; double-clicking the loose box removes it. Illustrative wireframe drawn from AnnotatePage.tsx, not a screenshot: the example project was never run." ;
+    c4us:altText "Wireframe of the Annotate page after Fix: \"Task #7 - street-0031.jpg\", the note \"Reviewer comment: too loose\", a Label field set to \"car\", the image with a large loose box and a tight box around the same car, Save draft and Submit for review buttons, and \"Rejected (0)\" on the right." ;
+    c4us:pixelWidth 800 ;
+    c4us:pixelHeight 500 .
+
+:story:review-reject a c4us:UserStory ;
+    dcterms:isPartOf :stories:image-annotation-tool-stories ;
+    schema:position 4 ;
+    rdfs:label "Reject a task with a comment" ;
+    dcterms:identifier "review-reject" ;
+    c4us:actor :reviewer ;
+    c4us:persona :persona:reviewer ;
+    c4us:want "to look at the oldest submitted task and send it back with a comment that says what is wrong" ;
+    c4us:soThat "the annotator knows what to fix" ;
+    c4us:status "implemented" ;
+    schema:keywords "review" ;
+    c4us:note "Nothing locks a task while a reviewer looks at it: two reviewers see the same queue, and the second decision on a task answers 409, which the page does not show." ;
+    c4us:scenario :scenario:review ;
+    c4us:firstStep :step:review:1 ;
+    c4us:lastStep :step:review:12 ;
+    c4us:coversStep :step:review:1, :step:review:2, :step:review:3, :step:review:4, :step:review:5, :step:review:6,
+        :step:review:7, :step:review:8, :step:review:9, :step:review:10, :step:review:11,
+        :step:review:12 ;
+    c4us:acceptanceCriterion :criterion:review-reject:1, :criterion:review-reject:2, :criterion:review-reject:3,
+        :criterion:review-reject:4, :criterion:review-reject:5, :criterion:review-reject:6 ;
+    c4us:evidence :evidence:review-reject:1, :evidence:review-reject:2, :evidence:review-reject:3,
+        :evidence:review-reject:4, :evidence:review-reject:5, :evidence:review-reject:6,
+        :evidence:review-reject:7 ;
+    c4us:screen :screen:review-reject:s1 .
+
+:criterion:review-reject:1 a c4us:AcceptanceCriterion ;
+    c4us:statement "Given submitted tasks exist, when the reviewer opens /review, then the queue lists them oldest first (by last status change), each with its thumbnail when ready, task number, file name and box count, and the first one is selected." ;
+    schema:position 1 ;
+    c4us:given "submitted tasks exist" ;
+    c4us:when "the reviewer opens /review" ;
+    c4us:then "the queue lists them oldest first (by last status change), each with its thumbnail when ready, task number, file name and box count, and the first one is selected" .
+
+:criterion:review-reject:2 a c4us:AcceptanceCriterion ;
+    c4us:statement "The selected task's image and boxes are shown read-only." ;
+    schema:position 2 .
+
+:criterion:review-reject:3 a c4us:AcceptanceCriterion ;
+    c4us:statement "Reject stays disabled until a comment is typed, and the API refuses a reject with a blank comment (422 \"a comment is required when rejecting\")." ;
+    schema:position 3 .
+
+:criterion:review-reject:4 a c4us:AcceptanceCriterion ;
+    c4us:statement "Rejecting moves the task from submitted to rejected and stores a review with the reviewer, the decision and the comment." ;
+    schema:position 4 .
+
+:criterion:review-reject:5 a c4us:AcceptanceCriterion ;
+    c4us:statement "After the decision the page reloads the queue, clears the comment and selects the oldest remaining task." ;
+    schema:position 5 .
+
+:criterion:review-reject:6 a c4us:AcceptanceCriterion ;
+    c4us:statement "Only the reviewer role may load the queue or decide (403 otherwise); deciding on a task that is no longer submitted answers 409." ;
+    schema:position 6 .
+
+:evidence:review-reject:1 a c4us:CodeReference ;
+    c4:path "web/src/pages/ReviewQueuePage.tsx" ;
+    c4:line 7 ;
+    rdfs:label "ReviewQueuePage" ;
+    schema:position 1 .
+
+:evidence:review-reject:2 a c4us:CodeReference ;
+    c4:path "api/app/routes/reviews.py" ;
+    c4:line 24 ;
+    rdfs:label "review_queue(): submitted, oldest first" ;
+    schema:position 2 .
+
+:evidence:review-reject:3 a c4us:CodeReference ;
+    c4:path "web/src/pages/ReviewQueuePage.tsx" ;
+    c4:line 50 ;
+    rdfs:label "Reject disabled without a comment" ;
+    schema:position 3 .
+
+:evidence:review-reject:4 a c4us:CodeReference ;
+    c4:path "api/app/routes/reviews.py" ;
+    c4:line 42 ;
+    rdfs:label "422 when rejecting without a comment" ;
+    schema:position 4 .
+
+:evidence:review-reject:5 a c4us:CodeReference ;
+    c4:path "api/app/routes/reviews.py" ;
+    c4:line 34 ;
+    rdfs:label "review_task(): decide, store the review" ;
+    schema:position 5 .
+
+:evidence:review-reject:6 a c4us:CodeReference ;
+    c4:path "api/app/state_machine.py" ;
+    c4:line 42 ;
+    rdfs:label "submitted + reject → rejected" ;
+    schema:position 6 .
+
+:evidence:review-reject:7 a c4us:CodeReference ;
+    c4:path "api/app/routes/tasks.py" ;
+    c4:line 38 ;
+    rdfs:label "apply_action(): 409 for an illegal move, 403 for a wrong role" ;
+    schema:position 7 .
+
+:screen:review-reject:s1 a c4us:Screen ;
+    dcterms:identifier "s1" ;
+    schema:position 1 ;
+    c4us:seenAtStep :step:review:7 ;
+    c4us:screenKind "wireframe" ;
+    c4us:illustrative true ;
+    c4us:hasView :screenview:review-reject:s1:desktop ;
+    c4us:defaultView :screenview:review-reject:s1:desktop .
+
+:screenview:review-reject:s1:desktop a c4us:ScreenView ;
+    c4us:viewName "desktop" ;
+    schema:position 1 ;
+    schema:contentUrl "../architecture-explorer/img/review-queue.svg"^^xsd:anyURI ;
+    schema:caption "The review queue with the oldest task selected; Reject stays disabled until a comment is typed. Illustrative wireframe drawn from ReviewQueuePage.tsx, not a screenshot: the example project was never run." ;
+    c4us:altText "Wireframe of the Review queue page: \"Review queue (3)\" with three submitted tasks and their thumbnails, the first selected; its image with two boxes; an empty comment box \"Comment (required when rejecting)\", a green Approve button and a greyed-out Reject button." ;
+    c4us:pixelWidth 800 ;
+    c4us:pixelHeight 500 .
+
+:story:review-approve a c4us:UserStory ;
+    dcterms:isPartOf :stories:image-annotation-tool-stories ;
+    schema:position 5 ;
+    rdfs:label "Approve a task" ;
+    dcterms:identifier "review-approve" ;
+    c4us:actor :reviewer ;
+    c4us:persona :persona:reviewer ;
+    c4us:want "to approve a submitted task whose boxes are right" ;
+    c4us:soThat "it is final and goes into the next export" ;
+    c4us:status "implemented" ;
+    schema:keywords "review" ;
+    c4us:note "The review page does not show earlier reviews of a resubmitted task, only its image and boxes. Nothing in the code undoes an approval. The queue writes the box count as \"(n boxes)\" even for one box (ReviewQueuePage.tsx line 36)." ;
+    c4us:scenario :scenario:review ;
+    c4us:firstStep :step:review:25 ;
+    c4us:lastStep :step:review:30 ;
+    c4us:coversStep :step:review:25, :step:review:26, :step:review:27, :step:review:28, :step:review:29,
+        :step:review:30 ;
+    c4us:acceptanceCriterion :criterion:review-approve:1, :criterion:review-approve:2, :criterion:review-approve:3,
+        :criterion:review-approve:4, :criterion:review-approve:5, :criterion:review-approve:6 ;
+    c4us:evidence :evidence:review-approve:1, :evidence:review-approve:2, :evidence:review-approve:3,
+        :evidence:review-approve:4, :evidence:review-approve:5, :evidence:review-approve:6 ;
+    c4us:screen :screen:review-approve:s1, :screen:review-approve:s2 .
+
+:criterion:review-approve:1 a c4us:AcceptanceCriterion ;
+    c4us:statement "Given a submitted task is selected, when the reviewer clicks Approve, then the task moves from submitted to approved and a review with decision \"approved\" is stored." ;
+    schema:position 1 ;
+    c4us:given "a submitted task is selected" ;
+    c4us:when "the reviewer clicks Approve" ;
+    c4us:then "the task moves from submitted to approved and a review with decision \"approved\" is stored" .
+
+:criterion:review-approve:2 a c4us:AcceptanceCriterion ;
+    c4us:statement "Approve needs no comment; a comment typed before approving is stored with the review." ;
+    schema:position 2 .
+
+:criterion:review-approve:3 a c4us:AcceptanceCriterion ;
+    c4us:statement "Approved is final: no action leads out of it, so the task can no longer be edited, rejected or reopened (409)." ;
+    schema:position 3 .
+
+:criterion:review-approve:4 a c4us:AcceptanceCriterion ;
+    c4us:statement "The approved task leaves the queue; the page reloads the queue and selects the oldest remaining task. Nothing else confirms the decision." ;
+    schema:position 4 .
+
+:criterion:review-approve:5 a c4us:AcceptanceCriterion ;
+    c4us:statement "Only approved tasks are written to an export." ;
+    schema:position 5 .
+
+:criterion:review-approve:6 a c4us:AcceptanceCriterion ;
+    c4us:statement "Only the reviewer role may approve (403 otherwise); a task that is not submitted cannot be approved (409)." ;
+    schema:position 6 .
+
+:evidence:review-approve:1 a c4us:CodeReference ;
+    c4:path "web/src/pages/ReviewQueuePage.tsx" ;
+    c4:line 49 ;
+    rdfs:label "Approve button" ;
+    schema:position 1 .
+
+:evidence:review-approve:2 a c4us:CodeReference ;
+    c4:path "web/src/pages/ReviewQueuePage.tsx" ;
+    c4:line 23 ;
+    rdfs:label "decide(): send, then reload the queue" ;
+    schema:position 2 .
+
+:evidence:review-approve:3 a c4us:CodeReference ;
+    c4:path "api/app/routes/reviews.py" ;
+    c4:line 34 ;
+    rdfs:label "review_task()" ;
+    schema:position 3 .
+
+:evidence:review-approve:4 a c4us:CodeReference ;
+    c4:path "api/app/state_machine.py" ;
+    c4:line 41 ;
+    rdfs:label "submitted + approve → approved" ;
+    schema:position 4 .
+
+:evidence:review-approve:5 a c4us:CodeReference ;
+    c4:path "api/app/state_machine.py" ;
+    c4:line 46 ;
+    rdfs:label "TERMINAL_STATUSES: approved" ;
+    schema:position 5 .
+
+:evidence:review-approve:6 a c4us:CodeReference ;
+    c4:path "worker/jobs/export_coco.py" ;
+    c4:line 18 ;
+    rdfs:label "Export reads approved tasks only" ;
+    schema:position 6 .
+
+:screen:review-approve:s1 a c4us:Screen ;
+    dcterms:identifier "s1" ;
+    schema:position 1 ;
+    c4us:seenAtStep :step:review:25 ;
+    c4us:screenKind "wireframe" ;
+    c4us:illustrative true ;
+    c4us:hasView :screenview:review-approve:s1:desktop ;
+    c4us:defaultView :screenview:review-approve:s1:desktop .
+
+:screenview:review-approve:s1:desktop a c4us:ScreenView ;
+    c4us:viewName "desktop" ;
+    schema:position 1 ;
+    schema:contentUrl "../architecture-explorer/img/review-queue.svg"^^xsd:anyURI ;
+    schema:caption "The reviewer approves the selected task; no comment is needed. Illustrative wireframe drawn from ReviewQueuePage.tsx, not a screenshot: the example project was never run." ;
+    c4us:altText "Wireframe of the Review queue page: \"Review queue (3)\", task #12 selected with two boxes, an empty comment box, a green Approve button and a greyed-out Reject button." ;
+    c4us:pixelWidth 800 ;
+    c4us:pixelHeight 500 .
+
+:screen:review-approve:s2 a c4us:Screen ;
+    dcterms:identifier "s2" ;
+    schema:position 2 ;
+    c4us:seenAtStep :step:review:30 ;
+    c4us:screenKind "wireframe" ;
+    c4us:illustrative true ;
+    c4us:hasView :screenview:review-approve:s2:desktop ;
+    c4us:defaultView :screenview:review-approve:s2:desktop .
+
+:screenview:review-approve:s2:desktop a c4us:ScreenView ;
+    c4us:viewName "desktop" ;
+    schema:position 1 ;
+    schema:contentUrl "img/review-after-approve.svg"^^xsd:anyURI ;
+    schema:caption "After approving: the queue holds two tasks and the next one is selected, with the comment box empty. Illustrative wireframe drawn from ReviewQueuePage.tsx, not a screenshot: the example project was never run." ;
+    c4us:altText "Wireframe of the Review queue page after an approval: \"Review queue (2)\" listing \"#15 street-0047.jpg (4 boxes)\", selected, and \"#16 street-0050.jpg (1 boxes)\"; the image of task 15 with two car boxes and two person boxes; an empty comment box, Approve, and a greyed-out Reject." ;
+    c4us:pixelWidth 800 ;
+    c4us:pixelHeight 500 .
+
+:story:export-coco a c4us:UserStory ;
+    dcterms:isPartOf :stories:image-annotation-tool-stories ;
+    schema:position 6 ;
+    rdfs:label "Export approved annotations" ;
+    dcterms:identifier "export-coco" ;
+    c4us:actor :admin ;
+    c4us:persona :persona:admin ;
+    c4us:want "to export the boxes of every approved task as one COCO JSON file and download it" ;
+    c4us:soThat "all approved work leaves the tool as one standard file" ;
+    c4us:status "implemented" ;
+    schema:keywords "export", "admin" ;
+    c4us:note "The page keeps the export only in memory: after a reload there is no list of past exports and no route that lists them, so the link is lost. task_count is the number of images in the file. The job may run for at most 600 s (api/app/queue.py line 23)." ;
+    c4us:scenario :scenario:export ;
+    c4us:firstStep :step:export:1 ;
+    c4us:lastStep :step:export:22 ;
+    c4us:coversStep :step:export:1, :step:export:2, :step:export:3, :step:export:4, :step:export:5, :step:export:6,
+        :step:export:7, :step:export:8, :step:export:9, :step:export:10, :step:export:11,
+        :step:export:12, :step:export:13, :step:export:14, :step:export:15, :step:export:16,
+        :step:export:17, :step:export:18, :step:export:19, :step:export:20, :step:export:21,
+        :step:export:22 ;
+    c4us:acceptanceCriterion :criterion:export-coco:1, :criterion:export-coco:2, :criterion:export-coco:3,
+        :criterion:export-coco:4, :criterion:export-coco:5, :criterion:export-coco:6 ;
+    c4us:evidence :evidence:export-coco:1, :evidence:export-coco:2, :evidence:export-coco:3,
+        :evidence:export-coco:4, :evidence:export-coco:5, :evidence:export-coco:6,
+        :evidence:export-coco:7 ;
+    c4us:screen :screen:export-coco:s1 .
+
+:criterion:export-coco:1 a c4us:AcceptanceCriterion ;
+    c4us:statement "Given the admin is on /admin, when they click \"Export approved annotations (COCO)\", then an export is created with status queued, the API answers 202 and the page shows \"Export #<id>: queued\"." ;
+    schema:position 1 ;
+    c4us:given "the admin is on /admin" ;
+    c4us:when "they click \"Export approved annotations (COCO)\"" ;
+    c4us:then "an export is created with status queued, the API answers 202 and the page shows \"Export #<id>: queued\"" .
+
+:criterion:export-coco:2 a c4us:AcceptanceCriterion ;
+    c4us:statement "The page asks for the export's status every 2 seconds until it is done or failed, and shows each status." ;
+    schema:position 2 .
+
+:criterion:export-coco:3 a c4us:AcceptanceCriterion ;
+    c4us:statement "The worker writes one file with the boxes of every task that is approved when the job runs: images, annotations (bbox as x, y, width, height in original-image pixels, and area) and categories, one per distinct label, numbered in order of first appearance." ;
+    schema:position 3 .
+
+:criterion:export-coco:4 a c4us:AcceptanceCriterion ;
+    c4us:statement "When the export is done the page shows \"Download COCO JSON (<n> images)\", a link to the file in MinIO that is valid for one hour." ;
+    schema:position 4 .
+
+:criterion:export-coco:5 a c4us:AcceptanceCriterion ;
+    c4us:statement "If the job fails the export is marked failed and the page stops asking; nothing retries it." ;
+    schema:position 5 .
+
+:criterion:export-coco:6 a c4us:AcceptanceCriterion ;
+    c4us:statement "Only the admin role may request or poll an export (403 otherwise); an unknown export id answers 404." ;
+    schema:position 6 .
+
+:evidence:export-coco:1 a c4us:CodeReference ;
+    c4:path "web/src/pages/AdminUploadPage.tsx" ;
+    c4:line 45 ;
+    rdfs:label "Export button, status line, download link" ;
+    schema:position 1 .
+
+:evidence:export-coco:2 a c4us:CodeReference ;
+    c4:path "web/src/pages/AdminUploadPage.tsx" ;
+    c4:line 21 ;
+    rdfs:label "Polls every 2 s until done or failed" ;
+    schema:position 2 .
+
+:evidence:export-coco:3 a c4us:CodeReference ;
+    c4:path "api/app/routes/export.py" ;
+    c4:line 25 ;
+    rdfs:label "request_export(): 202, queued" ;
+    schema:position 3 .
+
+:evidence:export-coco:4 a c4us:CodeReference ;
+    c4:path "api/app/routes/export.py" ;
+    c4:line 37 ;
+    rdfs:label "get_export(): 404 for an unknown id" ;
+    schema:position 4 .
+
+:evidence:export-coco:5 a c4us:CodeReference ;
+    c4:path "worker/jobs/export_coco.py" ;
+    c4:line 51 ;
+    rdfs:label "export_approved(): running, done or failed" ;
+    schema:position 5 .
+
+:evidence:export-coco:6 a c4us:CodeReference ;
+    c4:path "worker/jobs/export_coco.py" ;
+    c4:line 24 ;
+    rdfs:label "build_coco(): images, annotations, categories" ;
+    schema:position 6 .
+
+:evidence:export-coco:7 a c4us:CodeReference ;
+    c4:path "api/app/storage.py" ;
+    c4:line 36 ;
+    rdfs:label "presigned_url(): valid 3600 s" ;
+    schema:position 7 .
+
+:screen:export-coco:s1 a c4us:Screen ;
+    dcterms:identifier "s1" ;
+    schema:position 1 ;
+    c4us:seenAtStep :step:export:21 ;
+    c4us:screenKind "wireframe" ;
+    c4us:illustrative true ;
+    c4us:hasView :screenview:export-coco:s1:desktop ;
+    c4us:defaultView :screenview:export-coco:s1:desktop .
+
+:screenview:export-coco:s1:desktop a c4us:ScreenView ;
+    c4us:viewName "desktop" ;
+    schema:position 1 ;
+    schema:contentUrl "img/export-done.svg"^^xsd:anyURI ;
+    schema:caption "The admin page once export #4 is done, with its download link. Illustrative wireframe drawn from AdminUploadPage.tsx, not a screenshot: the example project was never run." ;
+    c4us:altText "Wireframe of the admin page: an empty upload form with Upload greyed out; below, the Export section with the button \"Export approved annotations (COCO)\", the line \"Export #4: done\" and the link \"Download COCO JSON (18 images)\"." ;
+    c4us:pixelWidth 800 ;
+    c4us:pixelHeight 500 .

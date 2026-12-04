@@ -1,7 +1,7 @@
 {
   "name": "c4-model-agentic-plugin",
   "version": "0.1.0",
-  "description": "Explore any codebase and generate two self-contained interactive HTML pages: a reveal.js deck explaining what the project is about, and a C4 model architecture explorer with RDF (Turtle, JSON-LD and .rete) export.",
+  "description": "Explore any codebase and generate self-contained interactive HTML pages: a reveal.js deck explaining what the project is about, a C4 model architecture explorer with RDF (Turtle, JSON-LD and .rete) export, and a user stories page that readers annotate with drawings and voice notes.",
   "author": { "name": "caviri" },
   "homepage": "https://github.com/caviri/c4-model-agentic-plugin",
   "repository": "https://github.com/caviri/c4-model-agentic-plugin",

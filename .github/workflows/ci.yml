@@ -1,0 +1,164 @@
+# Checks the plugin on every push to main and every pull request; the Release workflow runs the same checks first.
+#   plugin   versions agree, every script parses, the explorer template and the example's model validate, the Mermaid
+#            and RDF round trips, the user stories, the coherence rules on the example (and their SHACL shapes are current),
+#            and the committed built pages are what the scripts build now
+#   browser  the MCP server's tests and the in-page agent tools (WebMCP, the widget, the deck) in headless Chrome, and
+#            the user stories page checked in the browser
+#   image    the MCP server's container image builds and answers its health check
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  EXAMPLE: examples/image-annotation-tool/communications
+
+jobs:
+  plugin:
+    name: Scripts, models and built pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Versions agree (plugin.json, mcp/package.json, CHANGELOG)
+        run: node .github/scripts/release.mjs check
+
+      - name: Every script parses
+        run: |
+          git ls-files -z '*.mjs' '*.js' ':!:docs/**' ':!:examples/**' ':!:**/vendor/**' | xargs -0 -n1 node --check
+          python -m py_compile skills/project-deck/scripts/*.py docs/hooks.py
+
+      - name: The explorer template (validator, its scripts, layout report)
+        run: node skills/architecture-explorer/scripts/check-model.mjs skills/architecture-explorer/templates/explorer.html
+
+      - name: The example's model, its source paths checked against the example's code
+        run: node skills/architecture-explorer/scripts/check-model.mjs "$EXAMPLE/architecture-explorer/index.html" --root examples/image-annotation-tool --strict
+
+      - name: Mermaid and RDF round trips
+        run: |
+          node skills/architecture-explorer/scripts/check-mermaid.mjs "$EXAMPLE/architecture-explorer/model.js" --no-render
+          node skills/architecture-explorer/scripts/check-roundtrip.mjs "$EXAMPLE/architecture-explorer/model.js" --no-shots
+
+      - name: The example's user stories (format, steps, source lines)
+        working-directory: examples/image-annotation-tool
+        run: node ../../skills/user-stories/scripts/build-stories.mjs communications/user-stories/stories.js --root . --check
+
+      - name: The example's user stories as an RDF graph (every link into the architecture's graph resolves; committed graph up to date)
+        working-directory: examples/image-annotation-tool
+        run: |
+          node ../../skills/user-stories/scripts/stories-rdf.mjs communications/user-stories/index.html --no-rete
+          changed=$(git status --porcelain -- communications/user-stories/stories.jsonld communications/user-stories/stories.ttl)
+          if [ -n "$changed" ]; then
+            echo "$changed"
+            echo "::error::The stories graph is out of date: run stories-rdf.mjs on the stories page (see skills/user-stories/references/stories-graph.md) and commit the result."
+            exit 1
+          fi
+
+      # rete-graph, a dependency of the MCP server: the coherence rules run with it, and build-explorer.mjs embeds their
+      # findings in the pages it builds (without it the pages would differ from the committed ones)
+      - name: Install rete-graph (the MCP server's packages, without dev dependencies)
+        working-directory: mcp
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Coherence rules on the example, and the SHACL shapes written from them
+        run: |
+          node skills/architecture-explorer/scripts/check-coherence.mjs "$EXAMPLE/architecture-explorer/index.html"
+          node skills/architecture-explorer/scripts/check-coherence.mjs --check-shapes
+
+      - name: The committed explorer pages are up to date
+        run: |
+          node skills/architecture-explorer/scripts/build-explorer.mjs docs/playground/model.js docs/playground/index.html --no-rdf
+          node skills/architecture-explorer/scripts/build-explorer.mjs "$EXAMPLE/architecture-explorer/model.js" "$EXAMPLE/architecture-explorer/index.html" \
+            --root examples/image-annotation-tool --history "$EXAMPLE/architecture-history/history.json"
+          changed=$(git status --porcelain -- docs/playground "$EXAMPLE/architecture-explorer")
+          if [ -n "$changed" ]; then
+            echo "$changed"
+            echo "::error::The built explorer pages are out of date: run build-explorer.mjs (see docs/development.md) and commit the result."
+            exit 1
+          fi
+
+      - name: Release assets (a dry run)
+        run: node .github/scripts/release.mjs package --out "$RUNNER_TEMP/dist"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-preview
+          path: ${{ runner.temp }}/dist
+          retention-days: 7
+
+  browser:
+    name: Pages and agent tools in headless Chrome
+    runs-on: ubuntu-latest
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      # Ubuntu 24.04 keeps unprivileged user namespaces from Chrome's sandbox; allow them rather than run without it
+      - name: Let Chrome use its sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Install the MCP server's packages
+        working-directory: mcp
+        run: npm ci --no-audit --no-fund
+
+      - name: MCP server, widget, WebMCP tools, agent tools, deck
+        working-directory: mcp
+        # the GitHub tools' tests call the real API: unauthenticated, a shared runner's IP soon hits 60 requests an hour
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm test
+
+      - name: The user stories page in the browser
+        run: node skills/user-stories/scripts/check-stories.mjs "$EXAMPLE/user-stories/index.html" "$RUNNER_TEMP/stories-shots"
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: |
+            ${{ runner.temp }}/stories-shots
+            mcp/test/output
+          if-no-files-found: ignore
+          retention-days: 7
+
+  image:
+    name: MCP server image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: docker build -f mcp/Dockerfile -t c4-explorer-mcp:ci .
+      - name: Run and answer /healthz
+        run: |
+          docker run -d --name mcp -p 7860:7860 c4-explorer-mcp:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:7860/healthz; then echo; exit 0; fi
+            sleep 1
+          done
+          docker logs mcp
+          exit 1

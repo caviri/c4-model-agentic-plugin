@@ -191,7 +191,9 @@ for (const input of cases) {
     (libs.length ? '; ' + libs.length + ' library icon(s), not in the graph: ' + Object.keys(lr.data).length + ' resolved into each page (from the build\'s cache' + (Object.keys(lr.unresolved).length ? '; the rest draw a placeholder' : '') + ')' : ''));
   if (!existsSync(pageBack)) { fail('build-explorer.mjs --from-rdf wrote no page: ' + (b.stderr || b.stdout).trim().split('\n').pop()); continue; }
   if (b.status !== 0) fail('the page recreated from the graph does not pass check-model.mjs: ' + b.stdout.split('\n').filter((l) => /^ERROR/.test(l)).slice(0, 3).join(' | '));
-  if (readFileSync(pageBack).equals(readFileSync(pageNorm))) console.log('OK       page from the graph alone is byte-identical to the page built from the normal form');
+  // the build stamps its pages (<meta name="generator">, <meta name="c4-page">); this script's own pages are not stamped
+  const unstamped = (f) => readFileSync(f, 'utf8').replace(/<meta name="(?:generator|c4-page)"[^>]*>\r?\n?/g, '');
+  if (unstamped(pageBack) === unstamped(pageNorm)) console.log('OK       page from the graph alone is byte-identical to the page built from the normal form (apart from the build\'s version stamp)');
   else fail('page from the graph differs from the page built from the normal form');
 
   // 4: screenshots of the original page and of the recreated one

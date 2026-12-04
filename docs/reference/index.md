@@ -9,9 +9,10 @@ also the most complete description of what the plugin does and why, so they are 
 
 | Skill | Guides |
 |---|---|
-| `architecture-explorer` | [Data model](explorer-data-model.md) · [Features and layout](explorer-features.md) · [RDF graph](explorer-rdf-graph.md) · [Agent tools](explorer-agent-tools.md) (generated from the tools) |
+| `architecture-explorer` | [Modelling with C4](../modelling.md) · [Coherence checks](../coherence.md) · [Data model](explorer-data-model.md) · [Features and layout](explorer-features.md) · [RDF graph](explorer-rdf-graph.md) · [Agent tools](explorer-agent-tools.md) (generated from the tools) |
 | `architecture-history` | [Workflows](history-workflows.md) · [History graph](history-graph.md) |
 | `project-deck` | [Structure](deck-structure.md) · [Animated or static](deck-animations.md) · [Code slides](deck-code-slides.md) · [Diagrams and images](deck-diagrams.md) |
+| `user-stories` | [stories.js format](stories-format.md) · [Feedback](stories-feedback.md) · [RDF graph](stories-graph.md) |
 | `explore-project` | [Playbook](explore-playbook.md) · [Question bank](explore-questions.md) · [Brief template](explore-brief-template.md) |
 
 The skills themselves (`SKILL.md`, templates and scripts) are in

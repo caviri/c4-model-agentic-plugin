@@ -32,6 +32,8 @@
 @prefix dcat:    <http://www.w3.org/ns/dcat#> .
 @prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix vann:    <http://purl.org/vocab/vann/> .
+@prefix c4us:    <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-stories#> .
+@prefix oa:      <http://www.w3.org/ns/oa#> .
 
 <https://caviri.github.io/c4-model-agentic-plugin/ontology/alignments.ttl>
     a owl:Ontology ;
@@ -179,3 +181,50 @@ c4d:reads
 
 c4d:writes
     skos:relatedMatch prov:generated .
+
+# ---- the user stories module (c4us:)
+
+c4us:UserStory
+    skos:relatedMatch schema:CreativeWork ;
+    skos:scopeNote "A user story is a requirement told for a person (as a …, I want …, so that …), checked by acceptance criteria; schema.org has no closer class."@en .
+
+c4us:Persona
+    skos:closeMatch schema:Audience ;
+    skos:scopeNote "A persona is a kind of person the stories are told for, like an audience; when the architecture shows that person, c4us:portrays links it to the c4:Person."@en .
+
+c4us:Note
+    skos:closeMatch oa:Annotation , schema:Comment ;
+    skos:scopeNote "A reader's note annotates a screen view (its target) with a comment and pins; a Web Annotation would put the pins in selectors."@en .
+
+c4us:Pin
+    skos:relatedMatch oa:FragmentSelector .
+
+c4us:ScreenView
+    skos:closeMatch schema:ImageObject ;
+    skos:scopeNote "Deliberately not typed schema:ImageObject in the data: the core's image shapes (one owner by schema:image, an order) are for the explorer's pictures."@en .
+
+c4us:comment
+    skos:closeMatch schema:text .
+
+c4us:altText
+    skos:closeMatch c4:altText .
+
+c4us:illustrative
+    skos:closeMatch c4:illustrative .
+
+c4us:goal
+    skos:closeMatch c4:goal .
+
+c4us:trigger
+    skos:closeMatch c4:trigger .
+
+c4us:precondition
+    skos:closeMatch c4:precondition .
+
+c4us:outcome
+    skos:closeMatch c4:outcome .
+
+# Deployment (c4:DeploymentEnvironment, c4:DeploymentNode, c4:InfrastructureNode, c4:ContainerInstance,
+# c4:SoftwareSystemInstance, c4:DeploymentRelationship): they follow UML deployment diagrams and ArchiMate's technology
+# layer (Node, Device, System Software), which have no RDF vocabulary to map to here; a deployment node is a kind of
+# place where software runs, nothing in schema.org, PROV or DCAT says that, so no mapping is given.

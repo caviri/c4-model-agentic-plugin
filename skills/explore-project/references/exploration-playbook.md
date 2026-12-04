@@ -14,6 +14,7 @@
 | Looking for | Search for |
 |---|---|
 | Containers | `services:` in compose files, `kind: Deployment`, `FROM` in Dockerfiles, workspace members |
+| Where it runs (deployment) | `docker-compose*.yml` (`services:`, `ports:`, `volumes:`), `k8s/`, `deploy/`, `charts/` (`kind: Deployment`, `replicas:`, `kind: Ingress`, `HorizontalPodAutoscaler`), `*.tf` (`resource "aws_`, `google_`, `azurerm_`), `Dockerfile` (`FROM`, `EXPOSE`, `CMD`), `Procfile`, `fly.toml`, `render.yaml`, `app.yaml`, `vercel.json`, `netlify.toml`, CI deploy jobs (`.github/workflows/*deploy*`, `environment:`) |
 | HTTP surface | `@app.get`, `@router.`, `app.use(`, `router.`, `@RestController`, `http.HandleFunc`, `urlpatterns` |
 | Background work | `celery`, `rq`, `bullmq`, `sidekiq`, `@task`, `cron`, `schedule`, `consumer`, `subscribe` |
 | Datastores | connection strings in `.env.example`, `DATABASE_URL`, `REDIS_URL`, `S3_`, `BUCKET`, ORM setup |
@@ -25,6 +26,18 @@
 | Identifiers across stores | `*_key`, `*_url`, `Key=`, `put_object`, `upload_file`, f-strings building paths, `enqueue(`, `.delay(`, `send_task`, `publish(` |
 
 Glob for structure first, grep for patterns second, read whole files last.
+
+## Deployment facts: where the containers run
+
+A deployment diagram (the explorer's `deployment`, one per environment) is built from these files only; note for each fact the file and line it comes from.
+
+- **Environments**: each real target a file describes: a compose file is usually local development, a Kubernetes or Terraform folder per cluster or account, a CI job's `environment:` (staging, production), a platform config (`fly.toml` app, `render.yaml` service). Different files for the same target are one environment.
+- **Nodes**: what hosts what, nested as the files nest it: account and region (Terraform provider, `region =`), cluster (`aws_eks_cluster`, a kubeconfig context), namespace (`metadata.namespace`), a workload (`kind: Deployment`, `StatefulSet`), a VM (`aws_instance`), a managed database (`aws_db_instance`), the Docker host of a compose file.
+- **Instances**: which container of the model each workload or compose service runs (match the image, the build context, the command), and how many (`replicas:`, an autoscaler's `minReplicas`, `--scale`).
+- **Infrastructure**: load balancers (`aws_lb`, `kind: Ingress`, an ingress controller chart), DNS (`aws_route53_record`), CDNs, firewalls and security groups when they shape traffic.
+- **What travels**: published ports, ingress rules and listeners say what reaches what from outside; the model's relationships already say who calls whom.
+
+When the repository has no deployment files, there is no deployment diagram: say so in the brief rather than guessing.
 
 ## Data definitions: where they hide
 
@@ -74,7 +87,7 @@ points readers find hardest and diagrams explain best.
 
 ## Shapes that are not "a set of services"
 
-- **Library / SDK.** Context = the applications that import it and the systems it wraps. Treat the public API surface, core, and adapters/backends as the "containers". Flows are typical call sequences.
+- **Library / SDK.** Context = the applications that import it and the systems it wraps. One container: the package as it is installed; its public API surface, core, and adapters/backends are its components (a library runs inside the applications that import it, so it has no containers of its own to find). Flows are typical call sequences.
 - **CLI tool.** Actors are the user and CI. Containers are the binary plus what it reads and writes (files, APIs, config). Flows are the main commands.
 - **Data / ML pipeline.** Containers are stages and stores. The primary diagram is the data flow; add the schedule or orchestrator as its own box. Record data formats on the edges.
 - **Monorepo with many apps.** Do Level 1 and 2 for the whole thing, then ask which apps deserve Level 3. Do not try to cover everything evenly.

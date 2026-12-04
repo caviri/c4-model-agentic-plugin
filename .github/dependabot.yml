@@ -1,0 +1,32 @@
+# Weekly pull requests for the actions, the MCP server's packages and its base image, and the docs' Python packages.
+# Each group comes as one pull request; CI checks it like any other.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /mcp
+    schedule:
+      interval: weekly
+    groups:
+      mcp:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /mcp
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: pip
+    directory: /docs
+    schedule:
+      interval: monthly
+    groups:
+      docs:
+        patterns: ["*"]
