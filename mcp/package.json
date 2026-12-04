@@ -15,14 +15,14 @@
     "test": "node --test --test-concurrency=1 \"test/*.test.mjs\""
   },
   "dependencies": {
-    "@modelcontextprotocol/ext-apps": "1.7.5",
+    "@modelcontextprotocol/ext-apps": "2.0.4",
     "@modelcontextprotocol/sdk": "1.32.2",
     "ajv": "8.20.0",
-    "rete-graph": "0.7.4",
-    "zod": "3.25.76"
+    "rete-graph": "0.7.10",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "esbuild": "0.25.12",
-    "puppeteer-core": "24.31.0"
+    "esbuild": "0.28.2",
+    "puppeteer-core": "25.19.0"
   }
 }
