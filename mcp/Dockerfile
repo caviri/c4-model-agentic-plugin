@@ -3,7 +3,7 @@
 #   docker build -f mcp/Dockerfile -t c4-explorer-mcp .
 #   docker run --rm -p 7860:7860 c4-explorer-mcp            → http://localhost:7860/mcp
 # Hugging Face Spaces (Docker SDK): see mcp/deploy/huggingface/, which builds the same image from a tagged release.
-FROM node:22-slim
+FROM node:26-slim
 
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=7860 TRUST_PROXY=1
 WORKDIR /app
