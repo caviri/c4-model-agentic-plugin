@@ -4,7 +4,7 @@ All notable changes to this plugin. The format follows [Keep a Changelog](https:
 versions follow [Semantic Versioning](https://semver.org/). A release is cut by tagging `vX.Y.Z` once the section below
 carries its date: see [Releases](docs/development.md#releases).
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-04
 
 The first release.
 
