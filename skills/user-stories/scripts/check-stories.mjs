@@ -62,11 +62,13 @@ async function ev(expr) {
   if (r.result?.exceptionDetails) throw new Error((r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text).split('\n')[0] + '\n  in: ' + expr.slice(0, 120));
   return r.result?.result?.value;
 }
-async function until(expr, ms = 8000) { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(expr)) return true; await sleep(100); } throw new Error('timed out waiting for ' + expr); }
+// polls expr until it is true; an error while the page is still loading (no root element yet) is a "not yet", kept only
+// to report if the wait runs out
+async function until(expr, ms = 8000) { const t = Date.now(); let last = null; while (Date.now() - t < ms) { try { if (await ev(expr)) return true; } catch (e) { last = e; } await sleep(100); } throw last || new Error('timed out waiting for ' + expr); }
 async function shot(name) { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(out, name), Buffer.from(r.result.data, 'base64')); console.log('  screenshot ' + name); }
 const mouse = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, pointerType: 'mouse' });
 async function drag(pts, gap = 16) { await mouse('mousePressed', pts[0][0], pts[0][1]); for (const p of pts.slice(1)) { await mouse('mouseMoved', p[0], p[1]); await sleep(gap); } await mouse('mouseReleased', pts.at(-1)[0], pts.at(-1)[1]); }
-async function open(file) { await send('Page.navigate', { url: 'about:blank' }); await sleep(100); await send('Page.navigate', { url: pathToFileURL(resolve(file)).href }); await until(`document.documentElement.getAttribute('data-stories') === 'ready' && !!window.storyApp`); await sleep(400); }
+async function open(file) { await send('Page.navigate', { url: 'about:blank' }); await sleep(100); await send('Page.navigate', { url: pathToFileURL(resolve(file)).href }); await until(`!!document.documentElement && document.documentElement.getAttribute('data-stories') === 'ready' && !!window.storyApp`); await sleep(400); }
 let failed = 0;
 function check(ok, what) { console.log((ok ? '  ok    ' : '  FAIL  ') + what); if (!ok) failed++; }
 const key = async (k, extra = {}) => { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, text: k.length === 1 ? k : k === 'Enter' ? '\r' : undefined, ...extra }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, ...extra }); };
