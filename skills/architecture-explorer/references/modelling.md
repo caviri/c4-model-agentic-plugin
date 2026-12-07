@@ -2,6 +2,8 @@
 
 How to decide what goes in the model and at which level: what a software system, a container, a component and a code element are, with a test for each, how to draw relationships and scenarios, the usual mistakes and how to correct them, and a checklist. Read it before planning a model (`SKILL.md`, step 1) and when reviewing one.
 
+The definitions and the numbered rules behind this guide (what C4 means by each abstraction and diagram, after Simon Brown's book *The C4 Model*, O'Reilly 2026) are in `c4-semantics.md`; where the two seem to disagree, that file wins. This guide applies them to code.
+
 This guide is about *what* to model. The fields are in `data-model.md` (types, `parent`, `tag`, `sub`, `desc`, `kind`, edges, scenarios, data); placement, layout and the size of groups in `features.md` ("How layout is decided", "Making a good architecture diagram with it"). Where they overlap, they say the same thing. `check-model.mjs` (which the build runs) prints modelling hints, under a `HINTS` line, when a model looks like one of the mistakes below; each names the section here that explains it. They are information, not warnings.
 
 ## The four levels
@@ -61,6 +63,8 @@ The test that separates them from containers is **ownership, not hosting**:
 
 **Test:** *must it be running for the system to work, as a unit of its own?* Its own process (or browser tab, or function invocation), started, deployed or scaled on its own. Start from the deployment files: every service of a compose file, every Deployment of a Kubernetes manifest, every app of a Procfile is a candidate; then confirm each has code or an image.
 
+**The same-process test** (from the book): *can the technologies of this box run in one operating-system process?* If not, it is two containers. "Java and MySQL" is an application and a database schema; "React and nginx" is a browser app and a web server.
+
 Containers in C4 are **not Docker containers**: the word means "something that contains code or data and runs". A Docker image is often one container, but not always (a sidecar that only ships logs is deployment, not architecture).
 
 | A container | Why |
@@ -80,9 +84,9 @@ Containers in C4 are **not Docker containers**: the word means "something that c
 | A Docker image that only wraps a tool for the developers (a linter, a test runner) | Development tooling: leave it out, unless the documentation is about the build |
 | A configuration file, an environment variable | `notes` on the container that reads it |
 
-**The browser and the server.** Strictly, a single-page app (in the browser) and the web server that sends it (on a server) are two runtimes, so two containers. When the server only hands out the built files and forwards `/api` (nginx, a CDN), a common simplification is one container for both, with the server as a component inside it; say so in `desc`. When the server has logic of its own (server-side rendering, sessions, a BFF), split them: `Web server` and `Single-page app`.
+**The browser and the server.** A single-page app runs in the browser; the server that sends it runs elsewhere: two runtimes, so never one container (the same-process test). When the server only hands out the built files (nginx, a CDN, an S3 website), model what it hands out, not the server: a `store` such as `Static Content` (`DATA STORE · DIRECTORY`), and the `Single-page app` as a `container`; the server itself, which differs per environment, goes in the deployment (the book's Internet Banking System, chapters 4 and 8; `examples/internet-banking-system`). When the server has logic of its own (server-side rendering, sessions, a BFF), it is a container: `Web server` and `Single-page app`. A reverse proxy that forwards `/api` is deployment (an infrastructure node), not a component of the app.
 
-**A project that is a library.** The `system` is the library, its users are the applications that import it (`ext`, or a `person` for the developer), and there is one `container`: the package as it is installed. The weight goes on components: the public API, the core, the adapters or back-ends.
+**A project that is a library.** The book says C4 suits libraries, frameworks and SDKs less well than systems (UML may describe them better); when you still model one: the `system` is the library, its users are the applications that import it (`ext`, or a `person` for the developer), and there is one `container`: the package as it is installed. The weight goes on components: the public API, the core, the adapters or back-ends.
 
 **Name and tag.** `name` is what the team calls it (`API service`, `Web app`, `Worker`). `tag` says the kind and the technology (`CONTAINER · FASTAPI`, `ONE-SHOT JOB · MC`); `tech` lists the stack.
 
@@ -90,7 +94,8 @@ Containers in C4 are **not Docker containers**: the word means "something that c
 
 **Test:** *does it hold data the system needs, as a unit of its own?* A database, an object store or bucket, a queue or topic broker, a cache, a search index, a file share. In C4 a data store is a kind of container (the RDF graph types it as both), drawn as a cylinder.
 
-- One `store` per store the system owns, not per server: a PostgreSQL server holding two databases owned by two services is two stores (name them by what they hold: `Orders DB`, `Billing DB`).
+- One `store` per store the system owns, not per server: a PostgreSQL server holding two databases owned by two services is two stores (name them by what they hold: `Orders DB`, `Billing DB`). In C4 a database container is a **schema**, not the server.
+- **Queues and topics are the stores, not the broker** (the book, chapter 11): a message bus is neither an application nor a data store. Model each queue or topic the system owns (`thumbnails queue`, `customer-events topic`), with the broker as their technology (`QUEUE · REDIS 7`); the broker itself is deployment. With one simple point-to-point queue, you may leave it out and name it on the arrow instead (`sends jobs to · queue "exports"`, dashed).
 - `tag` says what kind of store it is, because the product does not: `QUEUE · REDIS 7` and `CACHE · REDIS 7` are different roles of the same product.
 - Name a store by what it holds or by its product when there is one of each (`PostgreSQL`, `MinIO`). Never just `Database`.
 - A store is passive: it answers, it does not call. Arrows go **to** it (`reads tasks`, `PUT originals`). An arrow from a store is right only when the store really pushes (a database trigger calling out, a stream that invokes a function).
@@ -135,9 +140,10 @@ An edge says that one element calls, reads, writes, sends to or depends at run t
 
 - **Direction is who initiates**: caller → callee, reader → store, producer → queue, consumer → queue (the consumer polls it). The arrow does not follow the data: a `GET` that brings data back is still caller → callee.
 - **One arrow for a call and its answer.** Do not draw the response as a second arrow back; `A → B` stands for the request and its reply. An arrow back is right only when B starts something on its own: a callback, a webhook, a push notification.
-- **Labels are verb phrases with what is carried**: `reads stock + prices`, `POST /orders`, `publishes OrderPlaced`, `enqueue "exports"`. Not `uses`, `calls` or `connects to`: an edge you cannot name a verb for is probably not real. The protocol goes in the label when it is what a reader searches for (`SQL (SQLAlchemy)`, `GET presigned URLs`), else in the scenario steps. Up to 16 characters fit on one line (`data-model.md`, `edges[]`).
+- **Labels are verb phrases with what is carried**, read as a sentence from source to target and best ended with their preposition (`makes API calls to`, `reads stock from`, `validates token using`): `reads stock + prices`, `POST /orders`, `publishes OrderPlaced`, `enqueue "exports"`. Not `uses`, `calls` or `connects to`: an edge you cannot name a verb for is probably not real. **The protocol goes on every edge that crosses a process boundary** (container to container, container to system: `makes API calls to · JSON/HTTPS`, `reads from · JDBC`), and on none between components of one container, which call each other in-process (`c4-semantics.md`, R5). Until edges have a `tech` field of their own, write it after a ` · ` in the label or the `summary`. Up to 16 characters fit on one line (`data-model.md`, `edges[]`).
 - **Dashed for asynchronous, optional or indirect**: enqueueing a job, consuming a queue, an event, a link the browser follows later.
 - **Declare it between the most specific elements you know** (component to component, code to code), and only there. The map lifts every edge to the boxes that are visible, so a closed container shows the relationships of everything inside it; declaring the same relationship again between the containers would draw it twice. Give the lower edges a `summary` (`JSON over HTTPS`) so the lifted arrow reads well at L2 (`data-model.md`, "Labels on merged arrows").
+- **Two arrows between one pair** are right when they differ in intent, technology or synchronicity: a synchronous API call one way, events published to a topic the other.
 - **No edge between two containers that never talk.** A worker and an API that share a queue and a database have no arrow between them: both have arrows to what they share.
 - **Queues and topics**: producer → queue (`enqueue "thumbnails"`, dashed), consumer → queue (`consumes jobs`, dashed). A scenario step, unlike an edge, follows the message: the job travels from the queue to the consumer (see "Scenarios").
 - **Entry points**: `kind: 'accent'` on the few edges where the outside world enters the system.
@@ -210,6 +216,14 @@ A deployment is a separate diagram, not more boxes on the map (`deployment` in m
 | A container in two nodes of one environment without ids | Give each instance an `id` (`api-eu`, `api-us`) |
 | One environment per developer laptop, per feature branch | One per target the files describe |
 
+## Groupings, microservices and other systems' insides
+
+Bounded contexts, layers, subsystems, modules and teams are **groupings** of elements of one level, not extra levels or types (`c4-semantics.md`, §6). The model has no grouping field yet: say it in `desc`, in a `tag`, or with an `rdf` term, rather than inventing a container or component for it.
+
+- **A microservice** owned by the same team as the rest is a group of containers inside the `system` (an API and its schema: two containers, never one). Owned by another team, it is a software system of its own: a `sibling`, one opaque box.
+- **Do not draw the insides of a system you do not own**, even when you know them: that knowledge couples your diagrams to their implementation.
+- **Hardware** a system controls (a camera, a robot) is a `sibling` or `ext` with `tag: 'HARDWARE SYSTEM'`.
+
 ## What is not in the model
 
 - **Deployment is not containers.** Clusters, nodes, VMs, regions, load balancers, replicas and scaling are where the containers run, not what they are: they go in the `deployment` (above), never on the map.
@@ -227,12 +241,12 @@ A deployment is a separate diagram, not more boxes on the map (`deployment` in m
 
 | id | `type` | Why it is at this level |
 |---|---|---|
-| `web` | `container` | The React single-page app, built with Vite and served by nginx: one compose service, one image. nginx only serves the files and proxies `/api/`, so it is a component inside (`nginx`), not a container of its own (see "The browser and the server") |
+| `web` | `container` | The React single-page app, built with Vite and served by nginx: one compose service, one image. Here nginx is drawn as a component inside it, a simplification that fails the same-process test (the app runs in the browser, nginx on the server). Following the book, it would be a `Single-page app` container plus a `Static Content` store, with nginx and its `/api/` proxy in the deployment (see "The browser and the server", and `examples/internet-banking-system`) |
 | `api` | `container` | The FastAPI service: its own process, the only writer of task status |
 | `worker` | `container` | The RQ worker: its own process, scaled on its own. There is no edge between `api` and `worker`: they share Redis, PostgreSQL and MinIO, and both have arrows to those |
 | `minio-init` | `container` | A one-shot job that creates the buckets and exits; the API and the worker wait for it, so the system needs it to have run |
 | `postgres` | `store` | The system of record (`DATA STORE · POSTGRES 16`) |
-| `redis` | `store` | Used as a job queue, so its tag says `QUEUE · REDIS 7` |
+| `redis` | `store` | Used as a job queue, so its tag says `QUEUE · REDIS 7`. Strictly, C4 models each queue (`thumbnails`, `exports`) as a store and Redis as their technology; one store stands for both here |
 | `minio` | `store` | Object storage for originals, thumbnails and export files (`OBJECT STORE · S3 API`) |
 
 **Level 3**, only for the three containers with code:
@@ -261,6 +275,8 @@ A deployment is a separate diagram, not more boxes on the map (`deployment` in m
 | Mixing levels in one group | A component next to containers inside a system; a container at the top level | Put each box at its level: the component inside its container, the container inside the system (the validator warns about most of these) |
 | One giant `Backend` | A container with 30 or 40 children, or named `Backend` | Split it into the containers that really run separately; if it is one process, add a level of components by responsibility |
 | A library or shared package as a container | `type: 'container'` with a name or tag like `lib`, `SDK`, `shared`, `common` | A component inside each container that uses it, or a `tech` chip; a container only if it runs on its own |
+| Two runtimes in one container | A tag like `JAVA + MYSQL` or `REACT + NGINX`: technologies that cannot share a process | Split it: an application and its schema; a browser app and its static content (the server goes in the deployment) |
+| A broker as the store | `RabbitMQ`, `Kafka` or `Message bus` as one store between producers and consumers | One store per queue or topic, the broker as their technology; or the queue's name on a direct arrow |
 | Infrastructure as containers | Boxes named `Kubernetes`, `EKS cluster`, `VM`, `nginx ingress` that host other boxes | Leave deployment out, or record it in `notes`, `variants` or the `rdf` hook (see "What is not in the model") |
 | An unnamed `Database` | A store called `Database`, `DB`, `Storage` | Name it by what it holds (`Orders DB`) or its product, and give it a `tag` with its kind |
 | Arrows both ways | `A → B` and `B → A` where one is the reply (`returns data`, `200 OK`) | One arrow from the caller; the answer is part of the call (a `reply: true` step in a scenario, if it matters) |
@@ -282,7 +298,7 @@ A deployment is a separate diagram, not more boxes on the map (`deployment` in m
 Before building, and again when reviewing someone else's model:
 
 - [ ] Every `person` is a role found in the code; every `ext` is something the system calls or is called by, with no children.
-- [ ] Every `container` and `store` passes the test: it runs, or holds data, as a unit of its own. No library, folder, layer or piece of infrastructure among them; no Docker image counted just because it exists.
+- [ ] Every `container` and `store` passes the test: it runs, or holds data, as a unit of its own, and its technologies can share one process. No library, folder, layer or piece of infrastructure among them; no Docker image counted just because it exists.
 - [ ] Stores the system owns are inside its `system`, whoever hosts them; each has a name and a `tag` saying its kind.
 - [ ] Components are inside containers, about 4 to 9 per container, each one responsibility; only the containers that matter have them.
 - [ ] Code elements are inside components and are things a reader will search for.

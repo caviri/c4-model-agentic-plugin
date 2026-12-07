@@ -263,7 +263,7 @@ export function toolSchemas() {
   const E = template().enums;
   return {
     get_method: { type: 'object', additionalProperties: false, properties: {
-      part: { type: 'string', enum: ['all', 'method', 'schema', 'ontology'], default: 'all', description: 'method: how to explore a repository and build the model · schema: the MODEL fields (data-model.md) · ontology: the C4 ontology terms · all: everything (~40 KB).' } } },
+      part: { type: 'string', enum: ['all', 'method', 'semantics', 'schema', 'ontology'], default: 'all', description: 'method: how to explore a repository and build the model · semantics: what C4 means by each element and diagram, and the rules a model conforms to (c4-semantics.md; read it before planning a model, not part of all) · schema: the MODEL fields (data-model.md) · ontology: the C4 ontology terms · all: everything (~40 KB).' } } },
     github_tree: { type: 'object', additionalProperties: false, required: ['repo'], properties: {
       ...repoArgs,
       path: str('Directory to list (repository-relative). Default: the root.', 1000),

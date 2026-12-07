@@ -130,6 +130,7 @@ nav:
   - Reference:
       - reference/index.md
       - Explorer:
+          - C4 semantics and rules: reference/explorer-c4-semantics.md
           - Data model: reference/explorer-data-model.md
           - Features and layout: reference/explorer-features.md
           - RDF graph: reference/explorer-rdf-graph.md

@@ -1,0 +1,1893 @@
+{
+  "@context": {
+    "c4": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#",
+    "c4v": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#",
+    "c4d": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "dcterms": "http://purl.org/dc/terms/",
+    "schema": "https://schema.org/",
+    "sh": "http://www.w3.org/ns/shacl#",
+    "name": "rdfs:label",
+    "description": "dcterms:description",
+    "identifier": "dcterms:identifier",
+    "title": "dcterms:title",
+    "isPartOf": {
+      "@id": "dcterms:isPartOf",
+      "@type": "@id"
+    },
+    "hasPart": {
+      "@id": "dcterms:hasPart",
+      "@type": "@id"
+    },
+    "seeAlso": {
+      "@id": "rdfs:seeAlso",
+      "@type": "@id"
+    },
+    "repository": {
+      "@id": "dcterms:source",
+      "@type": "@id"
+    },
+    "conformsTo": {
+      "@id": "dcterms:conformsTo",
+      "@type": "@id"
+    },
+    "position": "schema:position",
+    "summary": "c4:summary",
+    "tag": "c4:tag",
+    "note": "c4:note",
+    "technology": "c4:technology",
+    "level": "c4:level",
+    "path": "c4:path",
+    "line": "c4:line",
+    "link": "c4:link",
+    "branch": "c4:branch",
+    "initial": "c4:initial",
+    "final": "c4:final",
+    "inVariant": {
+      "@id": "c4:inVariant",
+      "@type": "@id"
+    },
+    "variantDimension": "c4:variantDimension",
+    "uses": {
+      "@id": "c4:uses",
+      "@type": "@id"
+    },
+    "transitionsTo": {
+      "@id": "c4:transitionsTo",
+      "@type": "@id"
+    },
+    "source": {
+      "@id": "c4:source",
+      "@type": "@id"
+    },
+    "target": {
+      "@id": "c4:target",
+      "@type": "@id"
+    },
+    "summaryLabel": "c4:summaryLabel",
+    "inScenario": {
+      "@id": "c4:inScenario",
+      "@type": "@id"
+    },
+    "hasStep": {
+      "@id": "c4:hasStep",
+      "@type": "@id"
+    },
+    "isReply": "c4:isReply",
+    "primaryActor": {
+      "@id": "c4:primaryActor",
+      "@type": "@id"
+    },
+    "goal": "c4:goal",
+    "trigger": "c4:trigger",
+    "precondition": "c4:precondition",
+    "outcome": "c4:outcome",
+    "image": {
+      "@id": "schema:image",
+      "@type": "@id"
+    },
+    "contentUrl": "schema:contentUrl",
+    "caption": "schema:caption",
+    "creditText": "schema:creditText",
+    "altText": "c4:altText",
+    "imageKind": "c4:imageKind",
+    "illustrative": "c4:illustrative",
+    "order": "c4v:order",
+    "style": "c4v:style",
+    "dashed": "c4v:dashed",
+    "column": "c4v:column",
+    "row": "c4v:row",
+    "noteList": {
+      "@id": "c4v:noteList",
+      "@container": "@list"
+    },
+    "technologyList": {
+      "@id": "c4v:technologyList",
+      "@container": "@list"
+    },
+    "variantList": {
+      "@id": "c4v:variantList",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "preconditionList": {
+      "@id": "c4v:preconditionList",
+      "@container": "@list"
+    },
+    "shortName": "c4v:shortName",
+    "tone": "c4v:tone",
+    "subtitle": "c4v:subtitle",
+    "toolbarTitle": "c4v:toolbarTitle",
+    "placeholder": "c4v:placeholder",
+    "startLevel": "c4v:startLevel",
+    "openElements": {
+      "@id": "c4v:openElements",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "edgeStyle": "c4v:edgeStyle",
+    "theme": "c4v:theme",
+    "defaultPins": {
+      "@id": "c4v:defaultPins",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "levelNames": {
+      "@id": "c4v:levelNames",
+      "@container": "@list"
+    },
+    "legendEntry": {
+      "@id": "c4v:legendEntry",
+      "@type": "@id"
+    },
+    "legendKey": "c4v:legendKey",
+    "dismissal": {
+      "@id": "c4v:dismissal",
+      "@type": "@id"
+    },
+    "coherenceRule": "c4v:coherenceRule",
+    "focusKey": "c4v:focusKey",
+    "creator": "dcterms:creator",
+    "date": "dcterms:date",
+    "sourceHost": "c4v:sourceHost",
+    "fileTemplate": "c4v:fileTemplate",
+    "dirTemplate": "c4v:dirTemplate",
+    "lineTemplate": "c4v:lineTemplate",
+    "linkLabel": "c4v:linkLabel",
+    "base": "c4v:base",
+    "vocabulary": "c4v:vocabulary",
+    "declare": {
+      "@id": "sh:declare",
+      "@type": "@id"
+    },
+    "prefix": "sh:prefix",
+    "namespace": "sh:namespace",
+    "schemaKind": "c4d:schemaKind",
+    "livesIn": {
+      "@id": "c4d:livesIn",
+      "@type": "@id"
+    },
+    "format": "c4d:format",
+    "dataNamespace": "c4d:namespace",
+    "hasEntity": {
+      "@id": "c4d:hasEntity",
+      "@type": "@id"
+    },
+    "inSchema": {
+      "@id": "c4d:inSchema",
+      "@type": "@id"
+    },
+    "entityKind": "c4d:entityKind",
+    "definedBy": {
+      "@id": "c4d:definedBy",
+      "@type": "@id"
+    },
+    "represents": "c4d:represents",
+    "allowedValue": "c4d:allowedValue",
+    "hasIndex": {
+      "@id": "c4d:hasIndex",
+      "@type": "@id"
+    },
+    "indexFields": {
+      "@id": "c4d:indexFields",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "hasField": {
+      "@id": "c4d:hasField",
+      "@type": "@id"
+    },
+    "inEntity": {
+      "@id": "c4d:inEntity",
+      "@type": "@id"
+    },
+    "declaredType": "c4d:declaredType",
+    "isPrimaryKey": "c4d:isPrimaryKey",
+    "isRequired": "c4d:isRequired",
+    "isUnique": "c4d:isUnique",
+    "isMultiValued": "c4d:isMultiValued",
+    "defaultValue": "c4d:defaultValue",
+    "references": {
+      "@id": "c4d:references",
+      "@type": "@id"
+    },
+    "referenceLabel": "c4d:referenceLabel",
+    "isSoft": "c4d:isSoft",
+    "onDelete": "c4d:onDelete",
+    "holdsStateOf": {
+      "@id": "c4d:holdsStateOf",
+      "@type": "@id"
+    },
+    "from": {
+      "@id": "c4d:from",
+      "@type": "@id"
+    },
+    "to": {
+      "@id": "c4d:to",
+      "@type": "@id"
+    },
+    "relationKind": "c4d:relationKind",
+    "fromCardinality": "c4d:fromCardinality",
+    "toCardinality": "c4d:toCardinality",
+    "reads": {
+      "@id": "c4d:reads",
+      "@type": "@id"
+    },
+    "writes": {
+      "@id": "c4d:writes",
+      "@type": "@id"
+    },
+    "valueList": {
+      "@id": "c4v:valueList",
+      "@container": "@list"
+    },
+    "definedByList": {
+      "@id": "c4v:definedByList",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "readList": {
+      "@id": "c4v:readList",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "writeList": {
+      "@id": "c4v:writeList",
+      "@type": "@id",
+      "@container": "@list"
+    },
+    "icon": "c4v:icon",
+    "iconColor": "c4v:iconColor",
+    "iconDefinition": {
+      "@id": "c4v:iconDefinition",
+      "@type": "@id"
+    },
+    "iconKey": "c4v:iconKey",
+    "svg": "c4v:svg",
+    "iconSource": "dcterms:source",
+    "license": "dcterms:license",
+    "iconStyle": "c4v:iconStyle",
+    "showIcons": "c4v:showIcons",
+    "environment": {
+      "@id": "c4:environment",
+      "@type": "@id"
+    },
+    "deployedIn": {
+      "@id": "c4:deployedIn",
+      "@type": "@id"
+    },
+    "instanceOf": {
+      "@id": "c4:instanceOf",
+      "@type": "@id"
+    },
+    "instanceCount": "c4:instances",
+    "deploymentSource": {
+      "@id": "c4:deploymentSource",
+      "@type": "@id"
+    },
+    "deploymentTarget": {
+      "@id": "c4:deploymentTarget",
+      "@type": "@id"
+    }
+  },
+  "@graph": [
+    {
+      "@id": "urn:architecture:internet-banking-system:model:internet-banking-system",
+      "@type": "c4:Model",
+      "title": "Internet Banking System architecture",
+      "name": "Internet Banking System",
+      "description": "The worked example of the C4 model, adapted from Simon Brown's book \"The C4 Model\" (O'Reilly, 2026) and c4model.com. Personal banking customers view their accounts, download statements and make payments online; the bank's existing Core Banking System keeps the banking data. Start at L1 (the system context), open the system for its five containers, open the Backend for its components, and the Core Banking System adapter for its code. The Dynamic tab walks through sign-in, viewing accounts and downloading a statement; Deployment shows the development and live environments. This model is based on a description, not on code: no box links to a file.",
+      "identifier": "internet-banking-system",
+      "conformsTo": [
+        "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4",
+        "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view",
+        "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data"
+      ],
+      "subtitle": "examples/internet-banking-system · Big Bank (fictional)",
+      "toolbarTitle": "Architecture map",
+      "startLevel": 1,
+      "defaultPins": [
+        "urn:architecture:internet-banking-system:customer",
+        "urn:architecture:internet-banking-system:spa",
+        "urn:architecture:internet-banking-system:backend",
+        "urn:architecture:internet-banking-system:security",
+        "urn:architecture:internet-banking-system:cbs-adapter",
+        "urn:architecture:internet-banking-system:core-banking",
+        "urn:architecture:internet-banking-system:statements"
+      ],
+      "dismissal": "urn:architecture:internet-banking-system:dismissal:1",
+      "hasPart": [
+        "urn:architecture:internet-banking-system:customer",
+        "urn:architecture:internet-banking-system:ibs",
+        "urn:architecture:internet-banking-system:core-banking",
+        "urn:architecture:internet-banking-system:ses"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dismissal:1",
+      "@type": "c4v:Dismissal",
+      "coherenceRule": "data.read-never-written",
+      "focusKey": "entity:credentials",
+      "description": "Credentials are created at registration, a flow the book does not describe and this model leaves out.",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:customer",
+      "@type": [
+        "c4:Element",
+        "c4:Person"
+      ],
+      "name": "Personal Banking Customer",
+      "identifier": "customer",
+      "description": "A customer of the bank, with one or more personal bank accounts, who views balances, downloads statements and makes payments online.",
+      "summary": "views balances · pays",
+      "tag": "PERSON",
+      "level": 1,
+      "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
+      "order": 1,
+      "icon": "user",
+      "uses": [
+        "urn:architecture:internet-banking-system:spa",
+        "urn:architecture:internet-banking-system:static"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:ibs",
+      "@type": [
+        "c4:Element",
+        "c4:SoftwareSystem"
+      ],
+      "name": "Internet Banking System",
+      "identifier": "ibs",
+      "description": "Lets customers view information about their bank accounts, download statements and make payments over the web. The system in scope: one team builds and owns it.",
+      "summary": "accounts · statements · payments",
+      "tag": "SOFTWARE SYSTEM",
+      "level": 1,
+      "note": "It is not a bank: accounts, customers and transactions stay in the Core Banking System; this system only offers a way to use them online.",
+      "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
+      "order": 2,
+      "style": "highlight",
+      "icon": "tabler:building-bank",
+      "hasPart": [
+        "urn:architecture:internet-banking-system:spa",
+        "urn:architecture:internet-banking-system:static",
+        "urn:architecture:internet-banking-system:backend",
+        "urn:architecture:internet-banking-system:database",
+        "urn:architecture:internet-banking-system:statements"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:core-banking",
+      "@type": [
+        "c4:Element",
+        "c4:SoftwareSystem",
+        "c4:SiblingSystem"
+      ],
+      "name": "Core Banking System",
+      "identifier": "core-banking",
+      "description": "The bank's system of record for customers, accounts and transactions: an off-the-shelf product, run by its own team in the bank's data centre. Offers an XML/HTTPS API.",
+      "summary": "accounts · transactions",
+      "tag": "SOFTWARE SYSTEM · OFF-THE-SHELF",
+      "level": 1,
+      "note": "Slow when asked for transactions older than one year: the reason the Internet Banking System caches statements.",
+      "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
+      "order": 3,
+      "icon": "database"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:ses",
+      "@type": [
+        "c4:Element",
+        "c4:SoftwareSystem",
+        "c4:ExternalSystem"
+      ],
+      "name": "Amazon SES",
+      "identifier": "ses",
+      "description": "Amazon Simple Email Service: the e-mail delivery service the bank already uses through its AWS contract: multi-factor authentication codes, fraud alerts, notifications of payments.",
+      "summary": "sends e-mail",
+      "tag": "SOFTWARE SYSTEM · AWS",
+      "level": 1,
+      "seeAlso": "https://aws.amazon.com/ses/",
+      "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
+      "order": 4,
+      "icon": "mail",
+      "uses": "urn:architecture:internet-banking-system:customer"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:spa",
+      "@type": [
+        "c4:Element",
+        "c4:Container"
+      ],
+      "name": "Single-Page Application",
+      "identifier": "spa",
+      "description": "All of the Internet Banking functionality for customers, running in their web browser.",
+      "summary": "UI in the browser",
+      "tag": "CONTAINER · JAVASCRIPT + ANGULAR",
+      "level": 2,
+      "technology": [
+        "JavaScript",
+        "Angular"
+      ],
+      "technologyList": [
+        "JavaScript",
+        "Angular"
+      ],
+      "isPartOf": "urn:architecture:internet-banking-system:ibs",
+      "order": 5,
+      "icon": "si:angular",
+      "uses": [
+        "urn:architecture:internet-banking-system:signin-api",
+        "urn:architecture:internet-banking-system:accounts-api",
+        "urn:architecture:internet-banking-system:statement-api"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:static",
+      "@type": [
+        "c4:Element",
+        "c4:Container",
+        "c4:DataStore"
+      ],
+      "name": "Static Content",
+      "identifier": "static",
+      "description": "The built single-page application: the HTML, CSS and JavaScript files a browser loads before the UI can start.",
+      "summary": "HTML · CSS · JS",
+      "tag": "DATA STORE · DIRECTORY",
+      "level": 2,
+      "technology": [
+        "HTML",
+        "CSS",
+        "JavaScript"
+      ],
+      "technologyList": [
+        "HTML",
+        "CSS",
+        "JavaScript"
+      ],
+      "isPartOf": "urn:architecture:internet-banking-system:ibs",
+      "order": 6,
+      "icon": "folder"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:backend",
+      "@type": [
+        "c4:Element",
+        "c4:Container"
+      ],
+      "name": "Backend API",
+      "identifier": "backend",
+      "description": "Provides Internet Banking functionality to the UI as a JSON/HTTPS API. The only part reachable from the internet that talks to the Core Banking System, so it can be secured with firewalls and network zones.",
+      "summary": "JSON/HTTPS API",
+      "tag": "CONTAINER · JAVA + SPRING BOOT",
+      "level": 2,
+      "technology": [
+        "Java",
+        "Spring Boot"
+      ],
+      "technologyList": [
+        "Java",
+        "Spring Boot"
+      ],
+      "isPartOf": "urn:architecture:internet-banking-system:ibs",
+      "order": 7,
+      "style": "highlight",
+      "icon": "si:springboot",
+      "hasPart": [
+        "urn:architecture:internet-banking-system:signin-api",
+        "urn:architecture:internet-banking-system:accounts-api",
+        "urn:architecture:internet-banking-system:statement-api",
+        "urn:architecture:internet-banking-system:security",
+        "urn:architecture:internet-banking-system:email",
+        "urn:architecture:internet-banking-system:statement",
+        "urn:architecture:internet-banking-system:cbs-adapter"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:database",
+      "@type": [
+        "c4:Element",
+        "c4:Container",
+        "c4:DataStore"
+      ],
+      "name": "Credentials Database",
+      "identifier": "database",
+      "description": "Stores the customers' sign-in credentials. Kept here rather than in the Core Banking System, which is an off-the-shelf product that is costly to change.",
+      "summary": "usernames · password hashes",
+      "tag": "DATA STORE · MYSQL SCHEMA",
+      "level": 2,
+      "technology": "MySQL",
+      "isPartOf": "urn:architecture:internet-banking-system:ibs",
+      "order": 8,
+      "icon": "si:mysql"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:statements",
+      "@type": [
+        "c4:Element",
+        "c4:Container",
+        "c4:DataStore"
+      ],
+      "name": "Statement Store",
+      "identifier": "statements",
+      "description": "Caches the PDF statements the backend has generated, so that customers do not wait on the Core Banking System for old transactions.",
+      "summary": "cached PDF statements",
+      "tag": "DATA STORE · AMAZON S3 BUCKET",
+      "level": 2,
+      "technology": "Amazon S3",
+      "isPartOf": "urn:architecture:internet-banking-system:ibs",
+      "order": 9,
+      "icon": "tabler:bucket"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:signin-api",
+      "@type": [
+        "c4:Element",
+        "c4:Component"
+      ],
+      "name": "Sign In API",
+      "identifier": "signin-api",
+      "description": "Lets customers sign in to the Internet Banking System.",
+      "summary": "sign-in endpoint",
+      "tag": "COMPONENT · SPRING MVC CONTROLLER",
+      "level": 3,
+      "technology": "Spring Web MVC",
+      "isPartOf": "urn:architecture:internet-banking-system:backend",
+      "order": 10,
+      "uses": "urn:architecture:internet-banking-system:security"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:accounts-api",
+      "@type": [
+        "c4:Element",
+        "c4:Component"
+      ],
+      "name": "Accounts Summary API",
+      "identifier": "accounts-api",
+      "description": "Gives customers a summary of their bank accounts.",
+      "summary": "accounts endpoint",
+      "tag": "COMPONENT · SPRING MVC CONTROLLER",
+      "level": 3,
+      "technology": "Spring Web MVC",
+      "isPartOf": "urn:architecture:internet-banking-system:backend",
+      "order": 11,
+      "uses": [
+        "urn:architecture:internet-banking-system:security",
+        "urn:architecture:internet-banking-system:cbs-adapter-if"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:statement-api",
+      "@type": [
+        "c4:Element",
+        "c4:Component"
+      ],
+      "name": "Statement API",
+      "identifier": "statement-api",
+      "description": "Lets customers download a statement for a period as a PDF file.",
+      "summary": "statements endpoint",
+      "tag": "COMPONENT · SPRING MVC CONTROLLER",
+      "level": 3,
+      "technology": "Spring Web MVC",
+      "isPartOf": "urn:architecture:internet-banking-system:backend",
+      "order": 12,
+      "uses": [
+        "urn:architecture:internet-banking-system:security",
+        "urn:architecture:internet-banking-system:statement"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:security",
+      "@type": [
+        "c4:Element",
+        "c4:Component"
+      ],
+      "name": "Security Component",
+      "identifier": "security",
+      "description": "Validates credentials against the Credentials Database, issues session tokens and validates them on every request. Sends e-mail when multi-factor authentication is on or a sign-in comes from a new location.",
+      "summary": "credentials · tokens",
+      "tag": "COMPONENT · SPRING BEAN",
+      "level": 3,
+      "technology": "Spring",
+      "isPartOf": "urn:architecture:internet-banking-system:backend",
+      "order": 13,
+      "uses": [
+        "urn:architecture:internet-banking-system:email",
+        "urn:architecture:internet-banking-system:database"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:email",
+      "@type": [
+        "c4:Element",
+        "c4:Component"
+      ],
+      "name": "E-mail Component",
+      "identifier": "email",
+      "description": "Sends e-mails to customers through Amazon Simple Email Service.",
+      "summary": "sends e-mail",
+      "tag": "COMPONENT · SPRING BEAN",
+      "level": 3,
+      "technology": [
+        "Spring",
+        "AWS SDK for Java"
+      ],
+      "technologyList": [
+        "Spring",
+        "AWS SDK for Java"
+      ],
+      "isPartOf": "urn:architecture:internet-banking-system:backend",
+      "order": 14,
+      "uses": "urn:architecture:internet-banking-system:ses"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:statement",
+      "@type": [
+        "c4:Element",
+        "c4:Component"
+      ],
+      "name": "Statement Component",
+      "identifier": "statement",
+      "description": "Returns a statement from the Statement Store when it has been generated before; otherwise generates it from the transactions the Core Banking System returns, and caches it.",
+      "summary": "cache or generate",
+      "tag": "COMPONENT · SPRING BEAN",
+      "level": 3,
+      "technology": [
+        "Spring",
+        "AWS SDK for Java"
+      ],
+      "technologyList": [
+        "Spring",
+        "AWS SDK for Java"
+      ],
+      "isPartOf": "urn:architecture:internet-banking-system:backend",
+      "order": 15,
+      "uses": [
+        "urn:architecture:internet-banking-system:cbs-adapter-if",
+        "urn:architecture:internet-banking-system:statements"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:cbs-adapter",
+      "@type": [
+        "c4:Element",
+        "c4:Component"
+      ],
+      "name": "Core Banking Adapter",
+      "identifier": "cbs-adapter",
+      "description": "The Core Banking System adapter, a facade onto the Core Banking System: turns requests of the backend into XML calls and their XML answers into the backend's domain classes.",
+      "summary": "XML requests · responses",
+      "tag": "COMPONENT · SPRING BEAN",
+      "level": 3,
+      "technology": "Spring",
+      "isPartOf": "urn:architecture:internet-banking-system:backend",
+      "order": 16,
+      "hasPart": [
+        "urn:architecture:internet-banking-system:cbs-adapter-if",
+        "urn:architecture:internet-banking-system:cbs-adapter-impl",
+        "urn:architecture:internet-banking-system:cbs-connection",
+        "urn:architecture:internet-banking-system:accounts-request",
+        "urn:architecture:internet-banking-system:accounts-response"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:cbs-adapter-if",
+      "@type": [
+        "c4:Element",
+        "c4:CodeElement"
+      ],
+      "name": "CoreBankingSystemAdapter",
+      "identifier": "cbs-adapter-if",
+      "description": "The public interface other components call: the contract of the component.",
+      "summary": "the component's contract",
+      "tag": "INTERFACE · PUBLIC",
+      "level": 4,
+      "isPartOf": "urn:architecture:internet-banking-system:cbs-adapter",
+      "order": 17,
+      "uses": "urn:architecture:internet-banking-system:cbs-adapter-impl"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:cbs-adapter-impl",
+      "@type": [
+        "c4:Element",
+        "c4:CodeElement"
+      ],
+      "name": "CoreBankingSystemAdapterImpl",
+      "identifier": "cbs-adapter-impl",
+      "description": "The implementation behind the interface, hidden inside the package. Builds a request object per call and hands it to a pooled connection.",
+      "summary": "implements the contract",
+      "tag": "CLASS · PACKAGE-PRIVATE",
+      "level": 4,
+      "isPartOf": "urn:architecture:internet-banking-system:cbs-adapter",
+      "order": 18,
+      "uses": [
+        "urn:architecture:internet-banking-system:accounts-request",
+        "urn:architecture:internet-banking-system:cbs-connection",
+        "urn:architecture:internet-banking-system:accounts-response"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:cbs-connection",
+      "@type": [
+        "c4:Element",
+        "c4:CodeElement"
+      ],
+      "name": "CoreBankingSystemConnection",
+      "identifier": "cbs-connection",
+      "description": "Creates and pools connections to the Core Banking System; sends XML requests and receives XML responses.",
+      "summary": "pooled XML/HTTPS",
+      "tag": "CLASS",
+      "level": 4,
+      "isPartOf": "urn:architecture:internet-banking-system:cbs-adapter",
+      "order": 19,
+      "uses": "urn:architecture:internet-banking-system:core-banking"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:accounts-request",
+      "@type": [
+        "c4:Element",
+        "c4:CodeElement"
+      ],
+      "name": "BankAccountsRequest",
+      "identifier": "accounts-request",
+      "description": "Formats the XML document that asks for the bank accounts a customer owns. One such class per kind of request.",
+      "summary": "request → XML",
+      "tag": "CLASS",
+      "level": 4,
+      "isPartOf": "urn:architecture:internet-banking-system:cbs-adapter",
+      "order": 20
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:accounts-response",
+      "@type": [
+        "c4:Element",
+        "c4:CodeElement"
+      ],
+      "name": "BankAccountsResponse",
+      "identifier": "accounts-response",
+      "description": "Deserialises the Core Banking System's XML answer into the backend's own domain classes. One such class per kind of response.",
+      "summary": "XML → domain",
+      "tag": "CLASS",
+      "level": 4,
+      "isPartOf": "urn:architecture:internet-banking-system:cbs-adapter",
+      "order": 21
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:1",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:customer",
+      "target": "urn:architecture:internet-banking-system:spa",
+      "name": "views accounts + pays using",
+      "summaryLabel": "views accounts + pays using",
+      "order": 1,
+      "style": "accent"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:2",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:customer",
+      "target": "urn:architecture:internet-banking-system:static",
+      "name": "loads the UI from · HTTPS",
+      "order": 2,
+      "style": "accent"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:3",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:ses",
+      "target": "urn:architecture:internet-banking-system:customer",
+      "name": "sends e-mails to",
+      "order": 3,
+      "dashed": true
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:4",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:spa",
+      "target": "urn:architecture:internet-banking-system:signin-api",
+      "name": "signs in with · JSON/HTTPS",
+      "summaryLabel": "makes API calls to · JSON/HTTPS",
+      "order": 4
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:5",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:spa",
+      "target": "urn:architecture:internet-banking-system:accounts-api",
+      "name": "gets accounts from · JSON/HTTPS",
+      "summaryLabel": "makes API calls to · JSON/HTTPS",
+      "order": 5
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:6",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:spa",
+      "target": "urn:architecture:internet-banking-system:statement-api",
+      "name": "gets statements from · JSON/HTTPS",
+      "summaryLabel": "makes API calls to · JSON/HTTPS",
+      "order": 6
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:7",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:signin-api",
+      "target": "urn:architecture:internet-banking-system:security",
+      "name": "validates credentials using",
+      "order": 7
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:8",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:accounts-api",
+      "target": "urn:architecture:internet-banking-system:security",
+      "name": "validates token using",
+      "order": 8
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:9",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:statement-api",
+      "target": "urn:architecture:internet-banking-system:security",
+      "name": "validates token using",
+      "order": 9
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:10",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:security",
+      "target": "urn:architecture:internet-banking-system:email",
+      "name": "sends alerts using",
+      "order": 10
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:11",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:accounts-api",
+      "target": "urn:architecture:internet-banking-system:cbs-adapter-if",
+      "name": "gets accounts using",
+      "order": 11
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:12",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:statement-api",
+      "target": "urn:architecture:internet-banking-system:statement",
+      "name": "gets statement from",
+      "order": 12
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:13",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:statement",
+      "target": "urn:architecture:internet-banking-system:cbs-adapter-if",
+      "name": "gets transactions using",
+      "order": 13
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:14",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:cbs-adapter-if",
+      "target": "urn:architecture:internet-banking-system:cbs-adapter-impl",
+      "name": "dispatches to",
+      "order": 14
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:15",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:cbs-adapter-impl",
+      "target": "urn:architecture:internet-banking-system:accounts-request",
+      "name": "builds",
+      "order": 15
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:16",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:cbs-adapter-impl",
+      "target": "urn:architecture:internet-banking-system:cbs-connection",
+      "name": "sends requests via",
+      "order": 16
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:17",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:cbs-adapter-impl",
+      "target": "urn:architecture:internet-banking-system:accounts-response",
+      "name": "reads answers with",
+      "order": 17
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:18",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:security",
+      "target": "urn:architecture:internet-banking-system:database",
+      "name": "reads credentials from · JDBC",
+      "summaryLabel": "reads from + writes to · JDBC",
+      "order": 18
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:19",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:statement",
+      "target": "urn:architecture:internet-banking-system:statements",
+      "name": "reads + writes PDFs in · S3 API",
+      "summaryLabel": "reads + writes PDFs in · S3 API",
+      "order": 19
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:20",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:email",
+      "target": "urn:architecture:internet-banking-system:ses",
+      "name": "sends e-mail using · AWS SES API",
+      "summaryLabel": "sends e-mail using · AWS SES API",
+      "order": 20
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:rel:21",
+      "@type": "c4:Relationship",
+      "source": "urn:architecture:internet-banking-system:cbs-connection",
+      "target": "urn:architecture:internet-banking-system:core-banking",
+      "name": "makes API requests to · XML/HTTPS",
+      "summaryLabel": "makes API requests to · XML/HTTPS",
+      "order": 21
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:scenario:sign-in",
+      "@type": "c4:Scenario",
+      "name": "Sign in",
+      "identifier": "sign-in",
+      "description": "The sign-in feature at the component level of the Backend (book, chapter 7): the UI submits credentials, the security component checks them against the database and issues a session token.",
+      "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
+      "primaryActor": "urn:architecture:internet-banking-system:customer",
+      "goal": "Get into Internet Banking",
+      "trigger": "The customer submits the sign-in form",
+      "precondition": "The customer has credentials in the Credentials Database",
+      "outcome": "The UI holds a session token for the customer",
+      "order": 1,
+      "hasStep": [
+        "urn:architecture:internet-banking-system:step:sign-in:1",
+        "urn:architecture:internet-banking-system:step:sign-in:2",
+        "urn:architecture:internet-banking-system:step:sign-in:3",
+        "urn:architecture:internet-banking-system:step:sign-in:4",
+        "urn:architecture:internet-banking-system:step:sign-in:5",
+        "urn:architecture:internet-banking-system:step:sign-in:6",
+        "urn:architecture:internet-banking-system:step:sign-in:7",
+        "urn:architecture:internet-banking-system:step:sign-in:8",
+        "urn:architecture:internet-banking-system:step:sign-in:9",
+        "urn:architecture:internet-banking-system:step:sign-in:10"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:sign-in:1",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:sign-in",
+      "position": 1,
+      "source": "urn:architecture:internet-banking-system:customer",
+      "target": "urn:architecture:internet-banking-system:spa",
+      "name": "enters username + password"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:sign-in:2",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:sign-in",
+      "position": 2,
+      "source": "urn:architecture:internet-banking-system:spa",
+      "target": "urn:architecture:internet-banking-system:signin-api",
+      "name": "POST credentials · JSON/HTTPS"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:sign-in:3",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:sign-in",
+      "position": 3,
+      "source": "urn:architecture:internet-banking-system:signin-api",
+      "target": "urn:architecture:internet-banking-system:security",
+      "name": "validate(credentials)"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:sign-in:4",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:sign-in",
+      "position": 4,
+      "source": "urn:architecture:internet-banking-system:security",
+      "target": "urn:architecture:internet-banking-system:database",
+      "name": "SELECT user by username",
+      "reads": [
+        "urn:architecture:internet-banking-system:field:credentials.username",
+        "urn:architecture:internet-banking-system:field:credentials.password_hash"
+      ],
+      "readList": [
+        "urn:architecture:internet-banking-system:field:credentials.username",
+        "urn:architecture:internet-banking-system:field:credentials.password_hash"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:sign-in:5",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:sign-in",
+      "position": 5,
+      "source": "urn:architecture:internet-banking-system:database",
+      "target": "urn:architecture:internet-banking-system:security",
+      "name": "user record",
+      "isReply": true
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:sign-in:6",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:sign-in",
+      "position": 6,
+      "source": "urn:architecture:internet-banking-system:security",
+      "target": "urn:architecture:internet-banking-system:email",
+      "name": "when from a new location: alert"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:sign-in:7",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:sign-in",
+      "position": 7,
+      "source": "urn:architecture:internet-banking-system:email",
+      "target": "urn:architecture:internet-banking-system:ses",
+      "name": "SendEmail · AWS SES API"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:sign-in:8",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:sign-in",
+      "position": 8,
+      "source": "urn:architecture:internet-banking-system:ses",
+      "target": "urn:architecture:internet-banking-system:customer",
+      "name": "e-mail: new sign-in"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:sign-in:9",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:sign-in",
+      "position": 9,
+      "source": "urn:architecture:internet-banking-system:security",
+      "target": "urn:architecture:internet-banking-system:signin-api",
+      "name": "hash matches · session token",
+      "isReply": true
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:sign-in:10",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:sign-in",
+      "position": 10,
+      "source": "urn:architecture:internet-banking-system:signin-api",
+      "target": "urn:architecture:internet-banking-system:spa",
+      "name": "200 · session token",
+      "isReply": true
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:scenario:view-accounts",
+      "@type": "c4:Scenario",
+      "name": "View account balances",
+      "identifier": "view-accounts",
+      "description": "The UI asks for the customer's accounts; the Backend checks the token and asks the Core Banking System through its adapter, using one request and one response class.",
+      "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
+      "primaryActor": "urn:architecture:internet-banking-system:customer",
+      "goal": "See the balance of every account",
+      "trigger": "The customer opens the accounts page",
+      "precondition": "The customer is signed in (a valid session token)",
+      "outcome": "The UI shows the customer's accounts and balances",
+      "order": 2,
+      "hasStep": [
+        "urn:architecture:internet-banking-system:step:view-accounts:1",
+        "urn:architecture:internet-banking-system:step:view-accounts:2",
+        "urn:architecture:internet-banking-system:step:view-accounts:3",
+        "urn:architecture:internet-banking-system:step:view-accounts:4",
+        "urn:architecture:internet-banking-system:step:view-accounts:5",
+        "urn:architecture:internet-banking-system:step:view-accounts:6",
+        "urn:architecture:internet-banking-system:step:view-accounts:7",
+        "urn:architecture:internet-banking-system:step:view-accounts:8",
+        "urn:architecture:internet-banking-system:step:view-accounts:9",
+        "urn:architecture:internet-banking-system:step:view-accounts:10",
+        "urn:architecture:internet-banking-system:step:view-accounts:11"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:view-accounts:1",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:view-accounts",
+      "position": 1,
+      "source": "urn:architecture:internet-banking-system:customer",
+      "target": "urn:architecture:internet-banking-system:spa",
+      "name": "opens accounts page"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:view-accounts:2",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:view-accounts",
+      "position": 2,
+      "source": "urn:architecture:internet-banking-system:spa",
+      "target": "urn:architecture:internet-banking-system:accounts-api",
+      "name": "GET accounts · JSON/HTTPS"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:view-accounts:3",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:view-accounts",
+      "position": 3,
+      "source": "urn:architecture:internet-banking-system:accounts-api",
+      "target": "urn:architecture:internet-banking-system:security",
+      "name": "validate(token)"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:view-accounts:4",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:view-accounts",
+      "position": 4,
+      "source": "urn:architecture:internet-banking-system:accounts-api",
+      "target": "urn:architecture:internet-banking-system:cbs-adapter-if",
+      "name": "getBankAccounts(customer)"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:view-accounts:5",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:view-accounts",
+      "position": 5,
+      "source": "urn:architecture:internet-banking-system:cbs-adapter-if",
+      "target": "urn:architecture:internet-banking-system:cbs-adapter-impl",
+      "name": "getBankAccounts(customer)"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:view-accounts:6",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:view-accounts",
+      "position": 6,
+      "source": "urn:architecture:internet-banking-system:cbs-adapter-impl",
+      "target": "urn:architecture:internet-banking-system:accounts-request",
+      "name": "new BankAccountsRequest"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:view-accounts:7",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:view-accounts",
+      "position": 7,
+      "source": "urn:architecture:internet-banking-system:cbs-adapter-impl",
+      "target": "urn:architecture:internet-banking-system:cbs-connection",
+      "name": "send(request)"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:view-accounts:8",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:view-accounts",
+      "position": 8,
+      "source": "urn:architecture:internet-banking-system:cbs-connection",
+      "target": "urn:architecture:internet-banking-system:core-banking",
+      "name": "XML request · HTTPS"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:view-accounts:9",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:view-accounts",
+      "position": 9,
+      "source": "urn:architecture:internet-banking-system:core-banking",
+      "target": "urn:architecture:internet-banking-system:cbs-connection",
+      "name": "XML response",
+      "isReply": true
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:view-accounts:10",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:view-accounts",
+      "position": 10,
+      "source": "urn:architecture:internet-banking-system:cbs-adapter-impl",
+      "target": "urn:architecture:internet-banking-system:accounts-response",
+      "name": "parse XML into accounts"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:view-accounts:11",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:view-accounts",
+      "position": 11,
+      "source": "urn:architecture:internet-banking-system:accounts-api",
+      "target": "urn:architecture:internet-banking-system:spa",
+      "name": "200 · accounts + balances",
+      "isReply": true
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:scenario:statement",
+      "@type": "c4:Scenario",
+      "name": "Download a statement",
+      "identifier": "statement",
+      "description": "A cache in front of a slow dependency (book, chapters 4 and 5): a statement generated before comes from the Statement Store; otherwise it is generated from the Core Banking System's transactions and stored for next time. This walk-through shows a miss.",
+      "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
+      "primaryActor": "urn:architecture:internet-banking-system:customer",
+      "goal": "Get a statement for a period as a PDF",
+      "trigger": "The customer asks for a statement",
+      "precondition": "The customer is signed in (a valid session token)",
+      "outcome": "The customer has the PDF; the Statement Store holds it for the next request",
+      "order": 3,
+      "hasStep": [
+        "urn:architecture:internet-banking-system:step:statement:1",
+        "urn:architecture:internet-banking-system:step:statement:2",
+        "urn:architecture:internet-banking-system:step:statement:3",
+        "urn:architecture:internet-banking-system:step:statement:4",
+        "urn:architecture:internet-banking-system:step:statement:5",
+        "urn:architecture:internet-banking-system:step:statement:6",
+        "urn:architecture:internet-banking-system:step:statement:7",
+        "urn:architecture:internet-banking-system:step:statement:8",
+        "urn:architecture:internet-banking-system:step:statement:9",
+        "urn:architecture:internet-banking-system:step:statement:10",
+        "urn:architecture:internet-banking-system:step:statement:11",
+        "urn:architecture:internet-banking-system:step:statement:12",
+        "urn:architecture:internet-banking-system:step:statement:13"
+      ]
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:statement:1",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:statement",
+      "position": 1,
+      "source": "urn:architecture:internet-banking-system:customer",
+      "target": "urn:architecture:internet-banking-system:spa",
+      "name": "asks for a statement"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:statement:2",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:statement",
+      "position": 2,
+      "source": "urn:architecture:internet-banking-system:spa",
+      "target": "urn:architecture:internet-banking-system:statement-api",
+      "name": "GET statement · JSON/HTTPS"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:statement:3",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:statement",
+      "position": 3,
+      "source": "urn:architecture:internet-banking-system:statement-api",
+      "target": "urn:architecture:internet-banking-system:security",
+      "name": "validate(token)"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:statement:4",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:statement",
+      "position": 4,
+      "source": "urn:architecture:internet-banking-system:statement-api",
+      "target": "urn:architecture:internet-banking-system:statement",
+      "name": "getStatement(account, period)"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:statement:5",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:statement",
+      "position": 5,
+      "source": "urn:architecture:internet-banking-system:statement",
+      "target": "urn:architecture:internet-banking-system:statements",
+      "name": "GET cached PDF",
+      "reads": "urn:architecture:internet-banking-system:entity:statement-pdf"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:statement:6",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:statement",
+      "position": 6,
+      "source": "urn:architecture:internet-banking-system:statements",
+      "target": "urn:architecture:internet-banking-system:statement",
+      "name": "not found",
+      "isReply": true
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:statement:7",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:statement",
+      "position": 7,
+      "source": "urn:architecture:internet-banking-system:statement",
+      "target": "urn:architecture:internet-banking-system:cbs-adapter-if",
+      "name": "getTransactions(account, period)"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:statement:8",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:statement",
+      "position": 8,
+      "source": "urn:architecture:internet-banking-system:cbs-adapter-if",
+      "target": "urn:architecture:internet-banking-system:cbs-adapter-impl",
+      "name": "getTransactions(account, period)"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:statement:9",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:statement",
+      "position": 9,
+      "source": "urn:architecture:internet-banking-system:cbs-adapter-impl",
+      "target": "urn:architecture:internet-banking-system:cbs-connection",
+      "name": "send(request)"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:statement:10",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:statement",
+      "position": 10,
+      "source": "urn:architecture:internet-banking-system:cbs-connection",
+      "target": "urn:architecture:internet-banking-system:core-banking",
+      "name": "XML request · HTTPS"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:statement:11",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:statement",
+      "position": 11,
+      "source": "urn:architecture:internet-banking-system:core-banking",
+      "target": "urn:architecture:internet-banking-system:cbs-connection",
+      "name": "XML transactions",
+      "isReply": true
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:statement:12",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:statement",
+      "position": 12,
+      "source": "urn:architecture:internet-banking-system:statement",
+      "target": "urn:architecture:internet-banking-system:statements",
+      "name": "PUT generated PDF",
+      "writes": "urn:architecture:internet-banking-system:entity:statement-pdf"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:step:statement:13",
+      "@type": "c4:Step",
+      "inScenario": "urn:architecture:internet-banking-system:scenario:statement",
+      "position": 13,
+      "source": "urn:architecture:internet-banking-system:statement-api",
+      "target": "urn:architecture:internet-banking-system:spa",
+      "name": "200 · PDF",
+      "isReply": true
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dataschema:credentials-schema",
+      "@type": "c4d:Schema",
+      "name": "Credentials schema",
+      "identifier": "credentials-schema",
+      "schemaKind": "relational",
+      "description": "Illustrative: the book says only that usernames and password hashes are kept here.",
+      "livesIn": "urn:architecture:internet-banking-system:database",
+      "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
+      "order": 1,
+      "hasEntity": "urn:architecture:internet-banking-system:entity:credentials"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dataschema:statement-objects",
+      "@type": "c4d:Schema",
+      "name": "Statement objects",
+      "identifier": "statement-objects",
+      "schemaKind": "object-store",
+      "description": "One PDF object per account and statement period.",
+      "livesIn": "urn:architecture:internet-banking-system:statements",
+      "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
+      "order": 2,
+      "hasEntity": "urn:architecture:internet-banking-system:entity:statement-pdf"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:entity:credentials",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity",
+        "c4d:Table"
+      ],
+      "name": "credentials",
+      "identifier": "credentials",
+      "entityKind": "table",
+      "description": "One row per customer who can sign in.",
+      "inSchema": "urn:architecture:internet-banking-system:dataschema:credentials-schema",
+      "hasField": [
+        "urn:architecture:internet-banking-system:field:credentials.username",
+        "urn:architecture:internet-banking-system:field:credentials.password_hash"
+      ],
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:field:credentials.username",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:internet-banking-system:entity:credentials",
+      "position": 1,
+      "name": "username",
+      "declaredType": "varchar",
+      "isPrimaryKey": true
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:field:credentials.password_hash",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Field"
+      ],
+      "inEntity": "urn:architecture:internet-banking-system:entity:credentials",
+      "position": 2,
+      "name": "password_hash",
+      "declaredType": "varchar"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:entity:statement-pdf",
+      "@type": [
+        "c4d:DataItem",
+        "c4d:Entity"
+      ],
+      "name": "statements/<account>/<period>.pdf",
+      "identifier": "statement-pdf",
+      "entityKind": "object",
+      "description": "A generated statement, cached.",
+      "inSchema": "urn:architecture:internet-banking-system:dataschema:statement-objects",
+      "order": 2
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:env:development",
+      "@type": "c4:DeploymentEnvironment",
+      "name": "Development",
+      "identifier": "development",
+      "description": "A developer laptop inside the bank's network. The backend runs in a local JVM so it is easy to debug; nginx, MySQL, MinIO (S3-compatible) and a mock of SES run in Docker; the Core Banking System team provides a development instance.",
+      "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:development:bank-wan",
+      "@type": "c4:DeploymentNode",
+      "name": "Big Bank WAN",
+      "identifier": "bank-wan",
+      "technology": "Bank network",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "order": 1,
+      "icon": "building-bank"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:development:laptop",
+      "@type": "c4:DeploymentNode",
+      "name": "Developer laptop",
+      "identifier": "laptop",
+      "technology": "Microsoft Windows or Apple macOS",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:bank-wan",
+      "order": 1,
+      "icon": "device-laptop"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:development:dev-browser",
+      "@type": "c4:DeploymentNode",
+      "name": "Web browser",
+      "identifier": "dev-browser",
+      "technology": "Chrome, Firefox, Safari or Edge",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:laptop",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:development:spa",
+      "@type": "c4:ContainerInstance",
+      "identifier": "spa",
+      "instanceOf": "urn:architecture:internet-banking-system:spa",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:dev-browser",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:development:dev-jvm",
+      "@type": "c4:DeploymentNode",
+      "name": "JVM",
+      "identifier": "dev-jvm",
+      "technology": "Java, installed locally",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:laptop",
+      "order": 2
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:development:backend",
+      "@type": "c4:ContainerInstance",
+      "identifier": "backend",
+      "instanceOf": "urn:architecture:internet-banking-system:backend",
+      "technology": "Spring Boot · http://localhost:8080",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:dev-jvm",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:development:dev-docker",
+      "@type": "c4:DeploymentNode",
+      "name": "Docker",
+      "identifier": "dev-docker",
+      "technology": "Docker Engine",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:laptop",
+      "order": 3
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:development:dev-nginx",
+      "@type": "c4:DeploymentNode",
+      "name": "Web server",
+      "identifier": "dev-nginx",
+      "technology": "nginx in Docker",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:dev-docker",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:development:static",
+      "@type": "c4:ContainerInstance",
+      "identifier": "static",
+      "instanceOf": "urn:architecture:internet-banking-system:static",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:dev-nginx",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:development:dev-mysql",
+      "@type": "c4:DeploymentNode",
+      "name": "Database server",
+      "identifier": "dev-mysql",
+      "technology": "MySQL in Docker",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:dev-docker",
+      "order": 2
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:development:database",
+      "@type": "c4:ContainerInstance",
+      "identifier": "database",
+      "instanceOf": "urn:architecture:internet-banking-system:database",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:dev-mysql",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:development:dev-minio",
+      "@type": "c4:DeploymentNode",
+      "name": "Object store",
+      "identifier": "dev-minio",
+      "technology": "MinIO in Docker (S3-compatible)",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:dev-docker",
+      "order": 3
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:development:statements",
+      "@type": "c4:ContainerInstance",
+      "identifier": "statements",
+      "instanceOf": "urn:architecture:internet-banking-system:statements",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:dev-minio",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:development:dev-ses-mock",
+      "@type": "c4:DeploymentNode",
+      "name": "Mock e-mail service",
+      "identifier": "dev-ses-mock",
+      "technology": "Docker image from another bank team: logs e-mails, sends none",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:dev-docker",
+      "order": 4
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:development:ses",
+      "@type": "c4:SoftwareSystemInstance",
+      "identifier": "ses",
+      "instanceOf": "urn:architecture:internet-banking-system:ses",
+      "technology": "SES-compatible mock",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:dev-ses-mock",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:development:bank-dc-dev",
+      "@type": "c4:DeploymentNode",
+      "name": "Big Bank data centre",
+      "identifier": "bank-dc-dev",
+      "technology": "On-premises",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:bank-wan",
+      "order": 2
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:development:corebanking-dev",
+      "@type": "c4:DeploymentNode",
+      "name": "corebanking-dev",
+      "identifier": "corebanking-dev",
+      "technology": "Server",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:bank-dc-dev",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:development:core-banking",
+      "@type": "c4:SoftwareSystemInstance",
+      "identifier": "core-banking",
+      "instanceOf": "urn:architecture:internet-banking-system:core-banking",
+      "technology": "development instance",
+      "environment": "urn:architecture:internet-banking-system:env:development",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:development:corebanking-dev",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:env:live",
+      "@type": "c4:DeploymentEnvironment",
+      "name": "Live",
+      "identifier": "live",
+      "description": "Most of the system runs in AWS eu-west-1; the UI runs in the customer's browser and the Core Banking System in the bank's data centre, reached over AWS Direct Connect. Cloudflare holds the DNS names and caches the static content.",
+      "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
+      "order": 2
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:live:customer-computer",
+      "@type": "c4:DeploymentNode",
+      "name": "Customer's computer",
+      "identifier": "customer-computer",
+      "technology": "Any",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "order": 1,
+      "icon": "device-desktop"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:live:live-browser",
+      "@type": "c4:DeploymentNode",
+      "name": "Web browser",
+      "identifier": "live-browser",
+      "technology": "Chrome, Firefox, Safari or Edge",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:customer-computer",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:live:spa",
+      "@type": "c4:ContainerInstance",
+      "identifier": "spa",
+      "instanceOf": "urn:architecture:internet-banking-system:spa",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:live-browser",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:live:cloudflare",
+      "@type": "c4:DeploymentNode",
+      "name": "Cloudflare",
+      "identifier": "cloudflare",
+      "technology": "DNS + proxy",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "order": 2,
+      "icon": "cloud"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:infra:live:dns-ib",
+      "@type": "c4:InfrastructureNode",
+      "name": "ib.bigbank.com",
+      "identifier": "dns-ib",
+      "technology": "DNS CNAME · proxied and cached",
+      "description": "An alias of the static content bucket; Cloudflare caches the files.",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:cloudflare",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:infra:live:dns-api",
+      "@type": "c4:InfrastructureNode",
+      "name": "ib-api.bigbank.com",
+      "identifier": "dns-api",
+      "technology": "DNS CNAME · not proxied",
+      "description": "An alias of the load balancer; API answers are not cacheable.",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:cloudflare",
+      "order": 2
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:live:aws",
+      "@type": "c4:DeploymentNode",
+      "name": "Amazon Web Services",
+      "identifier": "aws",
+      "technology": "AWS",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "order": 3,
+      "icon": "cloud"
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:live:eu-west-1",
+      "@type": "c4:DeploymentNode",
+      "name": "eu-west-1",
+      "identifier": "eu-west-1",
+      "technology": "AWS region",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:aws",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:live:s3-static",
+      "@type": "c4:DeploymentNode",
+      "name": "Amazon S3",
+      "identifier": "s3-static",
+      "technology": "S3 bucket (static content)",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:eu-west-1",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:live:static",
+      "@type": "c4:ContainerInstance",
+      "identifier": "static",
+      "instanceOf": "urn:architecture:internet-banking-system:static",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:s3-static",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:live:fargate",
+      "@type": "c4:DeploymentNode",
+      "name": "AWS Fargate",
+      "identifier": "fargate",
+      "technology": "Docker image",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:eu-west-1",
+      "order": 2
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:live:backend",
+      "@type": "c4:ContainerInstance",
+      "identifier": "backend",
+      "instanceOf": "urn:architecture:internet-banking-system:backend",
+      "technology": "Spring Boot in Docker",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:fargate",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:live:rds",
+      "@type": "c4:DeploymentNode",
+      "name": "Amazon RDS",
+      "identifier": "rds",
+      "technology": "MySQL",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:eu-west-1",
+      "order": 3
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:live:database",
+      "@type": "c4:ContainerInstance",
+      "identifier": "database",
+      "instanceOf": "urn:architecture:internet-banking-system:database",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:rds",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:live:s3-statements",
+      "@type": "c4:DeploymentNode",
+      "name": "Amazon S3",
+      "identifier": "s3-statements",
+      "technology": "S3 bucket (statements)",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:eu-west-1",
+      "order": 4
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:live:statements",
+      "@type": "c4:ContainerInstance",
+      "identifier": "statements",
+      "instanceOf": "urn:architecture:internet-banking-system:statements",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:s3-statements",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:live:ses-region",
+      "@type": "c4:DeploymentNode",
+      "name": "Amazon SES",
+      "identifier": "ses-region",
+      "technology": "AWS service",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:eu-west-1",
+      "order": 5
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:live:ses",
+      "@type": "c4:SoftwareSystemInstance",
+      "identifier": "ses",
+      "instanceOf": "urn:architecture:internet-banking-system:ses",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:ses-region",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:infra:live:alb",
+      "@type": "c4:InfrastructureNode",
+      "name": "Application Load Balancer",
+      "identifier": "alb",
+      "technology": "AWS ALB",
+      "description": "Forwards API traffic to the backend.",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:eu-west-1",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:live:bank-dc-live",
+      "@type": "c4:DeploymentNode",
+      "name": "Big Bank data centre",
+      "identifier": "bank-dc-live",
+      "technology": "On-premises",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "order": 4
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:dnode:live:corebanking-live",
+      "@type": "c4:DeploymentNode",
+      "name": "corebanking-live",
+      "identifier": "corebanking-live",
+      "technology": "Server",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:bank-dc-live",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:instance:live:core-banking",
+      "@type": "c4:SoftwareSystemInstance",
+      "identifier": "core-banking",
+      "instanceOf": "urn:architecture:internet-banking-system:core-banking",
+      "technology": "live instance",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "deployedIn": "urn:architecture:internet-banking-system:dnode:live:corebanking-live",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:drel:live:1",
+      "@type": "c4:DeploymentRelationship",
+      "deploymentSource": "urn:architecture:internet-banking-system:infra:live:dns-ib",
+      "deploymentTarget": "urn:architecture:internet-banking-system:dnode:live:s3-static",
+      "name": "proxies + caches",
+      "technology": "HTTPS",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "order": 1
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:drel:live:2",
+      "@type": "c4:DeploymentRelationship",
+      "deploymentSource": "urn:architecture:internet-banking-system:infra:live:dns-api",
+      "deploymentTarget": "urn:architecture:internet-banking-system:infra:live:alb",
+      "name": "resolves to",
+      "technology": "DNS",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "order": 2
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:drel:live:3",
+      "@type": "c4:DeploymentRelationship",
+      "deploymentSource": "urn:architecture:internet-banking-system:infra:live:alb",
+      "deploymentTarget": "urn:architecture:internet-banking-system:dnode:live:fargate",
+      "name": "forwards requests to",
+      "technology": "HTTPS",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "order": 3
+    },
+    {
+      "@id": "urn:architecture:internet-banking-system:drel:live:4",
+      "@type": "c4:DeploymentRelationship",
+      "deploymentSource": "urn:architecture:internet-banking-system:dnode:live:eu-west-1",
+      "deploymentTarget": "urn:architecture:internet-banking-system:dnode:live:bank-dc-live",
+      "name": "private network via",
+      "technology": "AWS Direct Connect",
+      "environment": "urn:architecture:internet-banking-system:env:live",
+      "order": 4
+    }
+  ]
+}

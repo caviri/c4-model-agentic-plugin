@@ -61,7 +61,7 @@ validator in the template.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `get_method` | `part`: `all` · `method` · `schema` · `ontology` | Text: the chat method (`lib/method.md`), `data-model.md`, an ontology summary generated from `c4.ttl` + `c4-data.ttl` + `c4-view.ttl` (~70 KB in all). |
+| `get_method` | `part`: `all` · `method` · `semantics` · `schema` · `ontology` | Text: the chat method (`lib/method.md`), `data-model.md`, an ontology summary generated from `c4.ttl` + `c4-data.ttl` + `c4-view.ttl` (~70 KB in all); `semantics` alone returns `c4-semantics.md`, the C4 definitions and rules. |
 | `github_tree` | `repo`, `ref?`, `path?`, `depth?` (1–20, 3), `max_entries?` (≤2000), `include_noise?` | Paths with sizes. |
 | `github_read_file` | `repo`, `path`, `ref?`, `start_line?`, `end_line?` | Numbered lines (≤1000 lines, ≤100 K characters per call), marked as untrusted. |
 | `github_search` | `repo`, `query`, `regex?`, `case_sensitive?`, `path?`, `glob?`, `max_results?` (≤200), `max_files?` (≤200) | Matching paths, then `path:line: text`, marked as untrusted. |
