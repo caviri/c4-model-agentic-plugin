@@ -29,6 +29,14 @@
       "@id": "dcterms:source",
       "@type": "@id"
     },
+    "about": {
+      "@id": "schema:about",
+      "@type": "@id"
+    },
+    "codeRepository": {
+      "@id": "schema:codeRepository",
+      "@type": "@id"
+    },
     "conformsTo": {
       "@id": "dcterms:conformsTo",
       "@type": "@id"

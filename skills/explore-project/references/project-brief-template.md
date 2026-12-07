@@ -20,22 +20,25 @@ Generated <YYYY-MM-DD> from <commit or "working tree">. Audience: <who>. Scope: 
 | Term | Meaning |
 |---|---|
 
-## Actors (C4 level 1)
-| id | Name | What they do with the system | Evidence |
-|---|---|---|---|
+## The system (C4 level 1)
+<id, name, owner (the team that builds it), and the evidence that it is one software system: one team, one codebase or one set of repositories.>
 
-## External systems (C4 level 1)
-| id | Name | Why the system talks to it | Direction | Evidence |
+## Actors (C4 level 1)
+| id | Name | What they do with the system | Test | Evidence |
 |---|---|---|---|---|
 
+## External systems (C4 level 1)
+| id | Name | Why the system talks to it | Direction | Owner | Test | Evidence |
+|---|---|---|---|---|---|---|
+
 ## Containers (C4 level 2)
-| id | Name | Kind (app/service/worker/db/queue/storage) | Technology | Responsibility | Evidence |
-|---|---|---|---|---|---|
+| id | Name | Kind (app/service/worker/db/queue/storage) | Runtime | Technology | Responsibility | Test | Evidence |
+|---|---|---|---|---|---|---|---|
 
 ## Components (C4 level 3), one table per container that deserves it
 ### <container id>
-| id | Name | Responsibility | Evidence |
-|---|---|---|---|
+| id | Name | Responsibility | Interface | Evidence |
+|---|---|---|---|---|
 
 ## Relationships
 | From | To | What is carried (verb phrase) | Protocol / sync or async | Evidence |
@@ -78,5 +81,6 @@ Result: <end state>
 - Every container appears in at least one relationship and at least one flow, or is explained.
 - Every relationship has a direction and a verb.
 - Every schema says where it lives and which file defines it; flow steps that touch data say what they read and write.
+- Every actor, external system and container names the test that decided its type (`human-role`, `ownership`, `runs-separately`, `holds-data`; `c4-semantics.md` §4), and every container its one runtime. Nothing in the tables is a server, cluster, broker, library or layer.
 - No row lacks evidence unless it is marked "inferred".
 - The user has seen the summary and container list and had the chance to correct them, or the brief says under Assumptions that nobody confirmed them.

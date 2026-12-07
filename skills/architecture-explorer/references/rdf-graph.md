@@ -121,6 +121,7 @@ The JSON-LD term is the key used in the `.jsonld` file; its context maps it to t
 | (always) | `conformsTo` | `dcterms:conformsTo` | the ontology IRIs `…/ontology/c4` (unless `rdf.vocab` replaces it) and `…/ontology/c4-view` |
 | `placeholder: true` | `placeholder` | `c4v:placeholder` | `true` |
 | `source.repoUrl`, `source.branch` | `repository`, `branch` | `dcterms:source`, `c4:branch` | IRI, string |
+| `source.repoUrl` (again) | `about`; on the repository: `@type`, `codeRepository` | `schema:about` on the model; the repository IRI is a `schema:SoftwareSourceCode` with `schema:codeRepository` itself | IRI (not read back: the page comes from `dcterms:source`). The link codemeta.json makes: a CodeMeta record whose `codeRepository` is the same IRI describes the same code. `scripts/codemeta.mjs` goes between the two files |
 | `source.host`, `fileTemplate`, `dirTemplate`, `lineTemplate`, `linkLabel` | `sourceHost`, `fileTemplate`, … | `c4v:sourceHost`, `c4v:fileTemplate`, `c4v:dirTemplate`, `c4v:lineTemplate`, `c4v:linkLabel` | string |
 | `view.startLevel`, `view.edges`, `view.theme` | `startLevel`, `edgeStyle`, `theme` | `c4v:startLevel`, `c4v:edgeStyle`, `c4v:theme` | integer, string |
 | `view.open`, `defaultPins` | `openElements`, `defaultPins` | `c4v:openElements`, `c4v:defaultPins` | rdf:List of element IRIs |

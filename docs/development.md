@@ -203,6 +203,20 @@ mkdocs build --strict
 `.github/workflows/docs.yml` builds the site on every push to `main` and deploys it to GitHub Pages; pull requests
 only build it. One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
 
+## Evals
+
+`evals/` holds `claude plugin eval` cases that ask an agent to classify the usual traps (a broker, a database
+server, a shared library, a single-page app and its web server, another team's system, microservices) and grade the
+answer against `c4-semantics.md`. They need a Claude login and cost about $0.08 a run, so CI does not run them; run
+them after changing the skills or `c4-semantics.md`:
+
+```sh
+claude plugin eval . --allow-tools Write --no-publish
+```
+
+[`evals/README.md`](https://github.com/caviri/c4-model-agentic-plugin/blob/main/evals/README.md) lists the cases and
+how to add one.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push to `main` and every pull request, in three jobs:

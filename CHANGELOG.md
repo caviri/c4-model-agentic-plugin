@@ -30,6 +30,15 @@ carries its date: see [Releases](docs/development.md#releases).
 - **Alignments** (`alignments.ttl`): CodeMeta, DOAP, SPDX 3 and Wikidata mappings and Structurizr, ArchiMate and
   ISO/IEC/IEEE 42010 pointers; `c4:SoftwareSystem` and `c4:hasStep` were too close to `schema:SoftwareApplication`
   and `schema:step` (now `skos:relatedMatch`), and `c4:Application` takes the close match.
+- **Classification step**: `explore-project` and `architecture-explorer` classify every element with the tests of
+  `c4-semantics.md` §4 before writing it, and record the test, its evidence and the runtime, owner or interface it
+  turns on; the project brief has columns for them.
+- **CodeMeta**: `scripts/codemeta.mjs` reads a `codemeta.json` into level-1 facts and hints (`hints`), and writes or
+  merges one from the model (`export`). The RDF export says the model is `schema:about` the `schema:SoftwareSourceCode`
+  at `source.repoUrl`, the IRI codemeta.json identifies the code by.
+- **Evals** (`evals/`): `claude plugin eval` cases that ask an agent to classify the usual traps (a database server,
+  a message broker, a shared library, a single-page app and its web server, a team's neighbouring system) and grade
+  the answer against `c4-semantics.md`.
 - **Example**: `examples/internet-banking-system`, the book's Internet Banking System as an explorer model, with
   components, code, three scenarios and a development and a live deployment.
 
