@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="generator" content="c4-model-agentic-plugin 0.1.0">
-<meta name="c4-page" content="explorer; format 1; template sha256:aa3116d2f830">
+<meta name="c4-page" content="explorer; format 1; template sha256:c3e71e8ae27d">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Architecture Explorer</title>
 <!-- Optional web fonts. The page works offline without them (system fallbacks below); delete these three lines for a zero-network page. -->
@@ -46,21 +46,21 @@ window.MODEL = {
   nodes: [
     // ───────────── Level 1: system context (book, chapter 3) ─────────────
     // S1: people and software systems are top-level. Only the elements with a direct relationship to the system in scope.
-    { id: 'customer', type: 'person', name: 'Personal Banking Customer', icon: 'user', sub: 'views balances · pays',
+    { id: 'customer', type: 'person', classifiedBy: 'human-role', evidence: 'Book ch. 3: personal banking customers, a role of the bank\'s users', name: 'Personal Banking Customer', icon: 'user', sub: 'views balances · pays',
       tag: 'PERSON',
       desc: 'A customer of the bank, with one or more personal bank accounts, who views balances, downloads statements and makes payments online.' },
-    { id: 'ibs', type: 'system', kind: 'highlight', name: 'Internet Banking System', icon: 'tabler:building-bank', sub: 'accounts · statements · payments',
+    { id: 'ibs', type: 'system', owner: 'Internet Banking team', classifiedBy: 'ownership', evidence: 'Book ch. 3: the system the team has been asked to build', kind: 'highlight', name: 'Internet Banking System', icon: 'tabler:building-bank', sub: 'accounts · statements · payments',
       tag: 'SOFTWARE SYSTEM',
       desc: 'Lets customers view information about their bank accounts, download statements and make payments over the web. The system in scope: one team builds and owns it.',
       notes: ['It is not a bank: accounts, customers and transactions stay in the Core Banking System; this system only offers a way to use them online.'] },
     // Ownership, not hosting (C4-SEMANTICS §2.1): the bank owns the Core Banking System but another team runs it, so it
     // is a neighbouring system (sibling), an opaque box from this team's point of view.
-    { id: 'core-banking', type: 'sibling', name: 'Core Banking System', icon: 'database', sub: 'accounts · transactions',
+    { id: 'core-banking', type: 'sibling', owner: 'Core Banking System team (the bank)', classifiedBy: 'ownership', evidence: 'Book ch. 8: the Core Banking System team provides the development instance', name: 'Core Banking System', icon: 'database', sub: 'accounts · transactions',
       tag: 'SOFTWARE SYSTEM · OFF-THE-SHELF',
       desc: 'The bank\'s system of record for customers, accounts and transactions: an off-the-shelf product, run by its own team in the bank\'s data centre. Offers an XML/HTTPS API.',
       notes: ['Slow when asked for transactions older than one year: the reason the Internet Banking System caches statements.'] },
     // An external system: a service the bank uses, whose insides nobody here needs to know (book, chapter 4: SES vs S3).
-    { id: 'ses', type: 'ext', name: 'Amazon SES', icon: 'mail', sub: 'sends e-mail',
+    { id: 'ses', type: 'ext', owner: 'Amazon Web Services', classifiedBy: 'ownership', evidence: 'Book ch. 4: a service the bank only calls; its insides do not matter', name: 'Amazon SES', icon: 'mail', sub: 'sends e-mail',
       tag: 'SOFTWARE SYSTEM · AWS',
       desc: 'Amazon Simple Email Service: the e-mail delivery service the bank already uses through its AWS contract: multi-factor authentication codes, fraud alerts, notifications of payments.',
       url: 'https://aws.amazon.com/ses/' },
@@ -68,48 +68,48 @@ window.MODEL = {
     // ───────────── Level 2: containers (book, chapter 4) ─────────────
     // A container is one application or one data store that must run for the system to work; each has a technology
     // (N2). Two technologies that cannot run in one process are two containers (C4-SEMANTICS §2.2, "same process" test).
-    { id: 'spa', parent: 'ibs', type: 'container', name: 'Single-Page Application', icon: 'si:angular', tag: 'CONTAINER · JAVASCRIPT + ANGULAR',
+    { id: 'spa', parent: 'ibs', type: 'container', runtime: 'browser', classifiedBy: 'runs-separately', name: 'Single-Page Application', icon: 'si:angular', tag: 'CONTAINER · JAVASCRIPT + ANGULAR',
       sub: 'UI in the browser', tech: ['JavaScript', 'Angular'],
       desc: 'All of the Internet Banking functionality for customers, running in their web browser.' },
     // The files the browser loads the SPA from. Named by what it holds, not by the server that hands it out: that differs
     // per environment (nginx on a laptop, an S3 bucket behind Cloudflare live) and belongs in the deployment.
-    { id: 'static', parent: 'ibs', type: 'store', name: 'Static Content', icon: 'folder', tag: 'DATA STORE · DIRECTORY',
+    { id: 'static', parent: 'ibs', type: 'store', runtime: 'directory', classifiedBy: 'holds-data', name: 'Static Content', icon: 'folder', tag: 'DATA STORE · DIRECTORY',
       sub: 'HTML · CSS · JS', tech: ['HTML', 'CSS', 'JavaScript'],
       desc: 'The built single-page application: the HTML, CSS and JavaScript files a browser loads before the UI can start.' },
-    { id: 'backend', parent: 'ibs', type: 'container', kind: 'highlight', name: 'Backend API', icon: 'si:springboot', tag: 'CONTAINER · JAVA + SPRING BOOT',
+    { id: 'backend', parent: 'ibs', type: 'container', runtime: 'process', classifiedBy: 'runs-separately', kind: 'highlight', name: 'Backend API', icon: 'si:springboot', tag: 'CONTAINER · JAVA + SPRING BOOT',
       sub: 'JSON/HTTPS API', tech: ['Java', 'Spring Boot'],
       desc: 'Provides Internet Banking functionality to the UI as a JSON/HTTPS API. The only part reachable from the internet that talks to the Core Banking System, so it can be secured with firewalls and network zones.' },
     // A data store is a schema, not a database server (book, chapter 11): one MySQL schema owned by this system.
-    { id: 'database', parent: 'ibs', type: 'store', name: 'Credentials Database', icon: 'si:mysql', tag: 'DATA STORE · MYSQL SCHEMA',
+    { id: 'database', parent: 'ibs', type: 'store', runtime: 'schema', classifiedBy: 'holds-data', name: 'Credentials Database', icon: 'si:mysql', tag: 'DATA STORE · MYSQL SCHEMA',
       sub: 'usernames · password hashes', tech: ['MySQL'],
       desc: 'Stores the customers\' sign-in credentials. Kept here rather than in the Core Banking System, which is an off-the-shelf product that is costly to change.' },
     // An S3 bucket is a container, not an external system: the team decides what it holds and in which format, even though
     // AWS runs the service (book, chapter 4).
-    { id: 'statements', parent: 'ibs', type: 'store', name: 'Statement Store', icon: 'tabler:bucket', tag: 'DATA STORE · AMAZON S3 BUCKET',
+    { id: 'statements', parent: 'ibs', type: 'store', runtime: 'bucket', classifiedBy: 'holds-data', evidence: 'Book ch. 4: the team decides the objects, their layout and format, though AWS runs S3', name: 'Statement Store', icon: 'tabler:bucket', tag: 'DATA STORE · AMAZON S3 BUCKET',
       sub: 'cached PDF statements', tech: ['Amazon S3'],
       desc: 'Caches the PDF statements the backend has generated, so that customers do not wait on the Core Banking System for old transactions.' },
 
     // ───────────── Level 3: components of the Backend (book, chapter 5) ─────────────
     // Components run in the Backend's process and talk by method calls (C4-SEMANTICS §2.3).
-    { id: 'signin-api', parent: 'backend', type: 'component', name: 'Sign In API', tag: 'COMPONENT · SPRING MVC CONTROLLER',
+    { id: 'signin-api', parent: 'backend', type: 'component', interface: 'POST /signin (REST controller)', name: 'Sign In API', tag: 'COMPONENT · SPRING MVC CONTROLLER',
       sub: 'sign-in endpoint', tech: ['Spring Web MVC'],
       desc: 'Lets customers sign in to the Internet Banking System.' },
-    { id: 'accounts-api', parent: 'backend', type: 'component', name: 'Accounts Summary API', tag: 'COMPONENT · SPRING MVC CONTROLLER',
+    { id: 'accounts-api', parent: 'backend', type: 'component', interface: 'GET /accounts (REST controller)', name: 'Accounts Summary API', tag: 'COMPONENT · SPRING MVC CONTROLLER',
       sub: 'accounts endpoint', tech: ['Spring Web MVC'],
       desc: 'Gives customers a summary of their bank accounts.' },
-    { id: 'statement-api', parent: 'backend', type: 'component', name: 'Statement API', tag: 'COMPONENT · SPRING MVC CONTROLLER',
+    { id: 'statement-api', parent: 'backend', type: 'component', interface: 'GET /statements (REST controller)', name: 'Statement API', tag: 'COMPONENT · SPRING MVC CONTROLLER',
       sub: 'statements endpoint', tech: ['Spring Web MVC'],
       desc: 'Lets customers download a statement for a period as a PDF file.' },
-    { id: 'security', parent: 'backend', type: 'component', name: 'Security Component', tag: 'COMPONENT · SPRING BEAN',
+    { id: 'security', parent: 'backend', type: 'component', interface: 'SecurityComponent (Spring bean)', name: 'Security Component', tag: 'COMPONENT · SPRING BEAN',
       sub: 'credentials · tokens', tech: ['Spring'],
       desc: 'Validates credentials against the Credentials Database, issues session tokens and validates them on every request. Sends e-mail when multi-factor authentication is on or a sign-in comes from a new location.' },
-    { id: 'email', parent: 'backend', type: 'component', name: 'E-mail Component', tag: 'COMPONENT · SPRING BEAN',
+    { id: 'email', parent: 'backend', type: 'component', interface: 'EmailComponent (Spring bean)', name: 'E-mail Component', tag: 'COMPONENT · SPRING BEAN',
       sub: 'sends e-mail', tech: ['Spring', 'AWS SDK for Java'],
       desc: 'Sends e-mails to customers through Amazon Simple Email Service.' },
-    { id: 'statement', parent: 'backend', type: 'component', name: 'Statement Component', tag: 'COMPONENT · SPRING BEAN',
+    { id: 'statement', parent: 'backend', type: 'component', interface: 'StatementComponent (Spring bean)', name: 'Statement Component', tag: 'COMPONENT · SPRING BEAN',
       sub: 'cache or generate', tech: ['Spring', 'AWS SDK for Java'],
       desc: 'Returns a statement from the Statement Store when it has been generated before; otherwise generates it from the transactions the Core Banking System returns, and caches it.' },
-    { id: 'cbs-adapter', parent: 'backend', type: 'component', name: 'Core Banking Adapter', tag: 'COMPONENT · SPRING BEAN',
+    { id: 'cbs-adapter', parent: 'backend', type: 'component', interface: 'CoreBankingSystemAdapter (interface)', name: 'Core Banking Adapter', tag: 'COMPONENT · SPRING BEAN',
       sub: 'XML requests · responses', tech: ['Spring'],
       desc: 'The Core Banking System adapter, a facade onto the Core Banking System: turns requests of the backend into XML calls and their XML answers into the backend\'s domain classes.' },
 
@@ -134,17 +134,17 @@ window.MODEL = {
 
   // Relationships: one direction, from the element that starts the interaction; a label that reads as a sentence from
   // source to target and ends with its preposition (book, chapter 10); the protocol where it crosses a process
-  // boundary (between containers and systems), none for in-process calls between components (C4-SEMANTICS §3).
+  // boundary (between containers and systems) in `tech`, none for in-process calls between components (C4-SEMANTICS R5).
   edges: [
     // context
     { from: 'customer', to: 'spa', label: 'views accounts + pays using', summary: 'views accounts + pays using', kind: 'accent' },
-    { from: 'customer', to: 'static', label: 'loads the UI from · HTTPS', kind: 'accent' },
-    { from: 'ses', to: 'customer', label: 'sends e-mails to', dashed: true },
+    { from: 'customer', to: 'static', label: 'loads the UI from', tech: 'HTTPS', kind: 'accent' },
+    { from: 'ses', to: 'customer', label: 'sends e-mails to', tech: 'SMTP', dashed: true },
 
     // SPA → Backend: declared between the most specific elements; at L2 they lift to one arrow labelled by `summary`
-    { from: 'spa', to: 'signin-api', label: 'signs in with · JSON/HTTPS', summary: 'makes API calls to · JSON/HTTPS' },
-    { from: 'spa', to: 'accounts-api', label: 'gets accounts from · JSON/HTTPS', summary: 'makes API calls to · JSON/HTTPS' },
-    { from: 'spa', to: 'statement-api', label: 'gets statements from · JSON/HTTPS', summary: 'makes API calls to · JSON/HTTPS' },
+    { from: 'spa', to: 'signin-api', label: 'signs in with', tech: 'JSON/HTTPS', summary: 'makes API calls to' },
+    { from: 'spa', to: 'accounts-api', label: 'gets accounts from', tech: 'JSON/HTTPS', summary: 'makes API calls to' },
+    { from: 'spa', to: 'statement-api', label: 'gets statements from', tech: 'JSON/HTTPS', summary: 'makes API calls to' },
 
     // inside the Backend: in-process calls, no technology
     { from: 'signin-api', to: 'security', label: 'validates credentials using' },
@@ -162,10 +162,10 @@ window.MODEL = {
     { from: 'cbs-adapter-impl', to: 'accounts-response', label: 'reads answers with' },
 
     // Backend → stores and other systems: across a process or network boundary, so with the protocol
-    { from: 'security', to: 'database', label: 'reads credentials from · JDBC', summary: 'reads from + writes to · JDBC' },
-    { from: 'statement', to: 'statements', label: 'reads + writes PDFs in · S3 API', summary: 'reads + writes PDFs in · S3 API' },
-    { from: 'email', to: 'ses', label: 'sends e-mail using · AWS SES API', summary: 'sends e-mail using · AWS SES API' },
-    { from: 'cbs-connection', to: 'core-banking', label: 'makes API requests to · XML/HTTPS', summary: 'makes API requests to · XML/HTTPS' }
+    { from: 'security', to: 'database', label: 'reads credentials from', tech: 'JDBC', summary: 'reads from + writes to' },
+    { from: 'statement', to: 'statements', label: 'reads + writes PDFs in', tech: 'AWS S3 API', summary: 'reads + writes PDFs in' },
+    { from: 'email', to: 'ses', label: 'sends e-mail using', tech: 'AWS SES API', summary: 'sends e-mail using' },
+    { from: 'cbs-connection', to: 'core-banking', label: 'makes API requests to', tech: 'XML/HTTPS', summary: 'makes API requests to' }
   ],
 
   // Dynamic diagrams (book, chapter 7): one feature each, through a subset of the static model. Steps follow the
@@ -830,6 +830,10 @@ img.ico { object-fit: contain; }
 .psub { color: var(--muted); font-family: var(--f-mono); font-size: 12.5px !important; }
 .none { color: var(--muted) !important; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.c4rows { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 0; font-size: 13px; }
+.c4rows dt { color: var(--muted, #6b7280); }
+.c4rows dd { margin: 0; }
+.rtech { font-style: normal; opacity: .75; font-size: .92em; }
 .chip { font-family: var(--f-mono); font-size: 11.5px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
 .chip[class*="tone-"] { color: var(--tone); background: var(--tone-soft); border-color: transparent; }
 .path { font-family: var(--f-mono); font-size: 12px; background: var(--code-bg); border-radius: 7px; padding: 8px 10px; word-break: break-all; display: block; margin-bottom: 8px; color: var(--ink); }
@@ -3117,6 +3121,24 @@ window.validateArchModel = function (M) {
     if (n.at !== undefined && !(Array.isArray(n.at) && n.at.length === 2 && isFinite(n.at[0]) && isFinite(n.at[1]) && typeof n.at[0] === 'number' && typeof n.at[1] === 'number')) E.push(w + ': at must be [column, row] numbers.');
     if (n.notes !== undefined && !Array.isArray(n.notes)) E.push(w + ': notes must be an array of strings.');
     if (n.tech !== undefined && !Array.isArray(n.tech) && typeof n.tech !== 'string') E.push(w + ': tech must be a string or an array of strings.');
+    // the C4 semantics (references/c4-semantics.md): what a container runs as or holds, who owns a system, why a box has its type
+    var RT_APP = ['process', 'browser', 'function', 'mobile', 'desktop', 'script'], RT_DATA = ['schema', 'bucket', 'directory', 'queue', 'topic', 'keyspace', 'index'];
+    var TEST_OF = { person: 'human-role', system: 'ownership', ext: 'ownership', sibling: 'ownership', container: 'runs-separately', store: 'holds-data', component: 'behind-interface', code: 'named-code' };
+    if (n.runtime !== undefined) {
+      if (RT_APP.indexOf(n.runtime) < 0 && RT_DATA.indexOf(n.runtime) < 0) E.push(w + ': runtime must be one of ' + RT_APP.concat(RT_DATA).join(', ') + ' (one value: a container has one runtime boundary).');
+      else if (n.type === 'container' && RT_APP.indexOf(n.runtime) < 0) E.push(w + ': runtime "' + n.runtime + '" holds data, so this is a store, not a container (or the runtime is wrong).');
+      else if (n.type === 'store' && RT_DATA.indexOf(n.runtime) < 0) E.push(w + ': runtime "' + n.runtime + '" runs code, so this is a container, not a store (or the runtime is wrong).');
+      else if (n.type !== 'container' && n.type !== 'store') W.push(w + ': runtime only applies to a container or a store.');
+    }
+    if (n.owner !== undefined && !str(n.owner)) E.push(w + ': owner must be a non-empty string (the team that owns it).');
+    if (n['interface'] !== undefined) { if (!str(n['interface'])) E.push(w + ': interface must be a non-empty string.'); else if (n.type !== 'component') W.push(w + ': interface only applies to a component (its entry point).'); }
+    if (n.classifiedBy !== undefined) {
+      var tests = ['human-role', 'ownership', 'runs-separately', 'holds-data', 'behind-interface', 'named-code'];
+      if (tests.indexOf(n.classifiedBy) < 0) E.push(w + ': classifiedBy must be one of ' + tests.join(', ') + '.');
+      else if (TEST_OF[n.type] && TEST_OF[n.type] !== n.classifiedBy) E.push(w + ': classifiedBy "' + n.classifiedBy + '" is the test for a ' + Object.keys(TEST_OF).filter(function (t) { return TEST_OF[t] === n.classifiedBy; }).join(' or ') + ', not a ' + n.type + ' (the test answered says it is the other type).');
+    }
+    if (n.evidence !== undefined && !str(n.evidence)) E.push(w + ': evidence must be a non-empty string.');
+    else if (n.evidence !== undefined && n.classifiedBy === undefined) E.push(w + ': evidence supports a classification test: set classifiedBy too.');
     if (n.path !== undefined && typeof n.path !== 'string') E.push(w + ': path must be a string.');
     if (n.line !== undefined && !(typeof n.line === 'number' && n.line > 0)) E.push(w + ': line must be a positive number.');
     if (n.line !== undefined && n.path === undefined) W.push(w + ': line is ignored without path.');
@@ -3164,6 +3186,7 @@ window.validateArchModel = function (M) {
     else labelFits(w, 'label', e.label);
     if (e.summary !== undefined) { if (!str(e.summary)) E.push(w + ': summary must be a non-empty string.'); else labelFits(w, 'summary', e.summary); }
     if (e.kind !== undefined && EDGE_KINDS.indexOf(e.kind) < 0) E.push(w + ': kind must be one of ' + EDGE_KINDS.join(', ') + '.');
+    if (e.tech !== undefined && !str(e.tech)) E.push(w + ': tech must be a non-empty string (the protocol: JSON/HTTPS, gRPC, JDBC).');
     checkVariants(e.variants, w);
     checkImages(e.images, w);
     if (ok && !(e.from === e.to && byId[e.from].type === 'state') && (inside(byId[e.from], byId[e.to]) || inside(byId[e.to], byId[e.from]))) W.push(w + ': connects a box to its own ancestor/descendant (or itself) and is never drawn.');
@@ -3658,11 +3681,12 @@ window.archCore = function (MODEL, OPT) {
     return { id: n.id, p: n.parent == null ? null : n.parent, t: n.type, k: KIND_ALIAS[k] || k, name: n.name, tag: n.tag || DEFAULT_TAG[n.type], sub: n.sub || '',
       desc: n.desc || '', notes: n.notes || null, tech: n.tech ? [].concat(n.tech) : [], at: n.at ? n.at.slice() : null,
       path: n.path, line: n.line, url: n.url, dashed: !!n.dashed, initial: !!n.initial, final: !!n.final, modes: toModes(n.variants), kids: [],
-      images: Array.isArray(n.images) && n.images.length ? n.images : null, icon: n.icon || null, iconColor: n.iconColor || null };
+      images: Array.isArray(n.images) && n.images.length ? n.images : null, icon: n.icon || null, iconColor: n.iconColor || null,
+      runtime: n.runtime || null, owner: n.owner || null, iface: n['interface'] || null, classifiedBy: n.classifiedBy || null, evidence: n.evidence || null };
   });
   var EDGES = (MODEL.edges || []).map(function (e, i) {
     var modes = toModes(e.variants);
-    return { i: i, from: e.from, to: e.to, label: e.label, summary: e.summary || '', k: e.kind || modeTone(modes), modes: modes, dashed: !!e.dashed,
+    return { i: i, from: e.from, to: e.to, label: e.label, summary: e.summary || '', tech: e.tech || '', k: e.kind || modeTone(modes), modes: modes, dashed: !!e.dashed,
       images: Array.isArray(e.images) && e.images.length ? e.images : null, icon: e.icon || null, iconColor: e.iconColor || null };
   });
   var FLOW = window.archFlowTones(MODEL.scenarios || []);
@@ -5736,6 +5760,7 @@ var TERMS = {
   isPartOf: ['dcterms:isPartOf', 'iri'], hasPart: ['dcterms:hasPart', 'iri'], seeAlso: ['rdfs:seeAlso', 'iri'], repository: ['dcterms:source', 'iri'],
   conformsTo: ['dcterms:conformsTo', 'iri'], position: ['schema:position'],
   summary: ['c4:summary'], tag: ['c4:tag'], note: ['c4:note'], technology: ['c4:technology'], level: ['c4:level'],
+  owner: ['c4:owner'], runtimeBoundary: ['c4:runtimeBoundary', 'iri'], interfaceName: ['c4:interface'], classifiedBy: ['c4:classifiedBy', 'iri'], classificationEvidence: ['c4:classificationEvidence'],
   path: ['c4:path'], line: ['c4:line'], link: ['c4:link'], branch: ['c4:branch'],
   initial: ['c4:initial'], final: ['c4:final'], inVariant: ['c4:inVariant', 'iri'], variantDimension: ['c4:variantDimension'],
   uses: ['c4:uses', 'iri'], transitionsTo: ['c4:transitionsTo', 'iri'],
@@ -5779,8 +5804,13 @@ var ENTITY_KIND = { relational: 'table', ontology: 'class', 'json-schema': 'obje
 var ENTITY_CLASS = { table: ['Table'], view: ['Table', 'View'], 'enum': ['Enumeration'] };
 // node type → its c4: classes (superclasses written out, so SPARQL without inference and SHACL find them); c4:Element is added to all
 var CLASS = { person: ['Person'], system: ['SoftwareSystem'], ext: ['SoftwareSystem', 'ExternalSystem'], sibling: ['SoftwareSystem', 'SiblingSystem'],
-  container: ['Container'], store: ['Container', 'DataStore'], component: ['Component'], code: ['CodeElement'], state: ['State'] };
+  container: ['Container', 'Application'], store: ['Container', 'DataStore'], component: ['Component'], code: ['CodeElement'], state: ['State'] };
 var BASE_LEVEL = { person: 1, system: 1, ext: 1, sibling: 1, container: 2, store: 2, component: 3, code: 4 };
+// the C4 semantics (references/c4-semantics.md): a container's runtime boundary and the test that decided a box's type, as c4: individuals
+var RUNTIME_IRI = { process: 'Process', browser: 'Browser', 'function': 'ServerlessFunction', mobile: 'MobileApp', desktop: 'DesktopApp', script: 'Script',
+  schema: 'DatabaseSchema', bucket: 'Bucket', directory: 'Directory', queue: 'Queue', topic: 'Topic', keyspace: 'KeySpace', index: 'SearchIndex' };
+var TEST_IRI = { 'human-role': 'HumanRoleTest', ownership: 'OwnershipTest', 'runs-separately': 'SeparatelyRunnableTest', 'holds-data': 'HoldsDataTest',
+  'behind-interface': 'InterfaceTest', 'named-code': 'NamedCodeTest' };
 var PREFIX_RE = /^[A-Za-z](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?$/;
 // a Turtle local name (PN_LOCAL, ASCII part): anything else is written as a full <IRI>
 var PN_LOCAL = /^(?:(?:[A-Za-z0-9_:]|%[0-9A-Fa-f]{2})(?:(?:[A-Za-z0-9_.:-]|%[0-9A-Fa-f]{2})*(?:[A-Za-z0-9_:-]|%[0-9A-Fa-f]{2}))?)?$/;
@@ -5996,6 +6026,9 @@ window.archRdf = function (MODEL) {
     var notes = strs(n.notes), tech = strs(n.tech);
     (notes || []).forEach(function (x) { add(r, 'note', x); }); addList(r, 'noteList', notes, 2);
     (tech || []).forEach(function (x) { add(r, 'technology', x); }); addList(r, 'technologyList', tech, 2);
+    add(r, 'owner', n.owner); add(r, 'interfaceName', n['interface']); add(r, 'classificationEvidence', n.evidence);
+    if (own(RUNTIME_IRI, n.runtime || '')) add(r, 'runtimeBoundary', NS.c4 + RUNTIME_IRI[n.runtime]);
+    if (own(TEST_IRI, n.classifiedBy || '')) add(r, 'classifiedBy', NS.c4 + TEST_IRI[n.classifiedBy]);
     if (typeof n.path === 'string') add(r, 'path', n.path === '' ? '.' : n.path);
     add(r, 'line', n.line);
     if (n.url) { if (isAbs(n.url)) add(r, 'seeAlso', cleanIri(n.url)); else add(r, 'link', n.url); }
@@ -6015,7 +6048,7 @@ window.archRdf = function (MODEL) {
   (MODEL.edges || []).forEach(function (e, i) {
     var trans = byId[e.from] && byId[e.to] && byId[e.from].type === 'state' && byId[e.to].type === 'state';
     var r = R(base + 'rel:' + (i + 1), trans ? ['c4:Relationship', 'c4:Transition'] : ['c4:Relationship']);
-    add(r, 'source', nodeIri(e.from)); add(r, 'target', nodeIri(e.to)); add(r, 'name', e.label); add(r, 'summaryLabel', e.summary);
+    add(r, 'source', nodeIri(e.from)); add(r, 'target', nodeIri(e.to)); add(r, 'name', e.label); add(r, 'summaryLabel', e.summary); add(r, 'technology', e.tech);
     variants(r, e.variants); add(r, 'order', i + 1); add(r, 'style', e.kind); add(r, 'dashed', !!e.dashed); add(r, 'icon', e.icon); add(r, 'iconColor', e.iconColor);
     dataUse(r, e);
     ext(r, e.rdf);
@@ -6352,12 +6385,13 @@ function canonical(M) {
       return n && o([['id', str(n.id)], ['parent', n.parent == null ? undefined : str(n.parent)], ['type', str(n.type)], ['kind', str(n.kind)],
         ['icon', str(n.icon)], ['iconColor', str(n.iconColor)], ['name', str(n.name)],
         ['tag', str(n.tag)], ['sub', str(n.sub)], ['desc', str(n.desc)], ['notes', strs(n.notes)], ['tech', strs(n.tech)],
+        ['runtime', str(n.runtime)], ['owner', str(n.owner)], ['interface', str(n['interface'])], ['classifiedBy', str(n.classifiedBy)], ['evidence', str(n.evidence)],
         ['path', typeof n.path === 'string' ? (n.path === '.' ? '' : n.path) : undefined], ['line', num(n.line)], ['url', url && isAbs(url) ? cleanIri(url) : url],
         ['initial', flag(n.initial)], ['final', flag(n.final)], ['dashed', flag(n.dashed)], ['variants', strs(n.variants)],
         ['at', Array.isArray(n.at) && num(n.at[0]) !== undefined && num(n.at[1]) !== undefined ? [n.at[0], n.at[1]] : undefined], ['images', imgs(n.images)], ['rdf', ext(n.rdf)]]);
     }) || []],   // an empty map keeps its (empty) list of boxes: nodes is required
     ['edges', map(M.edges, function (e) {
-      return e && o([['from', str(e.from)], ['to', str(e.to)], ['label', str(e.label)], ['summary', str(e.summary)], ['kind', str(e.kind)], ['dashed', flag(e.dashed)],
+      return e && o([['from', str(e.from)], ['to', str(e.to)], ['label', str(e.label)], ['summary', str(e.summary)], ['tech', str(e.tech)], ['kind', str(e.kind)], ['dashed', flag(e.dashed)],
         ['icon', str(e.icon)], ['iconColor', str(e.iconColor)],
         ['variants', strs(e.variants)], ['reads', strs(e.reads)], ['writes', strs(e.writes)], ['images', imgs(e.images)], ['rdf', ext(e.rdf)]]);
     })],
@@ -6405,6 +6439,8 @@ function fromTriples(triples) {
   function number(s, t) { var v = lit(s, t); return v === undefined ? undefined : +v; }
   function bool(s, t) { var v = lit(s, t); return v === 'true' || v === '1' || undefined; }
   function ref(s, t) { var x = vals(s, t)[0]; return x && x.type !== 'literal' ? key(x) : undefined; }
+  // a c4: individual (a runtime boundary, a classification test) back to its MODEL value
+  function back(map, iri) { var k; if (iri) for (k in map) if (NS.c4 + map[k] === iri) return k; return undefined; }
   function list(s, t) {
     var x = vals(s, t)[0]; if (!x) return null;
     var out = [], k = key(x), guard = 0;
@@ -6554,12 +6590,14 @@ function fromTriples(triples) {
       return { id: idOf[s], parent: p !== undefined ? idOf[p] : undefined, type: typeOf(s), kind: lit(s, 'style'), icon: lit(s, 'icon'), iconColor: lit(s, 'iconColor'),
         name: lit(s, 'name'), tag: lit(s, 'tag'),
         sub: lit(s, 'summary'), desc: lit(s, 'description'), notes: strList(s, 'noteList', 'note'), tech: strList(s, 'technologyList', 'technology'),
+        runtime: back(RUNTIME_IRI, ref(s, 'runtimeBoundary')), owner: lit(s, 'owner'), 'interface': lit(s, 'interfaceName'),
+        classifiedBy: back(TEST_IRI, ref(s, 'classifiedBy')), evidence: lit(s, 'classificationEvidence'),
         path: path === '.' ? '' : path, line: number(s, 'line'), url: ref(s, 'seeAlso') || lit(s, 'link'),
         initial: bool(s, 'initial'), final: bool(s, 'final'), dashed: bool(s, 'dashed'), variants: variantsOf(s),
         at: col !== undefined && row !== undefined ? [col, row] : undefined, images: imagesOf(s), rdf: extOf(s) };
     }),
     edges: ordered(typed(NS.c4 + 'Relationship')).map(function (s) {
-      return { from: idOf[ref(s, 'source')], to: idOf[ref(s, 'target')], label: lit(s, 'name'), summary: lit(s, 'summaryLabel'), kind: lit(s, 'style'),
+      return { from: idOf[ref(s, 'source')], to: idOf[ref(s, 'target')], label: lit(s, 'name'), summary: lit(s, 'summaryLabel'), tech: lit(s, 'technology'), kind: lit(s, 'style'),
         dashed: bool(s, 'dashed'), icon: lit(s, 'icon'), iconColor: lit(s, 'iconColor'), variants: variantsOf(s), reads: dataList(s, 'readList', 'reads'),
         writes: dataList(s, 'writeList', 'writes'), images: imagesOf(s), rdf: extOf(s) };
     }),
@@ -11415,7 +11453,7 @@ window.archCoherence = { version: 1, rules: RULES, byId: BY, areas: AREAS, prefi
 </script>
 
 <!-- Coherence findings from the build (scripts/build-explorer.mjs with rete-graph): { version, engine, rules, findings, counts }; null: not checked -->
-<script id="coherence-data">window.ARCH_COHERENCE = {"version":1,"base":"urn:architecture:internet-banking-system:","rules":[{"id":"flow.step-without-arrow","severity":"warning","area":"flows","title":"A step that no arrow carries","count":0,"candidates":20,"kept":0,"cleared":["sign-in#1","sign-in#2","sign-in#4","sign-in#5","sign-in#7","sign-in#8","sign-in#10","statement#1","statement#2","statement#5","statement#6","statement#10","statement#11","statement#12","statement#13","view-accounts#1","view-accounts#2","view-accounts#8","view-accounts#9","view-accounts#11"]},{"id":"flow.call-without-arrow","severity":"info","area":"flows","title":"A call inside a container that no arrow shows","count":0,"candidates":14,"kept":0,"cleared":["sign-in#3","sign-in#6","sign-in#9","statement#3","statement#4","statement#7","statement#8","statement#9","view-accounts#3","view-accounts#4","view-accounts#5","view-accounts#6","view-accounts#7","view-accounts#10"]},{"id":"flow.step-against-arrow","severity":"warning","area":"flows","title":"A step against its arrow","count":0,"candidates":0,"kept":0,"cleared":[]},{"id":"flow.broken-chain","severity":"warning","area":"flows","title":"A step that nothing earlier leads to","count":0,"candidates":0,"kept":0,"cleared":[]},{"id":"flow.actor-absent","severity":"warning","area":"flows","title":"An actor who takes no step","count":0,"candidates":0,"kept":0},{"id":"flow.data-out-of-reach","severity":"warning","area":"flows","title":"Data a step cannot reach","count":0,"candidates":0,"kept":0,"cleared":[]},{"id":"data.read-never-written","severity":"info","area":"data","title":"Data that is read but never written","count":1,"candidates":1,"kept":1},{"id":"data.written-never-read","severity":"info","area":"data","title":"Data that is written but never read","count":0,"candidates":0,"kept":0},{"id":"data.store-untouched","severity":"info","area":"data","title":"A store no flow uses","count":0,"candidates":0,"kept":0},{"id":"infra.queue-one-sided","severity":"warning","area":"infrastructure","title":"A queue with one side","count":0,"candidates":0,"kept":0,"cleared":[]},{"id":"infra.sync-cycle","severity":"warning","area":"infrastructure","title":"Two containers that call each other","count":0,"candidates":0,"kept":0},{"id":"infra.frontend-to-database","severity":"warning","area":"infrastructure","title":"A front end that talks straight to a database","count":0,"candidates":0,"kept":0},{"id":"state.no-initial","severity":"error","area":"states","title":"A lifecycle without an initial state","count":0,"candidates":0,"kept":0},{"id":"state.unreachable","severity":"warning","area":"states","title":"A state no transition reaches","count":0,"candidates":0,"kept":0},{"id":"state.final-exits","severity":"warning","area":"states","title":"A final state with a way out","count":0,"candidates":0,"kept":0},{"id":"state.dead-end","severity":"warning","area":"states","title":"A state an item cannot leave","count":0,"candidates":0,"kept":0}],"findings":[{"id":"data.read-never-written@entity:credentials","rule":"data.read-never-written","severity":"info","area":"data","title":"Data that is read but never written","message":"“credentials” in “Credentials Database” is read in a scenario, but no scenario writes it.","why":"Data comes from somewhere. When no flow writes what flows read, either it is written outside the modelled flows, or a step is missing.","fix":"Add the step that writes it, or dismiss this finding with where it comes from (migrations, an import, another system).","key":"entity:credentials","focus":[{"kind":"entity","id":"credentials","name":"credentials","role":"this"},{"kind":"element","id":"database","name":"Credentials Database","type":"store","role":"s"}],"bind":{"this":"~entity:credentials","s":"~database"},"dismissed":{"reason":"Credentials are created at registration, a flow the book does not describe and this model leaves out."}}],"counts":{"error":0,"warning":0,"info":0,"dismissed":1,"open":0},"engine":"rete-graph 0.7.4","triples":1116,"plugin":"c4-model-agentic-plugin 0.1.0"};</script>
+<script id="coherence-data">window.ARCH_COHERENCE = {"version":1,"base":"urn:architecture:internet-banking-system:","rules":[{"id":"flow.step-without-arrow","severity":"warning","area":"flows","title":"A step that no arrow carries","count":0,"candidates":20,"kept":0,"cleared":["sign-in#1","sign-in#2","sign-in#4","sign-in#5","sign-in#7","sign-in#8","sign-in#10","statement#1","statement#2","statement#5","statement#6","statement#10","statement#11","statement#12","statement#13","view-accounts#1","view-accounts#2","view-accounts#8","view-accounts#9","view-accounts#11"]},{"id":"flow.call-without-arrow","severity":"info","area":"flows","title":"A call inside a container that no arrow shows","count":0,"candidates":14,"kept":0,"cleared":["sign-in#3","sign-in#6","sign-in#9","statement#3","statement#4","statement#7","statement#8","statement#9","view-accounts#3","view-accounts#4","view-accounts#5","view-accounts#6","view-accounts#7","view-accounts#10"]},{"id":"flow.step-against-arrow","severity":"warning","area":"flows","title":"A step against its arrow","count":0,"candidates":0,"kept":0,"cleared":[]},{"id":"flow.broken-chain","severity":"warning","area":"flows","title":"A step that nothing earlier leads to","count":0,"candidates":0,"kept":0,"cleared":[]},{"id":"flow.actor-absent","severity":"warning","area":"flows","title":"An actor who takes no step","count":0,"candidates":0,"kept":0},{"id":"flow.data-out-of-reach","severity":"warning","area":"flows","title":"Data a step cannot reach","count":0,"candidates":0,"kept":0,"cleared":[]},{"id":"data.read-never-written","severity":"info","area":"data","title":"Data that is read but never written","count":1,"candidates":1,"kept":1},{"id":"data.written-never-read","severity":"info","area":"data","title":"Data that is written but never read","count":0,"candidates":0,"kept":0},{"id":"data.store-untouched","severity":"info","area":"data","title":"A store no flow uses","count":0,"candidates":0,"kept":0},{"id":"infra.queue-one-sided","severity":"warning","area":"infrastructure","title":"A queue with one side","count":0,"candidates":0,"kept":0,"cleared":[]},{"id":"infra.sync-cycle","severity":"warning","area":"infrastructure","title":"Two containers that call each other","count":0,"candidates":0,"kept":0},{"id":"infra.frontend-to-database","severity":"warning","area":"infrastructure","title":"A front end that talks straight to a database","count":0,"candidates":0,"kept":0},{"id":"state.no-initial","severity":"error","area":"states","title":"A lifecycle without an initial state","count":0,"candidates":0,"kept":0},{"id":"state.unreachable","severity":"warning","area":"states","title":"A state no transition reaches","count":0,"candidates":0,"kept":0},{"id":"state.final-exits","severity":"warning","area":"states","title":"A final state with a way out","count":0,"candidates":0,"kept":0},{"id":"state.dead-end","severity":"warning","area":"states","title":"A state an item cannot leave","count":0,"candidates":0,"kept":0}],"findings":[{"id":"data.read-never-written@entity:credentials","rule":"data.read-never-written","severity":"info","area":"data","title":"Data that is read but never written","message":"“credentials” in “Credentials Database” is read in a scenario, but no scenario writes it.","why":"Data comes from somewhere. When no flow writes what flows read, either it is written outside the modelled flows, or a step is missing.","fix":"Add the step that writes it, or dismiss this finding with where it comes from (migrations, an import, another system).","key":"entity:credentials","focus":[{"kind":"entity","id":"credentials","name":"credentials","role":"this"},{"kind":"element","id":"database","name":"Credentials Database","type":"store","role":"s"}],"bind":{"this":"~entity:credentials","s":"~database"},"dismissed":{"reason":"Credentials are created at registration, a flow the book does not describe and this model leaves out."}}],"counts":{"error":0,"warning":0,"info":0,"dismissed":1,"open":0},"engine":"rete-graph 0.7.4","triples":1156,"plugin":"c4-model-agentic-plugin 0.1.0"};</script>
 
 <script id="tools">
 /* BEGIN TOOLS */
@@ -11491,6 +11529,11 @@ var NODE_FIELDS = {
   sub: { type: 'string', maxLength: 120, description: 'A second line under the name: a short role or technology.' },
   tag: { type: 'string', maxLength: 120, description: 'The small label above the name (default: the type, such as CONTAINER).' },
   tech: { type: 'array', maxItems: 12, items: { type: 'string', minLength: 1, maxLength: 80 }, description: 'Technologies, such as ["FastAPI", "Python 3.12"].' },
+  runtime: { type: 'string', 'enum': ['process', 'browser', 'function', 'mobile', 'desktop', 'script', 'schema', 'bucket', 'directory', 'queue', 'topic', 'keyspace', 'index'], description: 'A container: what it runs as (process, browser, function, mobile, desktop, script); a store: what it is (schema, bucket, directory, queue, topic, keyspace, index). One value: technologies that cannot share a process are two containers.' },
+  owner: { type: 'string', maxLength: 120, description: 'A software system: the team that owns and builds it.' },
+  'interface': { type: 'string', maxLength: 200, description: 'A component: its entry point (a class, module or route prefix).' },
+  classifiedBy: { type: 'string', 'enum': ['human-role', 'ownership', 'runs-separately', 'holds-data', 'behind-interface', 'named-code'], description: 'The C4 test that decided the type: human-role (person), ownership (system, ext, sibling), runs-separately (container), holds-data (store), behind-interface (component), named-code (code).' },
+  evidence: { type: 'string', maxLength: 500, description: 'What shows the test holds: a file and what it says ("docker-compose.yml: service api").' },
   notes: { type: 'array', maxItems: 20, items: { type: 'string', minLength: 1, maxLength: 500 }, description: 'Notes, one per item.' },
   path: { type: 'string', maxLength: 500, description: 'Source path in the repository (a directory ends in /).' },
   line: { type: 'integer', minimum: 1, description: 'A line in that file.' },
@@ -11610,12 +11653,13 @@ var OPS = {
     properties: { from: ID, to: ID, label: { type: 'string', minLength: 1, maxLength: 60, description: 'A verb phrase: "reads orders", "POST /orders".' },
       dashed: { type: 'boolean', description: 'Asynchronous, optional or indirect.' }, kind: { type: 'string', maxLength: 40, description: 'Colour: accent or a tone.' },
       summary: { type: 'string', maxLength: 60, description: 'The label of the arrow when it is merged with others on a closed box.' },
+      tech: { type: 'string', maxLength: 80, description: 'The protocol, when the arrow crosses a process boundary (between containers or systems): JSON/HTTPS, gRPC, JDBC.' },
       icon: NODE_FIELDS.icon, iconColor: NODE_FIELDS.iconColor },
     run: function (m, a) {
       var I = idx(m), bad = needId(I, a.from, 'from') || needId(I, a.to, 'to'); if (bad) return bad;
       if (a.from === a.to ? I.by[a.from].type !== 'state' : within(I, a.from, a.to) || within(I, a.to, a.from)) return err('A box cannot be connected to itself, to a box it is inside, or to a box inside it (only a state can point at itself).');
       var label = String(a.label).trim(); if (!label) return err('A relationship needs a label: what happens along it.');
-      var e = { from: a.from, to: a.to, label: label }; if (a.dashed) e.dashed = true; if (a.kind) e.kind = a.kind; if (a.summary) e.summary = a.summary; if (a.icon) e.icon = a.icon; if (a.iconColor) e.iconColor = a.iconColor;
+      var e = { from: a.from, to: a.to, label: label }; if (a.dashed) e.dashed = true; if (a.kind) e.kind = a.kind; if (a.summary) e.summary = a.summary; if (a.tech) e.tech = a.tech; if (a.icon) e.icon = a.icon; if (a.iconColor) e.iconColor = a.iconColor;
       (m.edges = m.edges || []).push(e);
       return { q: 'connect ' + nameOf(I, a.from) + ' → ' + nameOf(I, a.to) + ' labelled ' + q(label), done: 'Connected ' + nameOf(I, a.from) + ' → ' + nameOf(I, a.to) + ' (relationship ' + (m.edges.length - 1) + ').', select: a.from };
     } },
@@ -11729,7 +11773,7 @@ var OPS = {
     properties: { index: EDGE_SEL.index, from: EDGE_SEL.from, to: EDGE_SEL.to, label: EDGE_SEL.label,
       set: { type: 'object', additionalProperties: false, minProperties: 1, description: 'What changes.', properties: {
         label: { type: 'string', minLength: 1, maxLength: 60 }, dashed: { type: ['boolean', 'null'] }, kind: { type: ['string', 'null'], maxLength: 40 },
-        summary: { type: ['string', 'null'], maxLength: 60 }, from: ID, to: ID,
+        summary: { type: ['string', 'null'], maxLength: 60 }, tech: { type: ['string', 'null'], maxLength: 80 }, from: ID, to: ID,
         icon: { type: ['string', 'null'], maxLength: 4000, description: NODE_FIELDS.icon.description.replace('on the box, before its tag', 'on the arrow, at the start of its label') }, iconColor: { type: ['string', 'null'], maxLength: 20, description: NODE_FIELDS.iconColor.description } } } },
     run: function (m, a) {
       var I = idx(m), f = findEdge(m, a); if (f.error) return err(f.error);
@@ -11738,7 +11782,7 @@ var OPS = {
       ['from', 'to'].forEach(function (k) { if (s[k] != null && s[k] !== e[k]) { e[k] = s[k]; ch.push(k + ' → ' + nameOf(I, s[k])); } });
       if (e.from === e.to ? I.by[e.from].type !== 'state' : within(I, e.from, e.to) || within(I, e.to, e.from)) return err('A box cannot be connected to itself, to a box it is inside, or to a box inside it.');
       if (s.label != null) { var l = String(s.label).trim(); if (!l) return err('A relationship needs a label.'); if (l !== e.label) { e.label = l; ch.push('label → ' + q(l)); } }
-      ['dashed', 'kind', 'summary', 'icon', 'iconColor'].forEach(function (k) {
+      ['dashed', 'kind', 'summary', 'tech', 'icon', 'iconColor'].forEach(function (k) {
         if (s[k] === undefined) return;
         var v = typeof s[k] === 'string' ? s[k].trim() : s[k];
         if (v === null || v === false || v === '') { if (e[k] !== undefined) { delete e[k]; ch.push(k + ' removed'); } }
@@ -11984,7 +12028,7 @@ var TOOLS = [
       (ctx.model.edges || []).forEach(function (e, i) {
         if (!e || (a.from != null && e.from !== a.from) || (a.to != null && e.to !== a.to) || (a.of != null && !within(I, e.from, a.of) && !within(I, e.to, a.of))) return;
         var r = { index: i, from: e.from, to: e.to, fromName: I.by[e.from] ? I.by[e.from].name : e.from, toName: I.by[e.to] ? I.by[e.to].name : e.to, label: e.label };
-        ['dashed', 'kind', 'summary', 'icon', 'iconColor'].forEach(function (k) { if (e[k] !== undefined && e[k] !== false) r[k] = e[k]; });
+        ['dashed', 'kind', 'summary', 'tech', 'icon', 'iconColor'].forEach(function (k) { if (e[k] !== undefined && e[k] !== false) r[k] = e[k]; });
         list.push(r);
       });
       var max = a.limit || 500;
@@ -15789,6 +15833,7 @@ function renderPanelNow() {
     '</div>' +
     galleryHtml('n:' + n.id, 'Images') +
     (n.tech.length ? '<h3>Technology</h3><div class="chips">' + n.tech.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+    c4Rows(n) +
     (NV ? '<h3>' + esc(VAR_LABEL) + '</h3><div class="chips">' + n.modes.split('').map(chip).join('') + '</div>' : '') +
     (n.path || url ? '<h3>Source</h3>' + (n.path ? '<code class="path">' + esc(n.path) + (n.line ? ':' + n.line : '') + '</code>' : '') +
       (url ? '<a class="ext-link" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(linkLabel(n)) + ' ↗</a>' : '') : '') +
@@ -15847,6 +15892,20 @@ function renderMultiPanel(S) {
 /* the selected connections (and the boxes selected with them): each arrow as drawn, its ends, the relationships behind it
    (label, ends, where each end lives in the source, compare mode's word on it), the flows whose steps travel along it (a
    click opens the Dynamic view on that step), their images; and the selected relationships the map does not draw now */
+// what makes the box its C4 type (references/c4-semantics.md): runtime boundary, owner, interface, the test that decided it, and the evidence
+var C4_RUNTIME = { process: 'its own process', browser: 'a web browser', 'function': 'a serverless function', mobile: 'a mobile app', desktop: 'a desktop app', script: 'a script',
+  schema: 'a database schema', bucket: 'a bucket (blob or object store)', directory: 'a directory of files', queue: 'a message queue', topic: 'a message topic', keyspace: 'a key-value keyspace', index: 'a search index' };
+var C4_TEST = { 'human-role': 'a human, or a role humans play', ownership: 'what one team owns and builds', 'runs-separately': 'must run on its own for the system to work',
+  'holds-data': 'holds data the system needs, as a unit of its own', 'behind-interface': 'related code behind one interface, in its container\'s process', 'named-code': 'code a reader looks for by name' };
+function c4Rows(n) {
+  var rows = [];
+  if (n.runtime) rows.push(['Runs as', C4_RUNTIME[n.runtime] || n.runtime]);
+  if (n.owner) rows.push(['Owned by', n.owner]);
+  if (n.iface) rows.push(['Interface', n.iface]);
+  if (n.classifiedBy) rows.push(['Why a ' + n.t, C4_TEST[n.classifiedBy] || n.classifiedBy]);
+  if (n.evidence) rows.push(['Evidence', n.evidence]);
+  return rows.length ? '<h3>C4</h3><dl class="c4rows">' + rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' : '';
+}
 function renderConnPanel(S) {
   var X = connArrows(), drawn = {}, gone = [];
   X.forEach(function (x) { x.raw.forEach(function (e) { drawn[e.i] = true; }); });
@@ -15857,7 +15916,7 @@ function renderConnPanel(S) {
   function rel(e) {
     var f = byId[e.from], t = byId[e.to], on = connSel.indexOf(e.i) >= 0, where = [src(f) ? 'from ' + src(f) : '', src(t) ? 'to ' + src(t) : ''].filter(Boolean).join(' · ');
     return '<div class="selrow"><button type="button" class="' + (mode !== 'all' && e.modes.indexOf(mode) < 0 ? 'mx' : '') + '" data-rsel="' + e.i + '" title="Select only this relationship"><i>' + (on ? '●' : '○') + '</i>' +
-      '<span>' + icoHtml(e.icon, e.iconColor, 'eico') + esc(e.label) + stat([e]) + '</span>' +
+      '<span>' + icoHtml(e.icon, e.iconColor, 'eico') + esc(e.label) + (e.tech ? ' <em class="rtech">[' + esc(e.tech) + ']</em>' : '') + stat([e]) + '</span>' +
       '<small>' + esc(f.name) + ' → ' + esc(t.name) + (e.dashed ? ' · dashed' : '') + (NV && e.modes.length < NV ? ' · only ' + esc(modeNames(e.modes)) : '') + ' · relationship ' + e.i + '</small>' +
       (where ? '<small>' + where + '</small>' : '') + '</button>' +
       (on ? '<button type="button" class="unsel" data-runsel="' + e.i + '" title="Take it out of the selection" aria-label="Take ' + esc(e.label) + ' out of the selection">×</button>' : '<span></span>') + '</div>';
@@ -17654,7 +17713,7 @@ function pnModel() {
     var a = pinRep(byId[e.from]), b = pinRep(byId[e.to]);
     if (!a || !b || a === b || !keep.has(a.id) || !keep.has(b.id) || anc(a.id, b.id) || anc(b.id, a.id)) return;   // inside each other: the frame says it
     var o = { from: a.id, to: b.id, label: e.label || '' };
-    ['dashed', 'kind', 'summary', 'icon', 'iconColor', 'variants'].forEach(function (k) { if (e[k] !== undefined) o[k] = e[k]; });
+    ['dashed', 'kind', 'summary', 'tech', 'icon', 'iconColor', 'variants'].forEach(function (k) { if (e[k] !== undefined) o[k] = e[k]; });
     edges.push(o);
   });
   var depth = {}; items.forEach(function (id) { var d = 0; for (var x = up[id]; x; x = up[x]) d++; depth[id] = d; });

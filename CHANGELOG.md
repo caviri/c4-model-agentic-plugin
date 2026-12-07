@@ -18,6 +18,18 @@ carries its date: see [Releases](docs/development.md#releases).
 - **modelling.md**: the book's same-process test, a single-page app and its static content as two containers (the
   web server goes in the deployment), queues and topics rather than the broker as data stores, prepositions and
   protocols on relationships, groupings (bounded contexts, layers, microservices) instead of extra levels.
+- **The deciding facts as data**: nodes take `runtime` (a container's one runtime boundary, a store's one data
+  boundary: the same-process test as a cardinality), `owner` (a system's team), `interface` (a component's entry
+  point), `classifiedBy` and `evidence` (the C4 test that decided the type, and what shows it); edges take `tech` (the
+  protocol). They round-trip through RDF (`c4:runtimeBoundary`, `c4:owner`, `c4:interface`, `c4:classifiedBy`,
+  `c4:classificationEvidence`, `c4:technology` on relationships), show under **C4** in the panel, and are checked by
+  the validator, `check-model.mjs` hints (S7, R5) and SHACL (S7, S8, S10).
+- **OWL**: `c4:Application` (containers that are not data stores, written by the exporter), `c4:Container` as the
+  union of applications and data stores, runtime-boundary and classification-test individuals, containment as
+  universal restrictions, and `c4:Grouping` (vocabulary only: bounded contexts, layers, microservices).
+- **Alignments** (`alignments.ttl`): CodeMeta, DOAP, SPDX 3 and Wikidata mappings and Structurizr, ArchiMate and
+  ISO/IEC/IEEE 42010 pointers; `c4:SoftwareSystem` and `c4:hasStep` were too close to `schema:SoftwareApplication`
+  and `schema:step` (now `skos:relatedMatch`), and `c4:Application` takes the close match.
 - **Example**: `examples/internet-banking-system`, the book's Internet Banking System as an explorer model, with
   components, code, three scenarios and a development and a live deployment.
 

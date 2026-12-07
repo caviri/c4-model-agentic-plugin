@@ -154,6 +154,130 @@ c4:State a owl:Class ;
 [] a owl:AllDisjointClasses ;
     owl:members ( c4:Person c4:SoftwareSystem c4:Container c4:Component c4:CodeElement c4:State ) .
 
+c4:Application a owl:Class ;
+    rdfs:subClassOf c4:Container ;
+    owl:disjointWith c4:DataStore ;
+    rdfs:label "Application"@en ;
+    skos:definition "A container that runs code: a server-side web application, a single-page application in a browser, a desktop or mobile app, a console application, a serverless function or a script. The other kind of container is a data store."@en ;
+    rdfs:comment "The exporter types every container that is not a data store as c4:Application, so the two kinds are explicit in the data."@en ;
+    dcterms:source <https://c4model.com/abstractions/container> ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+# A container is an application or a data store, nothing else (the book, chapter 2)
+c4:Container owl:equivalentClass [ a owl:Class ; owl:unionOf ( c4:Application c4:DataStore ) ] .
+
+#################################################################
+#  The C4 semantics: what makes an element its type
+#  (skills/architecture-explorer/references/c4-semantics.md). Each C4 abstraction is decided by one or two facts:
+#  ownership for a software system, a runtime boundary for a container, an interface inside one process for a
+#  component. These terms let a model state those facts, and the test that decided each type, with its evidence.
+#################################################################
+
+# containment, as universal restrictions: they only conclude, for an element that is part of something, what that
+# something is; SHACL (c4-shapes.ttl, S1-S4) reports the violations
+c4:Person        rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dcterms:isPartOf ; owl:allValuesFrom c4:Model ] .
+c4:SoftwareSystem rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dcterms:isPartOf ; owl:allValuesFrom c4:Model ] .
+c4:Container     rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dcterms:isPartOf ; owl:allValuesFrom c4:SoftwareSystem ] .
+c4:Component     rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dcterms:isPartOf ; owl:allValuesFrom c4:Container ] .
+c4:CodeElement   rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dcterms:isPartOf ; owl:allValuesFrom c4:Component ] .
+
+c4:RuntimeBoundary a owl:Class ;
+    rdfs:label "Runtime boundary"@en ;
+    skos:definition "What a container is, at run time: the boundary around the code being executed or the data being stored. A container has exactly one: technologies that cannot run inside one boundary (one operating-system process) are two containers."@en ;
+    dcterms:source <https://c4model.com/abstractions/container> ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:AppRuntime a owl:Class ;
+    rdfs:subClassOf c4:RuntimeBoundary ;
+    owl:disjointWith c4:DataBoundary ;
+    rdfs:label "Application runtime"@en ;
+    skos:definition "A boundary around executing code: a process, a browser, a serverless function invocation, an installed app, a script."@en ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:DataBoundary a owl:Class ;
+    rdfs:subClassOf c4:RuntimeBoundary ;
+    rdfs:label "Data boundary"@en ;
+    skos:definition "A boundary around stored data: a database schema (not the server), a bucket, a directory, a message queue or topic (not the broker), a keyspace, a search index."@en ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:Process            a owl:NamedIndividual , c4:AppRuntime ; rdfs:label "process"@en ; skos:definition "Its own operating-system process: a server-side web application, an API service, a worker, a console application."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:Browser            a owl:NamedIndividual , c4:AppRuntime ; rdfs:label "browser"@en ; skos:definition "A web browser: a single-page application."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:ServerlessFunction a owl:NamedIndividual , c4:AppRuntime ; rdfs:label "serverless function"@en ; skos:definition "One serverless function, invoked on demand (AWS Lambda, Azure Functions)."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:MobileApp          a owl:NamedIndividual , c4:AppRuntime ; rdfs:label "mobile app"@en ; skos:definition "An app installed on a phone or tablet."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:DesktopApp         a owl:NamedIndividual , c4:AppRuntime ; rdfs:label "desktop app"@en ; skos:definition "An application installed on a desktop computer."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:Script             a owl:NamedIndividual , c4:AppRuntime ; rdfs:label "script"@en ; skos:definition "A script run by a shell or an interpreter (Bash, Zsh)."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:DatabaseSchema     a owl:NamedIndividual , c4:DataBoundary ; rdfs:label "database schema"@en ; skos:definition "A schema in a relational database, a collection in a document store, a graph in a graph database: not the database server."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:Bucket             a owl:NamedIndividual , c4:DataBoundary ; rdfs:label "bucket"@en ; skos:definition "A blob or object store bucket (Amazon S3, Azure Blob Storage)."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:Directory          a owl:NamedIndividual , c4:DataBoundary ; rdfs:label "directory"@en ; skos:definition "A file system, one directory of it, or a set of files (static content)."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:Queue              a owl:NamedIndividual , c4:DataBoundary ; rdfs:label "queue"@en ; skos:definition "One message queue: not the broker that hosts it."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:Topic              a owl:NamedIndividual , c4:DataBoundary ; rdfs:label "topic"@en ; skos:definition "One publish-subscribe topic: not the broker that hosts it."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:KeySpace           a owl:NamedIndividual , c4:DataBoundary ; rdfs:label "keyspace"@en ; skos:definition "The keys of a key-value store or cache that the system owns (a Redis database)."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:SearchIndex        a owl:NamedIndividual , c4:DataBoundary ; rdfs:label "search index"@en ; skos:definition "An index of a search engine."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:runtimeBoundary a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "runtime boundary"@en ;
+    skos:definition "What a container runs as, or what a data store is: its one runtime boundary."@en ;
+    rdfs:domain c4:Container ;
+    rdfs:range c4:RuntimeBoundary ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:Application rdfs:subClassOf [ a owl:Restriction ; owl:onProperty c4:runtimeBoundary ; owl:allValuesFrom c4:AppRuntime ] .
+c4:DataStore   rdfs:subClassOf [ a owl:Restriction ; owl:onProperty c4:runtimeBoundary ; owl:allValuesFrom c4:DataBoundary ] .
+
+c4:owner a owl:DatatypeProperty ;
+    rdfs:label "owner"@en ;
+    skos:definition "The team that owns, builds and can see inside a software system. Ownership, not hosting, decides whether something is a software system of its own or a container of yours."@en ;
+    skos:example "Internet Banking team" ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:interface a owl:DatatypeProperty ;
+    rdfs:label "interface"@en ;
+    skos:definition "The well-defined interface a component's functionality sits behind: its entry point (a class, a module, a route prefix)."@en ;
+    rdfs:domain c4:Component ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:ClassificationTest a owl:Class ;
+    rdfs:label "Classification test"@en ;
+    skos:definition "One of the questions that decide which C4 abstraction an element is (c4-semantics.md, section 4). The first that holds decides."@en ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:HumanRoleTest          a owl:NamedIndividual , c4:ClassificationTest ; rdfs:label "human role"@en ; skos:definition "It is a human, or a role humans play: a person."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:OwnershipTest          a owl:NamedIndividual , c4:ClassificationTest ; rdfs:label "ownership"@en ; skos:definition "It is what one team owns, builds and can see inside, and it delivers value to its users: a software system."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:SeparatelyRunnableTest a owl:NamedIndividual , c4:ClassificationTest ; rdfs:label "runs separately"@en ; skos:definition "It must run for the system to work, as a unit that is deployed or run on its own: an application container."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:HoldsDataTest          a owl:NamedIndividual , c4:ClassificationTest ; rdfs:label "holds data"@en ; skos:definition "It holds data the system needs, as a unit of its own (a schema, a bucket, a queue): a data store."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:InterfaceTest          a owl:NamedIndividual , c4:ClassificationTest ; rdfs:label "behind an interface"@en ; skos:definition "It is related code behind one well-defined interface, running inside its container's process: a component."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+c4:NamedCodeTest          a owl:NamedIndividual , c4:ClassificationTest ; rdfs:label "named code"@en ; skos:definition "It is a building block of the language (a class, an interface, a function) that a reader looks for by name: a code element."@en ; rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:classifiedBy a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "classified by"@en ;
+    skos:definition "The classification test that decided the element's type. It must agree with the type (c4-shapes.ttl): a container decided by the ownership test is a contradiction."@en ;
+    rdfs:range c4:ClassificationTest ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:classificationEvidence a owl:DatatypeProperty ;
+    rdfs:label "classification evidence"@en ;
+    skos:definition "What shows that the classification test holds: a file and what it says, or a source."@en ;
+    skos:example "docker-compose.yml: service api, its own image" ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:Grouping a owl:Class ;
+    owl:disjointWith c4:Element ;
+    rdfs:label "Grouping"@en ;
+    skos:definition "A set of elements of one level shown together for an organisational reason: a team or department (software systems), a bounded context, a microservice (containers), an architectural layer, a subsystem or a module (components). Not an abstraction of its own, and never an extra level."@en ;
+    skos:scopeNote "Vocabulary only for now: the explorer does not draw groupings yet. Use it through a model's rdf hook."@en ;
+    dcterms:source <https://c4model.com/diagrams/notation> ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
+c4:groups a owl:ObjectProperty ;
+    rdfs:label "groups"@en ;
+    skos:definition "An element the grouping holds."@en ;
+    rdfs:domain c4:Grouping ;
+    rdfs:range c4:Element ;
+    rdfs:isDefinedBy <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4> .
+
 #################################################################
 #  Relationships, the model, variants, dynamic diagrams
 #################################################################
@@ -304,7 +428,7 @@ c4:note a owl:DatatypeProperty ;
 
 c4:technology a owl:DatatypeProperty ;
     rdfs:label "technology"@en ;
-    skos:definition "A technology an element is built with or runs on: a language, a framework, a product. One value per technology."@en ;
+    skos:definition "A technology an element is built with or runs on (a language, a framework, a product; one value per technology), or the protocol a relationship uses across a process boundary (JSON/HTTPS, gRPC, JDBC; one value)."@en ;
     skos:example "Python 3.12" , "PostgreSQL 16" ;
     rdfs:range xsd:string ;
     dcterms:source <https://c4model.com/diagrams/notation> ;

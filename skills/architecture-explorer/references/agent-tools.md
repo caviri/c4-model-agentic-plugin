@@ -530,6 +530,11 @@ Add a box (an element) to the model: a person, software system, external or sepa
 | `sub` | string |  | A second line under the name: a short role or technology. |
 | `tag` | string |  | The small label above the name (default: the type, such as CONTAINER). |
 | `tech` | array of strings |  | Technologies, such as ["FastAPI", "Python 3.12"]. At most 12. |
+| `runtime` | `process`, `browser`, `function`, `mobile`, `desktop`, `script`, `schema`, `bucket`, `directory`, `queue`, `topic`, `keyspace`, `index` |  | A container: what it runs as (process, browser, function, mobile, desktop, script); a store: what it is (schema, bucket, directory, queue, topic, keyspace, index). One value: technologies that cannot share a process are two containers. |
+| `owner` | string |  | A software system: the team that owns and builds it. |
+| `interface` | string |  | A component: its entry point (a class, module or route prefix). |
+| `classifiedBy` | `human-role`, `ownership`, `runs-separately`, `holds-data`, `behind-interface`, `named-code` |  | The C4 test that decided the type: human-role (person), ownership (system, ext, sibling), runs-separately (container), holds-data (store), behind-interface (component), named-code (code). |
+| `evidence` | string |  | What shows the test holds: a file and what it says ("docker-compose.yml: service api"). |
 | `notes` | array of strings |  | Notes, one per item. At most 20. |
 | `path` | string |  | Source path in the repository (a directory ends in /). |
 | `line` | integer |  | A line in that file. |
@@ -555,6 +560,7 @@ Add a relationship: an arrow from the box that uses to the box it uses, labelled
 | `dashed` | boolean |  | Asynchronous, optional or indirect. |
 | `kind` | string |  | Colour: accent or a tone. |
 | `summary` | string |  | The label of the arrow when it is merged with others on a closed box. |
+| `tech` | string |  | The protocol, when the arrow crosses a process boundary (between containers or systems): JSON/HTTPS, gRPC, JDBC. |
 | `icon` | string |  | An icon on the box, before its tag: a built-in name (database, user, server, stack-push, …), tabler:<name> (any Tabler icon), si:<slug> (a Simple Icons brand logo, such as si:postgresql), a key of the model's icons, a file next to model.js, an https URL or a data:image/svg+xml URI. search_icons finds them; a library icon is fetched into the model's icons when the page can reach the network. |
 | `iconColor` | string |  | The icon's colour: brand (a logo's own colour, where it keeps enough contrast) or a tone (teal, orange, green, violet, rose, blue, gold, brown); omitted: the colour of the box's text, or brand when the page shows icons in brand colours. |
 
@@ -572,6 +578,11 @@ Change the fields of one box: name, description, second line, tag, technologies,
 | `sub` | string or null |  | A second line under the name: a short role or technology. null removes it. |
 | `tag` | string or null |  | The small label above the name (default: the type, such as CONTAINER). null removes it. |
 | `tech` | array of strings or null |  | Technologies, such as ["FastAPI", "Python 3.12"]. null removes it. |
+| `runtime` | `process`, `browser`, `function`, `mobile`, `desktop`, `script`, `schema`, `bucket`, `directory`, `queue`, `topic`, `keyspace`, `index` |  | A container: what it runs as (process, browser, function, mobile, desktop, script); a store: what it is (schema, bucket, directory, queue, topic, keyspace, index). One value: technologies that cannot share a process are two containers. null removes it. |
+| `owner` | string or null |  | A software system: the team that owns and builds it. null removes it. |
+| `interface` | string or null |  | A component: its entry point (a class, module or route prefix). null removes it. |
+| `classifiedBy` | `human-role`, `ownership`, `runs-separately`, `holds-data`, `behind-interface`, `named-code` |  | The C4 test that decided the type: human-role (person), ownership (system, ext, sibling), runs-separately (container), holds-data (store), behind-interface (component), named-code (code). null removes it. |
+| `evidence` | string or null |  | What shows the test holds: a file and what it says ("docker-compose.yml: service api"). null removes it. |
 | `notes` | array of strings or null |  | Notes, one per item. null removes it. |
 | `path` | string or null |  | Source path in the repository (a directory ends in /). null removes it. |
 | `line` | integer or null |  | A line in that file. null removes it. |
@@ -622,6 +633,11 @@ Put several boxes of the same box (or of the top level) into a new box of the gi
 | `sub` | string |  | A second line under the name: a short role or technology. |
 | `tag` | string |  | The small label above the name (default: the type, such as CONTAINER). |
 | `tech` | array of strings |  | Technologies, such as ["FastAPI", "Python 3.12"]. At most 12. |
+| `runtime` | `process`, `browser`, `function`, `mobile`, `desktop`, `script`, `schema`, `bucket`, `directory`, `queue`, `topic`, `keyspace`, `index` |  | A container: what it runs as (process, browser, function, mobile, desktop, script); a store: what it is (schema, bucket, directory, queue, topic, keyspace, index). One value: technologies that cannot share a process are two containers. |
+| `owner` | string |  | A software system: the team that owns and builds it. |
+| `interface` | string |  | A component: its entry point (a class, module or route prefix). |
+| `classifiedBy` | `human-role`, `ownership`, `runs-separately`, `holds-data`, `behind-interface`, `named-code` |  | The C4 test that decided the type: human-role (person), ownership (system, ext, sibling), runs-separately (container), holds-data (store), behind-interface (component), named-code (code). |
+| `evidence` | string |  | What shows the test holds: a file and what it says ("docker-compose.yml: service api"). |
 | `notes` | array of strings |  | Notes, one per item. At most 20. |
 | `path` | string |  | Source path in the repository (a directory ends in /). |
 | `line` | integer |  | A line in that file. |
@@ -656,7 +672,7 @@ Change one relationship, named by index (list_relationships, get_element) or by 
 | `from` | string |  | An element id (list_elements gives them). |
 | `to` | string |  | An element id (list_elements gives them). |
 | `label` | string |  | Its label, when several relationships join the same two boxes. |
-| `set` | object (label, dashed, kind, summary, from, to, icon, iconColor) | required | What changes. |
+| `set` | object (label, dashed, kind, summary, tech, from, to, icon, iconColor) | required | What changes. |
 
 ### delete_relationship
 

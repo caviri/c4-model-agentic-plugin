@@ -26,21 +26,21 @@ window.MODEL = {
   nodes: [
     // ───────────── Level 1: system context (book, chapter 3) ─────────────
     // S1: people and software systems are top-level. Only the elements with a direct relationship to the system in scope.
-    { id: 'customer', type: 'person', name: 'Personal Banking Customer', icon: 'user', sub: 'views balances · pays',
+    { id: 'customer', type: 'person', classifiedBy: 'human-role', evidence: 'Book ch. 3: personal banking customers, a role of the bank\'s users', name: 'Personal Banking Customer', icon: 'user', sub: 'views balances · pays',
       tag: 'PERSON',
       desc: 'A customer of the bank, with one or more personal bank accounts, who views balances, downloads statements and makes payments online.' },
-    { id: 'ibs', type: 'system', kind: 'highlight', name: 'Internet Banking System', icon: 'tabler:building-bank', sub: 'accounts · statements · payments',
+    { id: 'ibs', type: 'system', owner: 'Internet Banking team', classifiedBy: 'ownership', evidence: 'Book ch. 3: the system the team has been asked to build', kind: 'highlight', name: 'Internet Banking System', icon: 'tabler:building-bank', sub: 'accounts · statements · payments',
       tag: 'SOFTWARE SYSTEM',
       desc: 'Lets customers view information about their bank accounts, download statements and make payments over the web. The system in scope: one team builds and owns it.',
       notes: ['It is not a bank: accounts, customers and transactions stay in the Core Banking System; this system only offers a way to use them online.'] },
     // Ownership, not hosting (C4-SEMANTICS §2.1): the bank owns the Core Banking System but another team runs it, so it
     // is a neighbouring system (sibling), an opaque box from this team's point of view.
-    { id: 'core-banking', type: 'sibling', name: 'Core Banking System', icon: 'database', sub: 'accounts · transactions',
+    { id: 'core-banking', type: 'sibling', owner: 'Core Banking System team (the bank)', classifiedBy: 'ownership', evidence: 'Book ch. 8: the Core Banking System team provides the development instance', name: 'Core Banking System', icon: 'database', sub: 'accounts · transactions',
       tag: 'SOFTWARE SYSTEM · OFF-THE-SHELF',
       desc: 'The bank\'s system of record for customers, accounts and transactions: an off-the-shelf product, run by its own team in the bank\'s data centre. Offers an XML/HTTPS API.',
       notes: ['Slow when asked for transactions older than one year: the reason the Internet Banking System caches statements.'] },
     // An external system: a service the bank uses, whose insides nobody here needs to know (book, chapter 4: SES vs S3).
-    { id: 'ses', type: 'ext', name: 'Amazon SES', icon: 'mail', sub: 'sends e-mail',
+    { id: 'ses', type: 'ext', owner: 'Amazon Web Services', classifiedBy: 'ownership', evidence: 'Book ch. 4: a service the bank only calls; its insides do not matter', name: 'Amazon SES', icon: 'mail', sub: 'sends e-mail',
       tag: 'SOFTWARE SYSTEM · AWS',
       desc: 'Amazon Simple Email Service: the e-mail delivery service the bank already uses through its AWS contract: multi-factor authentication codes, fraud alerts, notifications of payments.',
       url: 'https://aws.amazon.com/ses/' },
@@ -48,48 +48,48 @@ window.MODEL = {
     // ───────────── Level 2: containers (book, chapter 4) ─────────────
     // A container is one application or one data store that must run for the system to work; each has a technology
     // (N2). Two technologies that cannot run in one process are two containers (C4-SEMANTICS §2.2, "same process" test).
-    { id: 'spa', parent: 'ibs', type: 'container', name: 'Single-Page Application', icon: 'si:angular', tag: 'CONTAINER · JAVASCRIPT + ANGULAR',
+    { id: 'spa', parent: 'ibs', type: 'container', runtime: 'browser', classifiedBy: 'runs-separately', name: 'Single-Page Application', icon: 'si:angular', tag: 'CONTAINER · JAVASCRIPT + ANGULAR',
       sub: 'UI in the browser', tech: ['JavaScript', 'Angular'],
       desc: 'All of the Internet Banking functionality for customers, running in their web browser.' },
     // The files the browser loads the SPA from. Named by what it holds, not by the server that hands it out: that differs
     // per environment (nginx on a laptop, an S3 bucket behind Cloudflare live) and belongs in the deployment.
-    { id: 'static', parent: 'ibs', type: 'store', name: 'Static Content', icon: 'folder', tag: 'DATA STORE · DIRECTORY',
+    { id: 'static', parent: 'ibs', type: 'store', runtime: 'directory', classifiedBy: 'holds-data', name: 'Static Content', icon: 'folder', tag: 'DATA STORE · DIRECTORY',
       sub: 'HTML · CSS · JS', tech: ['HTML', 'CSS', 'JavaScript'],
       desc: 'The built single-page application: the HTML, CSS and JavaScript files a browser loads before the UI can start.' },
-    { id: 'backend', parent: 'ibs', type: 'container', kind: 'highlight', name: 'Backend API', icon: 'si:springboot', tag: 'CONTAINER · JAVA + SPRING BOOT',
+    { id: 'backend', parent: 'ibs', type: 'container', runtime: 'process', classifiedBy: 'runs-separately', kind: 'highlight', name: 'Backend API', icon: 'si:springboot', tag: 'CONTAINER · JAVA + SPRING BOOT',
       sub: 'JSON/HTTPS API', tech: ['Java', 'Spring Boot'],
       desc: 'Provides Internet Banking functionality to the UI as a JSON/HTTPS API. The only part reachable from the internet that talks to the Core Banking System, so it can be secured with firewalls and network zones.' },
     // A data store is a schema, not a database server (book, chapter 11): one MySQL schema owned by this system.
-    { id: 'database', parent: 'ibs', type: 'store', name: 'Credentials Database', icon: 'si:mysql', tag: 'DATA STORE · MYSQL SCHEMA',
+    { id: 'database', parent: 'ibs', type: 'store', runtime: 'schema', classifiedBy: 'holds-data', name: 'Credentials Database', icon: 'si:mysql', tag: 'DATA STORE · MYSQL SCHEMA',
       sub: 'usernames · password hashes', tech: ['MySQL'],
       desc: 'Stores the customers\' sign-in credentials. Kept here rather than in the Core Banking System, which is an off-the-shelf product that is costly to change.' },
     // An S3 bucket is a container, not an external system: the team decides what it holds and in which format, even though
     // AWS runs the service (book, chapter 4).
-    { id: 'statements', parent: 'ibs', type: 'store', name: 'Statement Store', icon: 'tabler:bucket', tag: 'DATA STORE · AMAZON S3 BUCKET',
+    { id: 'statements', parent: 'ibs', type: 'store', runtime: 'bucket', classifiedBy: 'holds-data', evidence: 'Book ch. 4: the team decides the objects, their layout and format, though AWS runs S3', name: 'Statement Store', icon: 'tabler:bucket', tag: 'DATA STORE · AMAZON S3 BUCKET',
       sub: 'cached PDF statements', tech: ['Amazon S3'],
       desc: 'Caches the PDF statements the backend has generated, so that customers do not wait on the Core Banking System for old transactions.' },
 
     // ───────────── Level 3: components of the Backend (book, chapter 5) ─────────────
     // Components run in the Backend's process and talk by method calls (C4-SEMANTICS §2.3).
-    { id: 'signin-api', parent: 'backend', type: 'component', name: 'Sign In API', tag: 'COMPONENT · SPRING MVC CONTROLLER',
+    { id: 'signin-api', parent: 'backend', type: 'component', interface: 'POST /signin (REST controller)', name: 'Sign In API', tag: 'COMPONENT · SPRING MVC CONTROLLER',
       sub: 'sign-in endpoint', tech: ['Spring Web MVC'],
       desc: 'Lets customers sign in to the Internet Banking System.' },
-    { id: 'accounts-api', parent: 'backend', type: 'component', name: 'Accounts Summary API', tag: 'COMPONENT · SPRING MVC CONTROLLER',
+    { id: 'accounts-api', parent: 'backend', type: 'component', interface: 'GET /accounts (REST controller)', name: 'Accounts Summary API', tag: 'COMPONENT · SPRING MVC CONTROLLER',
       sub: 'accounts endpoint', tech: ['Spring Web MVC'],
       desc: 'Gives customers a summary of their bank accounts.' },
-    { id: 'statement-api', parent: 'backend', type: 'component', name: 'Statement API', tag: 'COMPONENT · SPRING MVC CONTROLLER',
+    { id: 'statement-api', parent: 'backend', type: 'component', interface: 'GET /statements (REST controller)', name: 'Statement API', tag: 'COMPONENT · SPRING MVC CONTROLLER',
       sub: 'statements endpoint', tech: ['Spring Web MVC'],
       desc: 'Lets customers download a statement for a period as a PDF file.' },
-    { id: 'security', parent: 'backend', type: 'component', name: 'Security Component', tag: 'COMPONENT · SPRING BEAN',
+    { id: 'security', parent: 'backend', type: 'component', interface: 'SecurityComponent (Spring bean)', name: 'Security Component', tag: 'COMPONENT · SPRING BEAN',
       sub: 'credentials · tokens', tech: ['Spring'],
       desc: 'Validates credentials against the Credentials Database, issues session tokens and validates them on every request. Sends e-mail when multi-factor authentication is on or a sign-in comes from a new location.' },
-    { id: 'email', parent: 'backend', type: 'component', name: 'E-mail Component', tag: 'COMPONENT · SPRING BEAN',
+    { id: 'email', parent: 'backend', type: 'component', interface: 'EmailComponent (Spring bean)', name: 'E-mail Component', tag: 'COMPONENT · SPRING BEAN',
       sub: 'sends e-mail', tech: ['Spring', 'AWS SDK for Java'],
       desc: 'Sends e-mails to customers through Amazon Simple Email Service.' },
-    { id: 'statement', parent: 'backend', type: 'component', name: 'Statement Component', tag: 'COMPONENT · SPRING BEAN',
+    { id: 'statement', parent: 'backend', type: 'component', interface: 'StatementComponent (Spring bean)', name: 'Statement Component', tag: 'COMPONENT · SPRING BEAN',
       sub: 'cache or generate', tech: ['Spring', 'AWS SDK for Java'],
       desc: 'Returns a statement from the Statement Store when it has been generated before; otherwise generates it from the transactions the Core Banking System returns, and caches it.' },
-    { id: 'cbs-adapter', parent: 'backend', type: 'component', name: 'Core Banking Adapter', tag: 'COMPONENT · SPRING BEAN',
+    { id: 'cbs-adapter', parent: 'backend', type: 'component', interface: 'CoreBankingSystemAdapter (interface)', name: 'Core Banking Adapter', tag: 'COMPONENT · SPRING BEAN',
       sub: 'XML requests · responses', tech: ['Spring'],
       desc: 'The Core Banking System adapter, a facade onto the Core Banking System: turns requests of the backend into XML calls and their XML answers into the backend\'s domain classes.' },
 
@@ -114,17 +114,17 @@ window.MODEL = {
 
   // Relationships: one direction, from the element that starts the interaction; a label that reads as a sentence from
   // source to target and ends with its preposition (book, chapter 10); the protocol where it crosses a process
-  // boundary (between containers and systems), none for in-process calls between components (C4-SEMANTICS §3).
+  // boundary (between containers and systems) in `tech`, none for in-process calls between components (C4-SEMANTICS R5).
   edges: [
     // context
     { from: 'customer', to: 'spa', label: 'views accounts + pays using', summary: 'views accounts + pays using', kind: 'accent' },
-    { from: 'customer', to: 'static', label: 'loads the UI from · HTTPS', kind: 'accent' },
-    { from: 'ses', to: 'customer', label: 'sends e-mails to', dashed: true },
+    { from: 'customer', to: 'static', label: 'loads the UI from', tech: 'HTTPS', kind: 'accent' },
+    { from: 'ses', to: 'customer', label: 'sends e-mails to', tech: 'SMTP', dashed: true },
 
     // SPA → Backend: declared between the most specific elements; at L2 they lift to one arrow labelled by `summary`
-    { from: 'spa', to: 'signin-api', label: 'signs in with · JSON/HTTPS', summary: 'makes API calls to · JSON/HTTPS' },
-    { from: 'spa', to: 'accounts-api', label: 'gets accounts from · JSON/HTTPS', summary: 'makes API calls to · JSON/HTTPS' },
-    { from: 'spa', to: 'statement-api', label: 'gets statements from · JSON/HTTPS', summary: 'makes API calls to · JSON/HTTPS' },
+    { from: 'spa', to: 'signin-api', label: 'signs in with', tech: 'JSON/HTTPS', summary: 'makes API calls to' },
+    { from: 'spa', to: 'accounts-api', label: 'gets accounts from', tech: 'JSON/HTTPS', summary: 'makes API calls to' },
+    { from: 'spa', to: 'statement-api', label: 'gets statements from', tech: 'JSON/HTTPS', summary: 'makes API calls to' },
 
     // inside the Backend: in-process calls, no technology
     { from: 'signin-api', to: 'security', label: 'validates credentials using' },
@@ -142,10 +142,10 @@ window.MODEL = {
     { from: 'cbs-adapter-impl', to: 'accounts-response', label: 'reads answers with' },
 
     // Backend → stores and other systems: across a process or network boundary, so with the protocol
-    { from: 'security', to: 'database', label: 'reads credentials from · JDBC', summary: 'reads from + writes to · JDBC' },
-    { from: 'statement', to: 'statements', label: 'reads + writes PDFs in · S3 API', summary: 'reads + writes PDFs in · S3 API' },
-    { from: 'email', to: 'ses', label: 'sends e-mail using · AWS SES API', summary: 'sends e-mail using · AWS SES API' },
-    { from: 'cbs-connection', to: 'core-banking', label: 'makes API requests to · XML/HTTPS', summary: 'makes API requests to · XML/HTTPS' }
+    { from: 'security', to: 'database', label: 'reads credentials from', tech: 'JDBC', summary: 'reads from + writes to' },
+    { from: 'statement', to: 'statements', label: 'reads + writes PDFs in', tech: 'AWS S3 API', summary: 'reads + writes PDFs in' },
+    { from: 'email', to: 'ses', label: 'sends e-mail using', tech: 'AWS SES API', summary: 'sends e-mail using' },
+    { from: 'cbs-connection', to: 'core-banking', label: 'makes API requests to', tech: 'XML/HTTPS', summary: 'makes API requests to' }
   ],
 
   // Dynamic diagrams (book, chapter 7): one feature each, through a subset of the static model. Steps follow the

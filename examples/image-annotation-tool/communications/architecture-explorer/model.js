@@ -29,14 +29,14 @@ window.MODEL = {
       ] },
 
     // ───────────── Level 2: containers and stores ─────────────
-    { id: 'web', at: [0, 0], parent: 'iat', type: 'container', name: 'Web app', icon: 'si:react', tag: 'CONTAINER · REACT + NGINX',
+    { id: 'web', at: [0, 0], parent: 'iat', type: 'container', runtime: 'browser', name: 'Web app', icon: 'si:react', tag: 'CONTAINER · REACT + NGINX',
       sub: 'SPA · one page per role', tech: ['TypeScript', 'React 18', 'react-router 6', 'Vite', 'nginx 1.27'], path: 'web/',
       desc: 'React single-page app built with Vite and served by nginx. The same nginx proxies /api/ to the API container, so the browser only ever talks to one origin for API calls.',
       notes: [
         'Published on host port 3000 (container port 80).',
         'Images, thumbnails and export files are NOT proxied: the browser fetches them straight from MinIO through presigned URLs.'
       ] },
-    { id: 'api', at: [1, 0], parent: 'iat', type: 'container', kind: 'highlight', name: 'API service', icon: 'si:fastapi', tag: 'CONTAINER · FASTAPI',
+    { id: 'api', at: [1, 0], parent: 'iat', type: 'container', runtime: 'process', kind: 'highlight', name: 'API service', icon: 'si:fastapi', tag: 'CONTAINER · FASTAPI',
       sub: 'REST · auth · task rules', tech: ['Python 3.12', 'FastAPI', 'SQLAlchemy 2', 'PyJWT', 'boto3', 'RQ'], path: 'api/',
       desc: 'Owns all business rules: login, image upload, task claiming, annotations, review decisions and export requests. The only writer of task status.',
       notes: [
@@ -44,14 +44,14 @@ window.MODEL = {
         'Published on host port 8000; OpenAPI docs at /docs. GET /api/health is the only route without auth besides login.',
         'Only enqueues background jobs, by dotted path, so it never imports worker code.'
       ] },
-    { id: 'worker', at: [1, 2], parent: 'iat', type: 'container', name: 'Worker', icon: 'si:python', tag: 'CONTAINER · RQ WORKER',
+    { id: 'worker', at: [1, 2], parent: 'iat', type: 'container', runtime: 'process', name: 'Worker', icon: 'si:python', tag: 'CONTAINER · RQ WORKER',
       sub: 'thumbnails · COCO export', tech: ['Python 3.12', 'RQ', 'Pillow', 'SQLAlchemy Core', 'boto3'], path: 'worker/',
       desc: 'Background worker that consumes the "thumbnails" and "exports" queues from Redis and runs the matching job.',
       notes: [
         'Talks to PostgreSQL and MinIO directly through worker/clients.py; it never calls the API.',
         'No retry or failure queue is configured in the code.'
       ] },
-    { id: 'postgres', at: [1, 1], parent: 'iat', type: 'store', name: 'PostgreSQL', icon: 'si:postgresql', tag: 'DATA STORE · POSTGRES 16',
+    { id: 'postgres', at: [1, 1], parent: 'iat', type: 'store', runtime: 'schema', name: 'PostgreSQL', icon: 'si:postgresql', tag: 'DATA STORE · POSTGRES 16',
       sub: 'users · tasks · boxes · reviews', tech: ['PostgreSQL 16'], path: 'db/migrations/001_init.sql',
       desc: 'System of record: users, images, tasks, annotations, reviews and exports.',
       notes: [
@@ -59,17 +59,17 @@ window.MODEL = {
         'CHECK constraints repeat the allowed task statuses, review decisions and export statuses.',
         'tasks.image_id is UNIQUE: exactly one task per image.'
       ] },
-    { id: 'redis', at: [2, 1], parent: 'iat', type: 'store', name: 'Redis', icon: 'si:redis', tag: 'QUEUE · REDIS 7',
+    { id: 'redis', at: [2, 1], parent: 'iat', type: 'store', runtime: 'queue', name: 'Redis', icon: 'si:redis', tag: 'QUEUE · REDIS 7',
       sub: 'RQ queues: thumbnails · exports', tech: ['Redis 7', 'RQ'], path: 'docker-compose.yml', line: 46,
       desc: 'Job queue between the API (producer) and the worker (consumer). Two RQ queues: "thumbnails" and "exports".' },
-    { id: 'minio', at: [0, 1], parent: 'iat', type: 'store', name: 'MinIO', icon: 'si:minio', tag: 'OBJECT STORE · S3 API',
+    { id: 'minio', at: [0, 1], parent: 'iat', type: 'store', runtime: 'bucket', name: 'MinIO', icon: 'si:minio', tag: 'OBJECT STORE · S3 API',
       sub: 'images · thumbnails · exports', tech: ['MinIO', 'S3 API'], path: 'docker-compose.yml', line: 51,
       desc: 'S3-compatible object storage with three buckets: original images, thumbnails and export files.',
       notes: [
         'Internal endpoint S3_ENDPOINT (http://minio:9000) for uploads; S3_PUBLIC_ENDPOINT (http://localhost:9000) is what presigned URLs are signed against.',
         'Console on host port 9001.'
       ] },
-    { id: 'minio-init', at: [0, 2], parent: 'iat', type: 'container', kind: 'plain', dashed: true, name: 'minio-init', icon: 'terminal', tag: 'ONE-SHOT JOB · MC',
+    { id: 'minio-init', at: [0, 2], parent: 'iat', type: 'container', runtime: 'process', kind: 'plain', dashed: true, name: 'minio-init', icon: 'terminal', tag: 'ONE-SHOT JOB · MC',
       sub: 'creates buckets · exits', tech: ['minio/mc'], path: 'docker-compose.yml', line: 62,
       desc: 'One-shot container that creates the three buckets and exits. The API and the worker wait for it to complete successfully before starting.' },
 
@@ -242,21 +242,21 @@ window.MODEL = {
     { from: 'admin-page', to: 'client', label: 'uploadBatch · requestExport' },
 
     // web → api (through the nginx proxy)
-    { from: 'nginx', to: 'api', label: 'proxies /api/', icon: 'world-www' },   // HTTP
-    { from: 'client', to: 'login', label: 'POST /api/auth/login' },
-    { from: 'client', to: 'upload-batch', label: 'POST /api/images' },
-    { from: 'client', to: 'claim-next', label: 'POST /api/tasks/next' },
-    { from: 'client', to: 'list-tasks', label: 'GET rejected tasks' },
-    { from: 'client', to: 'submit-task', label: 'POST /tasks/{id}/submit' },
-    { from: 'client', to: 'reopen-task', label: 'POST /tasks/{id}/reopen' },
-    { from: 'client', to: 'annotations', label: 'PUT annotations' },
-    { from: 'client', to: 'review-queue', label: 'GET /api/reviews/queue' },
-    { from: 'client', to: 'review-task', label: 'POST /tasks/{id}/reviews' },
-    { from: 'client', to: 'request-export', label: 'POST /api/exports' },
-    { from: 'client', to: 'get-export', label: 'GET /api/exports/{id}' },
+    { from: 'nginx', to: 'api', label: 'proxies /api/', tech: 'HTTP', icon: 'world-www' },   // HTTP
+    { from: 'client', to: 'login', label: 'POST /api/auth/login', tech: 'JSON/HTTP' },
+    { from: 'client', to: 'upload-batch', label: 'POST /api/images', tech: 'JSON/HTTP' },
+    { from: 'client', to: 'claim-next', label: 'POST /api/tasks/next', tech: 'JSON/HTTP' },
+    { from: 'client', to: 'list-tasks', label: 'GET rejected tasks', tech: 'JSON/HTTP' },
+    { from: 'client', to: 'submit-task', label: 'POST /tasks/{id}/submit', tech: 'JSON/HTTP' },
+    { from: 'client', to: 'reopen-task', label: 'POST /tasks/{id}/reopen', tech: 'JSON/HTTP' },
+    { from: 'client', to: 'annotations', label: 'PUT annotations', tech: 'JSON/HTTP' },
+    { from: 'client', to: 'review-queue', label: 'GET /api/reviews/queue', tech: 'JSON/HTTP' },
+    { from: 'client', to: 'review-task', label: 'POST /tasks/{id}/reviews', tech: 'JSON/HTTP' },
+    { from: 'client', to: 'request-export', label: 'POST /api/exports', tech: 'JSON/HTTP' },
+    { from: 'client', to: 'get-export', label: 'GET /api/exports/{id}', tech: 'JSON/HTTP' },
 
     // browser → MinIO, bypassing the API
-    { from: 'canvas', to: 'minio', label: 'GET presigned URLs', reads: ['bucket-images'], dashed: true },
+    { from: 'canvas', to: 'minio', label: 'GET presigned URLs', tech: 'HTTPS (S3 presigned URL)', reads: ['bucket-images'], dashed: true },
 
     // api: auth
     { from: 'require-role', to: 'get-current-user', label: 'resolves the user' },
@@ -290,32 +290,32 @@ window.MODEL = {
     { from: 'review-task', to: 'models', label: 'INSERT Review' },
     { from: 'request-export', to: 'models', label: 'INSERT Export (queued)' },
     { from: 'get-export', to: 'models', label: 'loads Export' },
-    { from: 'models', to: 'postgres', label: 'SQL (SQLAlchemy)', icon: 'sql' },
+    { from: 'models', to: 'postgres', label: 'SQL (SQLAlchemy)', tech: 'SQL over TCP (psycopg)', icon: 'sql' },
 
     // api: storage and queue
     { from: 'task-to-dict', to: 'image-to-dict', label: 'embeds image' },
     { from: 'image-to-dict', to: 'presigned-url', label: 'image + thumbnail URLs' },
     { from: 'export-to-dict', to: 'presigned-url', label: 'download_url' },
     { from: 'upload-batch', to: 'upload-image', label: 'stores each original' },
-    { from: 'upload-image', to: 'minio', label: 'PUT originals' },
+    { from: 'upload-image', to: 'minio', label: 'PUT originals', tech: 'S3 API (boto3)' },
     { from: 'upload-batch', to: 'enqueue-thumbnail', label: 'per image, after commit' },
     { from: 'request-export', to: 'enqueue-export', label: 'enqueue export' },
-    { from: 'enqueue-thumbnail', to: 'redis', label: 'enqueue "thumbnails"', writes: ['job-thumbnail'], dashed: true, icon: 'stack-push' },
-    { from: 'enqueue-export', to: 'redis', label: 'enqueue "exports"', writes: ['job-export'], dashed: true, icon: 'stack-push' },
+    { from: 'enqueue-thumbnail', to: 'redis', label: 'enqueue "thumbnails"', tech: 'Redis protocol (RQ)', writes: ['job-thumbnail'], dashed: true, icon: 'stack-push' },
+    { from: 'enqueue-export', to: 'redis', label: 'enqueue "exports"', tech: 'Redis protocol (RQ)', writes: ['job-export'], dashed: true, icon: 'stack-push' },
 
     // worker
-    { from: 'wmain', to: 'redis', label: 'consumes jobs', dashed: true },
+    { from: 'wmain', to: 'redis', label: 'consumes jobs', tech: 'Redis protocol (RQ)', dashed: true },
     { from: 'wmain', to: 'thumb', label: 'runs generate_thumbnail' },
     { from: 'wmain', to: 'export-approved', label: 'runs export_approved' },
-    { from: 'thumb', to: 'postgres', label: 'thumb key + size' },
-    { from: 'thumb', to: 'minio', label: 'GET original · PUT thumb' },
+    { from: 'thumb', to: 'postgres', label: 'thumb key + size', tech: 'SQL over TCP (psycopg)' },
+    { from: 'thumb', to: 'minio', label: 'GET original · PUT thumb', tech: 'S3 API (boto3)' },
     { from: 'export-approved', to: 'approved-boxes', label: 'executes' },
     { from: 'export-approved', to: 'build-coco', label: 'rows → COCO dict' },
-    { from: 'export-approved', to: 'postgres', label: 'reads approved · updates exports' },
-    { from: 'export-approved', to: 'minio', label: 'PUT COCO file' },
+    { from: 'export-approved', to: 'postgres', label: 'reads approved · updates exports', tech: 'SQL over TCP (psycopg)' },
+    { from: 'export-approved', to: 'minio', label: 'PUT COCO file', tech: 'S3 API (boto3)' },
 
     // infrastructure
-    { from: 'minio-init', to: 'minio', label: 'creates buckets', dashed: true }
+    { from: 'minio-init', to: 'minio', label: 'creates buckets', tech: 'S3 API (mc)', dashed: true }
   ],
 
   scenarios: [

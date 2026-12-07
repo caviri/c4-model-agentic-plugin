@@ -39,6 +39,17 @@
     "note": "c4:note",
     "technology": "c4:technology",
     "level": "c4:level",
+    "owner": "c4:owner",
+    "runtimeBoundary": {
+      "@id": "c4:runtimeBoundary",
+      "@type": "@id"
+    },
+    "interfaceName": "c4:interface",
+    "classifiedBy": {
+      "@id": "c4:classifiedBy",
+      "@type": "@id"
+    },
+    "classificationEvidence": "c4:classificationEvidence",
     "path": "c4:path",
     "line": "c4:line",
     "link": "c4:link",
@@ -345,6 +356,8 @@
       "summary": "views balances · pays",
       "tag": "PERSON",
       "level": 1,
+      "classificationEvidence": "Book ch. 3: personal banking customers, a role of the bank's users",
+      "classifiedBy": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#HumanRoleTest",
       "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
       "order": 1,
       "icon": "user",
@@ -366,6 +379,9 @@
       "tag": "SOFTWARE SYSTEM",
       "level": 1,
       "note": "It is not a bank: accounts, customers and transactions stay in the Core Banking System; this system only offers a way to use them online.",
+      "owner": "Internet Banking team",
+      "classificationEvidence": "Book ch. 3: the system the team has been asked to build",
+      "classifiedBy": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#OwnershipTest",
       "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
       "order": 2,
       "style": "highlight",
@@ -392,6 +408,9 @@
       "tag": "SOFTWARE SYSTEM · OFF-THE-SHELF",
       "level": 1,
       "note": "Slow when asked for transactions older than one year: the reason the Internet Banking System caches statements.",
+      "owner": "Core Banking System team (the bank)",
+      "classificationEvidence": "Book ch. 8: the Core Banking System team provides the development instance",
+      "classifiedBy": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#OwnershipTest",
       "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
       "order": 3,
       "icon": "database"
@@ -409,6 +428,9 @@
       "summary": "sends e-mail",
       "tag": "SOFTWARE SYSTEM · AWS",
       "level": 1,
+      "owner": "Amazon Web Services",
+      "classificationEvidence": "Book ch. 4: a service the bank only calls; its insides do not matter",
+      "classifiedBy": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#OwnershipTest",
       "seeAlso": "https://aws.amazon.com/ses/",
       "isPartOf": "urn:architecture:internet-banking-system:model:internet-banking-system",
       "order": 4,
@@ -419,7 +441,8 @@
       "@id": "urn:architecture:internet-banking-system:spa",
       "@type": [
         "c4:Element",
-        "c4:Container"
+        "c4:Container",
+        "c4:Application"
       ],
       "name": "Single-Page Application",
       "identifier": "spa",
@@ -435,6 +458,8 @@
         "JavaScript",
         "Angular"
       ],
+      "runtimeBoundary": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#Browser",
+      "classifiedBy": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#SeparatelyRunnableTest",
       "isPartOf": "urn:architecture:internet-banking-system:ibs",
       "order": 5,
       "icon": "si:angular",
@@ -467,6 +492,8 @@
         "CSS",
         "JavaScript"
       ],
+      "runtimeBoundary": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#Directory",
+      "classifiedBy": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#HoldsDataTest",
       "isPartOf": "urn:architecture:internet-banking-system:ibs",
       "order": 6,
       "icon": "folder"
@@ -475,7 +502,8 @@
       "@id": "urn:architecture:internet-banking-system:backend",
       "@type": [
         "c4:Element",
-        "c4:Container"
+        "c4:Container",
+        "c4:Application"
       ],
       "name": "Backend API",
       "identifier": "backend",
@@ -491,6 +519,8 @@
         "Java",
         "Spring Boot"
       ],
+      "runtimeBoundary": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#Process",
+      "classifiedBy": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#SeparatelyRunnableTest",
       "isPartOf": "urn:architecture:internet-banking-system:ibs",
       "order": 7,
       "style": "highlight",
@@ -519,6 +549,8 @@
       "tag": "DATA STORE · MYSQL SCHEMA",
       "level": 2,
       "technology": "MySQL",
+      "runtimeBoundary": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#DatabaseSchema",
+      "classifiedBy": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#HoldsDataTest",
       "isPartOf": "urn:architecture:internet-banking-system:ibs",
       "order": 8,
       "icon": "si:mysql"
@@ -537,6 +569,9 @@
       "tag": "DATA STORE · AMAZON S3 BUCKET",
       "level": 2,
       "technology": "Amazon S3",
+      "classificationEvidence": "Book ch. 4: the team decides the objects, their layout and format, though AWS runs S3",
+      "runtimeBoundary": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#Bucket",
+      "classifiedBy": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#HoldsDataTest",
       "isPartOf": "urn:architecture:internet-banking-system:ibs",
       "order": 9,
       "icon": "tabler:bucket"
@@ -554,6 +589,7 @@
       "tag": "COMPONENT · SPRING MVC CONTROLLER",
       "level": 3,
       "technology": "Spring Web MVC",
+      "interfaceName": "POST /signin (REST controller)",
       "isPartOf": "urn:architecture:internet-banking-system:backend",
       "order": 10,
       "uses": "urn:architecture:internet-banking-system:security"
@@ -571,6 +607,7 @@
       "tag": "COMPONENT · SPRING MVC CONTROLLER",
       "level": 3,
       "technology": "Spring Web MVC",
+      "interfaceName": "GET /accounts (REST controller)",
       "isPartOf": "urn:architecture:internet-banking-system:backend",
       "order": 11,
       "uses": [
@@ -591,6 +628,7 @@
       "tag": "COMPONENT · SPRING MVC CONTROLLER",
       "level": 3,
       "technology": "Spring Web MVC",
+      "interfaceName": "GET /statements (REST controller)",
       "isPartOf": "urn:architecture:internet-banking-system:backend",
       "order": 12,
       "uses": [
@@ -611,6 +649,7 @@
       "tag": "COMPONENT · SPRING BEAN",
       "level": 3,
       "technology": "Spring",
+      "interfaceName": "SecurityComponent (Spring bean)",
       "isPartOf": "urn:architecture:internet-banking-system:backend",
       "order": 13,
       "uses": [
@@ -638,6 +677,7 @@
         "Spring",
         "AWS SDK for Java"
       ],
+      "interfaceName": "EmailComponent (Spring bean)",
       "isPartOf": "urn:architecture:internet-banking-system:backend",
       "order": 14,
       "uses": "urn:architecture:internet-banking-system:ses"
@@ -662,6 +702,7 @@
         "Spring",
         "AWS SDK for Java"
       ],
+      "interfaceName": "StatementComponent (Spring bean)",
       "isPartOf": "urn:architecture:internet-banking-system:backend",
       "order": 15,
       "uses": [
@@ -682,6 +723,7 @@
       "tag": "COMPONENT · SPRING BEAN",
       "level": 3,
       "technology": "Spring",
+      "interfaceName": "CoreBankingSystemAdapter (interface)",
       "isPartOf": "urn:architecture:internet-banking-system:backend",
       "order": 16,
       "hasPart": [
@@ -789,7 +831,8 @@
       "@type": "c4:Relationship",
       "source": "urn:architecture:internet-banking-system:customer",
       "target": "urn:architecture:internet-banking-system:static",
-      "name": "loads the UI from · HTTPS",
+      "name": "loads the UI from",
+      "technology": "HTTPS",
       "order": 2,
       "style": "accent"
     },
@@ -799,6 +842,7 @@
       "source": "urn:architecture:internet-banking-system:ses",
       "target": "urn:architecture:internet-banking-system:customer",
       "name": "sends e-mails to",
+      "technology": "SMTP",
       "order": 3,
       "dashed": true
     },
@@ -807,8 +851,9 @@
       "@type": "c4:Relationship",
       "source": "urn:architecture:internet-banking-system:spa",
       "target": "urn:architecture:internet-banking-system:signin-api",
-      "name": "signs in with · JSON/HTTPS",
-      "summaryLabel": "makes API calls to · JSON/HTTPS",
+      "name": "signs in with",
+      "summaryLabel": "makes API calls to",
+      "technology": "JSON/HTTPS",
       "order": 4
     },
     {
@@ -816,8 +861,9 @@
       "@type": "c4:Relationship",
       "source": "urn:architecture:internet-banking-system:spa",
       "target": "urn:architecture:internet-banking-system:accounts-api",
-      "name": "gets accounts from · JSON/HTTPS",
-      "summaryLabel": "makes API calls to · JSON/HTTPS",
+      "name": "gets accounts from",
+      "summaryLabel": "makes API calls to",
+      "technology": "JSON/HTTPS",
       "order": 5
     },
     {
@@ -825,8 +871,9 @@
       "@type": "c4:Relationship",
       "source": "urn:architecture:internet-banking-system:spa",
       "target": "urn:architecture:internet-banking-system:statement-api",
-      "name": "gets statements from · JSON/HTTPS",
-      "summaryLabel": "makes API calls to · JSON/HTTPS",
+      "name": "gets statements from",
+      "summaryLabel": "makes API calls to",
+      "technology": "JSON/HTTPS",
       "order": 6
     },
     {
@@ -922,8 +969,9 @@
       "@type": "c4:Relationship",
       "source": "urn:architecture:internet-banking-system:security",
       "target": "urn:architecture:internet-banking-system:database",
-      "name": "reads credentials from · JDBC",
-      "summaryLabel": "reads from + writes to · JDBC",
+      "name": "reads credentials from",
+      "summaryLabel": "reads from + writes to",
+      "technology": "JDBC",
       "order": 18
     },
     {
@@ -931,8 +979,9 @@
       "@type": "c4:Relationship",
       "source": "urn:architecture:internet-banking-system:statement",
       "target": "urn:architecture:internet-banking-system:statements",
-      "name": "reads + writes PDFs in · S3 API",
-      "summaryLabel": "reads + writes PDFs in · S3 API",
+      "name": "reads + writes PDFs in",
+      "summaryLabel": "reads + writes PDFs in",
+      "technology": "AWS S3 API",
       "order": 19
     },
     {
@@ -940,8 +989,9 @@
       "@type": "c4:Relationship",
       "source": "urn:architecture:internet-banking-system:email",
       "target": "urn:architecture:internet-banking-system:ses",
-      "name": "sends e-mail using · AWS SES API",
-      "summaryLabel": "sends e-mail using · AWS SES API",
+      "name": "sends e-mail using",
+      "summaryLabel": "sends e-mail using",
+      "technology": "AWS SES API",
       "order": 20
     },
     {
@@ -949,8 +999,9 @@
       "@type": "c4:Relationship",
       "source": "urn:architecture:internet-banking-system:cbs-connection",
       "target": "urn:architecture:internet-banking-system:core-banking",
-      "name": "makes API requests to · XML/HTTPS",
-      "summaryLabel": "makes API requests to · XML/HTTPS",
+      "name": "makes API requests to",
+      "summaryLabel": "makes API requests to",
+      "technology": "XML/HTTPS",
       "order": 21
     },
     {

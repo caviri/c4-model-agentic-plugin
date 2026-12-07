@@ -39,6 +39,17 @@
     "note": "c4:note",
     "technology": "c4:technology",
     "level": "c4:level",
+    "owner": "c4:owner",
+    "runtimeBoundary": {
+      "@id": "c4:runtimeBoundary",
+      "@type": "@id"
+    },
+    "interfaceName": "c4:interface",
+    "classifiedBy": {
+      "@id": "c4:classifiedBy",
+      "@type": "@id"
+    },
+    "classificationEvidence": "c4:classificationEvidence",
     "path": "c4:path",
     "line": "c4:line",
     "link": "c4:link",
@@ -426,7 +437,8 @@
       "@id": "urn:architecture:image-annotation-tool:web",
       "@type": [
         "c4:Element",
-        "c4:Container"
+        "c4:Container",
+        "c4:Application"
       ],
       "name": "Web app",
       "identifier": "web",
@@ -456,6 +468,7 @@
         "Vite",
         "nginx 1.27"
       ],
+      "runtimeBoundary": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#Browser",
       "path": "web/",
       "isPartOf": "urn:architecture:image-annotation-tool:iat",
       "order": 5,
@@ -476,7 +489,8 @@
       "@id": "urn:architecture:image-annotation-tool:api",
       "@type": [
         "c4:Element",
-        "c4:Container"
+        "c4:Container",
+        "c4:Application"
       ],
       "name": "API service",
       "identifier": "api",
@@ -510,6 +524,7 @@
         "boto3",
         "RQ"
       ],
+      "runtimeBoundary": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#Process",
       "path": "api/",
       "isPartOf": "urn:architecture:image-annotation-tool:iat",
       "order": 6,
@@ -535,7 +550,8 @@
       "@id": "urn:architecture:image-annotation-tool:worker",
       "@type": [
         "c4:Element",
-        "c4:Container"
+        "c4:Container",
+        "c4:Application"
       ],
       "name": "Worker",
       "identifier": "worker",
@@ -565,6 +581,7 @@
         "SQLAlchemy Core",
         "boto3"
       ],
+      "runtimeBoundary": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#Process",
       "path": "worker/",
       "isPartOf": "urn:architecture:image-annotation-tool:iat",
       "order": 7,
@@ -601,6 +618,7 @@
         "tasks.image_id is UNIQUE: exactly one task per image."
       ],
       "technology": "PostgreSQL 16",
+      "runtimeBoundary": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#DatabaseSchema",
       "path": "db/migrations/001_init.sql",
       "isPartOf": "urn:architecture:image-annotation-tool:iat",
       "order": 8,
@@ -629,6 +647,7 @@
         "Redis 7",
         "RQ"
       ],
+      "runtimeBoundary": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#Queue",
       "path": "docker-compose.yml",
       "line": 46,
       "isPartOf": "urn:architecture:image-annotation-tool:iat",
@@ -666,6 +685,7 @@
         "MinIO",
         "S3 API"
       ],
+      "runtimeBoundary": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#Bucket",
       "path": "docker-compose.yml",
       "line": 51,
       "isPartOf": "urn:architecture:image-annotation-tool:iat",
@@ -678,7 +698,8 @@
       "@id": "urn:architecture:image-annotation-tool:minio-init",
       "@type": [
         "c4:Element",
-        "c4:Container"
+        "c4:Container",
+        "c4:Application"
       ],
       "name": "minio-init",
       "identifier": "minio-init",
@@ -687,6 +708,7 @@
       "tag": "ONE-SHOT JOB · MC",
       "level": 2,
       "technology": "minio/mc",
+      "runtimeBoundary": "https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#Process",
       "path": "docker-compose.yml",
       "line": 62,
       "isPartOf": "urn:architecture:image-annotation-tool:iat",
@@ -2010,6 +2032,7 @@
       "source": "urn:architecture:image-annotation-tool:nginx",
       "target": "urn:architecture:image-annotation-tool:api",
       "name": "proxies /api/",
+      "technology": "HTTP",
       "order": 10,
       "icon": "world-www"
     },
@@ -2019,6 +2042,7 @@
       "source": "urn:architecture:image-annotation-tool:client",
       "target": "urn:architecture:image-annotation-tool:login",
       "name": "POST /api/auth/login",
+      "technology": "JSON/HTTP",
       "order": 11
     },
     {
@@ -2027,6 +2051,7 @@
       "source": "urn:architecture:image-annotation-tool:client",
       "target": "urn:architecture:image-annotation-tool:upload-batch",
       "name": "POST /api/images",
+      "technology": "JSON/HTTP",
       "order": 12
     },
     {
@@ -2035,6 +2060,7 @@
       "source": "urn:architecture:image-annotation-tool:client",
       "target": "urn:architecture:image-annotation-tool:claim-next",
       "name": "POST /api/tasks/next",
+      "technology": "JSON/HTTP",
       "order": 13
     },
     {
@@ -2043,6 +2069,7 @@
       "source": "urn:architecture:image-annotation-tool:client",
       "target": "urn:architecture:image-annotation-tool:list-tasks",
       "name": "GET rejected tasks",
+      "technology": "JSON/HTTP",
       "order": 14
     },
     {
@@ -2051,6 +2078,7 @@
       "source": "urn:architecture:image-annotation-tool:client",
       "target": "urn:architecture:image-annotation-tool:submit-task",
       "name": "POST /tasks/{id}/submit",
+      "technology": "JSON/HTTP",
       "order": 15
     },
     {
@@ -2059,6 +2087,7 @@
       "source": "urn:architecture:image-annotation-tool:client",
       "target": "urn:architecture:image-annotation-tool:reopen-task",
       "name": "POST /tasks/{id}/reopen",
+      "technology": "JSON/HTTP",
       "order": 16
     },
     {
@@ -2067,6 +2096,7 @@
       "source": "urn:architecture:image-annotation-tool:client",
       "target": "urn:architecture:image-annotation-tool:annotations",
       "name": "PUT annotations",
+      "technology": "JSON/HTTP",
       "order": 17
     },
     {
@@ -2075,6 +2105,7 @@
       "source": "urn:architecture:image-annotation-tool:client",
       "target": "urn:architecture:image-annotation-tool:review-queue",
       "name": "GET /api/reviews/queue",
+      "technology": "JSON/HTTP",
       "order": 18
     },
     {
@@ -2083,6 +2114,7 @@
       "source": "urn:architecture:image-annotation-tool:client",
       "target": "urn:architecture:image-annotation-tool:review-task",
       "name": "POST /tasks/{id}/reviews",
+      "technology": "JSON/HTTP",
       "order": 19
     },
     {
@@ -2091,6 +2123,7 @@
       "source": "urn:architecture:image-annotation-tool:client",
       "target": "urn:architecture:image-annotation-tool:request-export",
       "name": "POST /api/exports",
+      "technology": "JSON/HTTP",
       "order": 20
     },
     {
@@ -2099,6 +2132,7 @@
       "source": "urn:architecture:image-annotation-tool:client",
       "target": "urn:architecture:image-annotation-tool:get-export",
       "name": "GET /api/exports/{id}",
+      "technology": "JSON/HTTP",
       "order": 21
     },
     {
@@ -2107,6 +2141,7 @@
       "source": "urn:architecture:image-annotation-tool:canvas",
       "target": "urn:architecture:image-annotation-tool:minio",
       "name": "GET presigned URLs",
+      "technology": "HTTPS (S3 presigned URL)",
       "order": 22,
       "dashed": true,
       "reads": "urn:architecture:image-annotation-tool:entity:bucket-images"
@@ -2371,6 +2406,7 @@
       "source": "urn:architecture:image-annotation-tool:models",
       "target": "urn:architecture:image-annotation-tool:postgres",
       "name": "SQL (SQLAlchemy)",
+      "technology": "SQL over TCP (psycopg)",
       "order": 50,
       "icon": "sql"
     },
@@ -2412,6 +2448,7 @@
       "source": "urn:architecture:image-annotation-tool:upload-image",
       "target": "urn:architecture:image-annotation-tool:minio",
       "name": "PUT originals",
+      "technology": "S3 API (boto3)",
       "order": 55
     },
     {
@@ -2436,6 +2473,7 @@
       "source": "urn:architecture:image-annotation-tool:enqueue-thumbnail",
       "target": "urn:architecture:image-annotation-tool:redis",
       "name": "enqueue \"thumbnails\"",
+      "technology": "Redis protocol (RQ)",
       "order": 58,
       "dashed": true,
       "icon": "stack-push",
@@ -2447,6 +2485,7 @@
       "source": "urn:architecture:image-annotation-tool:enqueue-export",
       "target": "urn:architecture:image-annotation-tool:redis",
       "name": "enqueue \"exports\"",
+      "technology": "Redis protocol (RQ)",
       "order": 59,
       "dashed": true,
       "icon": "stack-push",
@@ -2458,6 +2497,7 @@
       "source": "urn:architecture:image-annotation-tool:wmain",
       "target": "urn:architecture:image-annotation-tool:redis",
       "name": "consumes jobs",
+      "technology": "Redis protocol (RQ)",
       "order": 60,
       "dashed": true
     },
@@ -2483,6 +2523,7 @@
       "source": "urn:architecture:image-annotation-tool:thumb",
       "target": "urn:architecture:image-annotation-tool:postgres",
       "name": "thumb key + size",
+      "technology": "SQL over TCP (psycopg)",
       "order": 63
     },
     {
@@ -2491,6 +2532,7 @@
       "source": "urn:architecture:image-annotation-tool:thumb",
       "target": "urn:architecture:image-annotation-tool:minio",
       "name": "GET original · PUT thumb",
+      "technology": "S3 API (boto3)",
       "order": 64
     },
     {
@@ -2515,6 +2557,7 @@
       "source": "urn:architecture:image-annotation-tool:export-approved",
       "target": "urn:architecture:image-annotation-tool:postgres",
       "name": "reads approved · updates exports",
+      "technology": "SQL over TCP (psycopg)",
       "order": 67
     },
     {
@@ -2523,6 +2566,7 @@
       "source": "urn:architecture:image-annotation-tool:export-approved",
       "target": "urn:architecture:image-annotation-tool:minio",
       "name": "PUT COCO file",
+      "technology": "S3 API (boto3)",
       "order": 68
     },
     {
@@ -2531,6 +2575,7 @@
       "source": "urn:architecture:image-annotation-tool:minio-init",
       "target": "urn:architecture:image-annotation-tool:minio",
       "name": "creates buckets",
+      "technology": "S3 API (mc)",
       "order": 69,
       "dashed": true
     },

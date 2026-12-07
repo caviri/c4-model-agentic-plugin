@@ -128,6 +128,44 @@ c4s:CodeLevelShape a sh:NodeShape ;
     sh:targetClass c4:CodeElement ;
     sh:property [ sh:path c4:level ; sh:hasValue 4 ; sh:message "S6: code elements are at level 4." ] .
 
+# S7: a container has one runtime boundary (the same-process test as a cardinality), of its kind: an application
+# runs code, a data store holds data. Missing is a warning (the model is still C4, but nothing says what the box is).
+c4s:ApplicationRuntimeShape a sh:NodeShape ;
+    rdfs:comment "C4 rule S7: an application container runs as exactly one application runtime (process, browser, serverless function, mobile or desktop app, script)."@en ;
+    sh:targetClass c4:Application ;
+    sh:property [ sh:path c4:runtimeBoundary ; sh:maxCount 1 ;
+                  sh:in ( c4:Process c4:Browser c4:ServerlessFunction c4:MobileApp c4:DesktopApp c4:Script ) ;
+                  sh:message "S7: an application runs as one application runtime: process, browser, serverless function, mobile app, desktop app or script. Two runtimes are two containers; a data boundary makes it a data store." ] ;
+    sh:property [ sh:path c4:runtimeBoundary ; sh:minCount 1 ; sh:severity sh:Warning ;
+                  sh:message "S7: say what the container runs as (c4:runtimeBoundary; runtime in the MODEL): process, browser, function, mobile, desktop or script." ] .
+c4s:DataStoreRuntimeShape a sh:NodeShape ;
+    rdfs:comment "C4 rule S7/S8: a data store is exactly one data boundary (a schema, not a server; a queue or topic, not a broker)."@en ;
+    sh:targetClass c4:DataStore ;
+    sh:property [ sh:path c4:runtimeBoundary ; sh:maxCount 1 ;
+                  sh:in ( c4:DatabaseSchema c4:Bucket c4:Directory c4:Queue c4:Topic c4:KeySpace c4:SearchIndex ) ;
+                  sh:message "S8: a data store is one data boundary: a database schema, a bucket, a directory, a queue, a topic, a keyspace or a search index. An application runtime makes it an application." ] ;
+    sh:property [ sh:path c4:runtimeBoundary ; sh:minCount 1 ; sh:severity sh:Warning ;
+                  sh:message "S8: say what the data store is (c4:runtimeBoundary; runtime in the MODEL): schema, bucket, directory, queue, topic, keyspace or index." ] .
+
+# S10: the classification test, when given, agrees with the type
+c4s:PersonTestShape a sh:NodeShape ; sh:targetClass c4:Person ;
+    sh:property [ sh:path c4:classifiedBy ; sh:maxCount 1 ; sh:in ( c4:HumanRoleTest ) ; sh:message "S10: a person is decided by the human-role test." ] .
+c4s:SystemTestShape a sh:NodeShape ; sh:targetClass c4:SoftwareSystem ;
+    sh:property [ sh:path c4:classifiedBy ; sh:maxCount 1 ; sh:in ( c4:OwnershipTest ) ; sh:message "S10: a software system is decided by the ownership test." ] ;
+    sh:property [ sh:path c4:owner ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:message "A software system has one owner (c4:owner), a team." ] .
+c4s:ApplicationTestShape a sh:NodeShape ; sh:targetClass c4:Application ;
+    sh:property [ sh:path c4:classifiedBy ; sh:maxCount 1 ; sh:in ( c4:SeparatelyRunnableTest ) ; sh:message "S10: an application container is decided by the runs-separately test." ] .
+c4s:DataStoreTestShape a sh:NodeShape ; sh:targetClass c4:DataStore ;
+    sh:property [ sh:path c4:classifiedBy ; sh:maxCount 1 ; sh:in ( c4:HoldsDataTest ) ; sh:message "S10: a data store is decided by the holds-data test." ] .
+c4s:ComponentTestShape a sh:NodeShape ; sh:targetClass c4:Component ;
+    sh:property [ sh:path c4:classifiedBy ; sh:maxCount 1 ; sh:in ( c4:InterfaceTest ) ; sh:message "S10: a component is decided by the behind-interface test." ] ;
+    sh:property [ sh:path c4:interface ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:message "A component has one interface (c4:interface): its entry point." ] .
+c4s:CodeTestShape a sh:NodeShape ; sh:targetClass c4:CodeElement ;
+    sh:property [ sh:path c4:classifiedBy ; sh:maxCount 1 ; sh:in ( c4:NamedCodeTest ) ; sh:message "S10: a code element is decided by the named-code test." ] .
+c4s:EvidenceShape a sh:NodeShape ; sh:targetSubjectsOf c4:classificationEvidence ;
+    sh:property [ sh:path c4:classificationEvidence ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path c4:classifiedBy ; sh:minCount 1 ; sh:message "Evidence (c4:classificationEvidence) is evidence for a classification test (c4:classifiedBy): name the test." ] .
+
 # N1: every box says what it does (the book's review checklist: "do you understand what every element does?")
 c4s:DescribedElementShape a sh:NodeShape ;
     rdfs:comment "C4 rule N1: people, software systems, containers and components have a short description. A warning: the model is still C4 without it, but a reader cannot tell what the box does."@en ;
@@ -149,6 +187,7 @@ c4s:RelationshipShape a sh:NodeShape ;
     sh:property [ sh:path c4:target ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:Element ; sh:message "A relationship has exactly one target element." ] ;
     sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:message "A relationship says what happens along it (one rdfs:label)." ] ;
     sh:property [ sh:path c4:summaryLabel ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path c4:technology ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:message "R5: a relationship has at most one technology: the protocol it uses (JSON/HTTPS, gRPC, JDBC)." ] ;
     sh:property [ sh:path c4:inVariant ; sh:class c4:Variant ] ;
     sh:property [ sh:path schema:image ; sh:class schema:ImageObject ] .
 
