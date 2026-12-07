@@ -83,7 +83,7 @@ you describe in the chat instead of a repository.
 
 | Tool | Does |
 |---|---|
-| `get_method` | Method, MODEL schema, ontology summary (`part`: method, schema, ontology, all). |
+| `get_method` | Method, MODEL schema, ontology summary (`part`: method, schema, ontology, all), and the C4 semantics and rules (`part`: semantics, not in all). |
 | `github_tree` | Files of a public repository at a ref, to a depth; vendored and generated folders collapsed. |
 | `github_read_file` | A file or a line range, with line numbers (up to 1,000 lines a call). |
 | `github_search` | Paths and contents of up to 200 small text files per call, substring or regex. |

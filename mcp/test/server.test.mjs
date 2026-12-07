@@ -79,6 +79,8 @@ for (const transport of ['stdio', 'http']) {
       assert.ok(t.includes('import_schema') && t.includes('c4d:Entity'), 'the data layer: method and ontology');
       const s = textOf(await c.callTool({ name: 'get_method', arguments: { part: 'ontology' } }));
       assert.ok(s.startsWith('## Ontology summary') && s.length < 20000, 'ontology summary: ' + s.length);
+      const sem = textOf(await c.callTool({ name: 'get_method', arguments: { part: 'semantics' } }));
+      assert.ok(sem.startsWith('# C4 semantics') && sem.includes('| S1 |') && sem.includes('same-process test'), 'the C4 semantics and rules');
     });
 
     test('validate_model passes the example (validator, SHACL, layout)', async () => {

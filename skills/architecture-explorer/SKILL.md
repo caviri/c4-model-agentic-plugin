@@ -10,6 +10,7 @@ Produces one HTML file that opens from disk and lets a reader drill from the sys
 Files in this skill (`${CLAUDE_PLUGIN_ROOT}/skills/architecture-explorer/`):
 
 - `templates/explorer.html`: the template, shipped with a placeholder model.
+- `references/c4-semantics.md`: the C4 model's definitions and diagrams after Simon Brown's book, and the numbered rules (structure, relationships, notation, views, deployment) a model conforms to, with where each is checked. The source of truth the other guides apply.
 - `references/modelling.md`: what each type means in C4 (person, software system, external and neighbouring system, container, data store, component, code element, state), with a test for each, how to draw relationships and scenarios, the usual mistakes and a review checklist, on the example project. Read it before planning a model.
 - `references/coherence-rules.md`: the coherence rules (flows, data, infrastructure, lifecycles), how to run them (`scripts/check-coherence.mjs`), finding ids and dismissals, the page's Issues area and the agent loop.
 - `references/data-model.md`: schema of the MODEL block, including use cases and extension terms. Read it before writing a model.
@@ -32,7 +33,7 @@ An understanding of the project, as produced by the `explore-project` skill: act
 
 ### 1. Plan the model
 
-Read `references/modelling.md` first: it decides what is a container, a data store, a component or a code element, and which mistakes to avoid. Then, from the project understanding, decide:
+Read `references/c4-semantics.md` (the definitions and rules) and `references/modelling.md` first: the latter decides what is a container, a data store, a component or a code element, and which mistakes to avoid. Then, from the project understanding, decide:
 
 - The system box, the people who use it, the externals it depends on.
 - Containers and stores (things that run or are deployed separately).

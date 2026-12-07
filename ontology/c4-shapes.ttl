@@ -89,6 +89,60 @@ c4s:ComponentShape a sh:NodeShape ;
     sh:property [ sh:path dcterms:isPartOf ; sh:class c4:Container ;
                   sh:message "In C4 a component is part of a container (or data store)." ] .
 
+# The C4 semantics: the rules of skills/architecture-explorer/references/c4-semantics.md that SHACL Core can check.
+# Each shape names its rule id (S = structure, N = notation). R1 and R2 (no relationship between a box and its own
+# ancestor, descendant or itself) need a transitive comparison that SHACL Core lacks; the explorer's validator checks them.
+
+# S4: code belongs to a component
+c4s:CodeElementShape a sh:NodeShape ;
+    rdfs:comment "C4 rule S4: a code element implements a component, so it is part of one."@en ;
+    sh:targetClass c4:CodeElement ;
+    sh:property [ sh:path dcterms:isPartOf ; sh:class c4:Component ;
+                  sh:message "S4: in C4 a code element is part of a component. Add the component that groups it, or make it a component." ] .
+
+# S1: people and software systems are the top level of a model
+c4s:TopLevelShape a sh:NodeShape ;
+    rdfs:comment "C4 rule S1: people and software systems are not inside anything; only the model holds them."@en ;
+    sh:targetClass c4:Person , c4:SoftwareSystem ;
+    sh:property [ sh:path dcterms:isPartOf ; sh:class c4:Model ;
+                  sh:message "S1: in C4 a person or a software system is top-level: part of the model, inside no other element." ] .
+
+# S5: someone else's system, and a person, are opaque boxes
+c4s:OpaqueElementShape a sh:NodeShape ;
+    rdfs:comment "C4 rule S5: a person, an external system and a neighbouring system are drawn as one box; their insides belong to their own model."@en ;
+    sh:targetClass c4:Person , c4:ExternalSystem , c4:SiblingSystem ;
+    sh:property [ sh:path [ sh:inversePath dcterms:isPartOf ] ; sh:maxCount 0 ;
+                  sh:message "S5: a person, an external system or a neighbouring system has no parts: it is one opaque box. Say in its description what the system uses it for." ] .
+
+# S6: the level follows from the type
+c4s:PersonLevelShape a sh:NodeShape ;
+    sh:targetClass c4:Person , c4:SoftwareSystem ;
+    sh:property [ sh:path c4:level ; sh:hasValue 1 ; sh:message "S6: people and software systems are at level 1 (system context)." ] .
+c4s:ContainerLevelShape a sh:NodeShape ;
+    sh:targetClass c4:Container ;
+    sh:property [ sh:path c4:level ; sh:hasValue 2 ; sh:message "S6: containers and data stores are at level 2." ] .
+c4s:ComponentLevelShape a sh:NodeShape ;
+    sh:targetClass c4:Component ;
+    sh:property [ sh:path c4:level ; sh:hasValue 3 ; sh:message "S6: components are at level 3." ] .
+c4s:CodeLevelShape a sh:NodeShape ;
+    sh:targetClass c4:CodeElement ;
+    sh:property [ sh:path c4:level ; sh:hasValue 4 ; sh:message "S6: code elements are at level 4." ] .
+
+# N1: every box says what it does (the book's review checklist: "do you understand what every element does?")
+c4s:DescribedElementShape a sh:NodeShape ;
+    rdfs:comment "C4 rule N1: people, software systems, containers and components have a short description. A warning: the model is still C4 without it, but a reader cannot tell what the box does."@en ;
+    sh:targetClass c4:Person , c4:SoftwareSystem , c4:Container , c4:Component ;
+    sh:property [ sh:path dcterms:description ; sh:minCount 1 ; sh:severity sh:Warning ;
+                  sh:message "N1: give the element a short description of what it does (for a data store, what it holds)." ] .
+
+# N2: containers name their technology. (Components should too when it says something, but that stays a hint:
+# any SHACL result, even sh:Info, makes a report not conform.)
+c4s:ContainerTechnologyShape a sh:NodeShape ;
+    rdfs:comment "C4 rule N2: a container's technology is part of what it is (the book's container diagram: name, technology, description)."@en ;
+    sh:targetClass c4:Container ;
+    sh:property [ sh:path c4:technology ; sh:minCount 1 ; sh:severity sh:Warning ;
+                  sh:message "N2: name the container's technology (c4:technology): its language and framework, or its product and kind of store." ] .
+
 c4s:RelationshipShape a sh:NodeShape ;
     sh:targetClass c4:Relationship ;
     sh:property [ sh:path c4:source ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:Element ; sh:message "A relationship has exactly one source element." ] ;
@@ -549,10 +603,8 @@ c4s:InfrastructureNodeShape a sh:NodeShape ;
 c4s:DeploymentRelationshipShape a sh:NodeShape ;
     sh:targetClass c4:DeploymentRelationship ;
     sh:property [ sh:path c4:deploymentSource ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:or ( [ sh:class c4:DeploymentNode ] [ sh:class c4:InfrastructureNode ] [ sh:class c4:ContainerInstance ] [ sh:class c4:SoftwareSystemInstance ] ) ;
-                  sh:message "A deployment relationship starts at one deployment node, infrastructure node or instance." ] ;
+                  sh:message "A deployment relationship starts at exactly one resource: a deployment node, infrastructure node or instance (the exporter only writes those; SHACL Core without sh:or cannot list the four classes)." ] ;
     sh:property [ sh:path c4:deploymentTarget ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:or ( [ sh:class c4:DeploymentNode ] [ sh:class c4:InfrastructureNode ] [ sh:class c4:ContainerInstance ] [ sh:class c4:SoftwareSystemInstance ] ) ;
-                  sh:message "A deployment relationship ends at one deployment node, infrastructure node or instance." ] ;
+                  sh:message "A deployment relationship ends at exactly one resource: a deployment node, infrastructure node or instance." ] ;
     sh:property [ sh:path rdfs:label ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
     sh:property [ sh:path c4:environment ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c4:DeploymentEnvironment ] .

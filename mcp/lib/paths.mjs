@@ -13,6 +13,8 @@ export const MCP_ROOT = resolve(here, '..');
 export const FILES = {
   template: join(REPO_ROOT, 'skills/architecture-explorer/templates/explorer.html'),
   dataModel: join(REPO_ROOT, 'skills/architecture-explorer/references/data-model.md'),
+  c4Semantics: join(REPO_ROOT, 'skills/architecture-explorer/references/c4-semantics.md'),
+  modelling: join(REPO_ROOT, 'skills/architecture-explorer/references/modelling.md'),
   rdfGraph: join(REPO_ROOT, 'skills/architecture-explorer/references/rdf-graph.md'),
   features: join(REPO_ROOT, 'skills/architecture-explorer/references/features.md'),
   exploreSkill: join(REPO_ROOT, 'skills/explore-project/SKILL.md'),

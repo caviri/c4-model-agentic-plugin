@@ -45,6 +45,14 @@ ask "what did I get wrong?". If the user says "just go", proceed with the defaul
 
 ## 3. Map the structure (C4, outside in)
 
+Before planning the model, call `get_method` with part `semantics` once: what each level means, and the
+rules a model conforms to (also the
+resource `c4-explorer://reference/c4-semantics.md`); the tests per type and the usual mistakes in
+`c4-explorer://reference/modelling.md`. In short: a container is one application or one data store whose
+technologies can share a process ("Java and MySQL" is two containers); a data store is a schema, a bucket, a
+queue or a topic, not a server or a broker; ownership, not hosting, decides between a container and an
+external system; layers, bounded contexts and libraries are groupings, not levels.
+
 - **Level 1, context.** People (roles, not individuals) and external systems. Find them from auth and role
   code, outbound HTTP clients, SDK imports, webhooks, env vars.
 - **Level 2, containers.** Each separately deployed or run unit: apps, services, workers, databases,
@@ -62,8 +70,8 @@ Useful `github_search` queries: `services:` (compose), `@app.get|@router.|app.us
 `DATABASE_URL|REDIS_URL|S3_|BUCKET` (datastores), `require_role|is_admin|permission` (actors),
 `status|state|enum|transition` (state machines). Narrow with `path` or `glob` (`*.py`).
 
-Shapes that are not "a set of services": a **library** (context = the apps that import it; containers =
-public API, core, adapters), a **CLI** (actors = user and CI; containers = the binary plus what it reads
+Shapes that are not "a set of services": a **library** (context = the apps that import it; one container,
+the package as installed; components = public API, core, adapters; C4 suits libraries less well than systems), a **CLI** (actors = user and CI; containers = the binary plus what it reads
 and writes), a **data pipeline** (containers = stages and stores; formats on the edges), a **monorepo**
 (levels 1–2 for everything, level 3 only where asked).
 

@@ -4,6 +4,30 @@ All notable changes to this plugin. The format follows [Keep a Changelog](https:
 versions follow [Semantic Versioning](https://semver.org/). A release is cut by tagging `vX.Y.Z` once the section below
 carries its date: see [Releases](docs/development.md#releases).
 
+## [Unreleased]
+
+### C4 semantics
+
+- **`references/c4-semantics.md`**: the C4 model's abstractions and diagrams after Simon Brown's book *The C4 Model*
+  (O'Reilly, 2026), and numbered rules (structure S, relationships R, notation N, views V, deployment D), each with
+  its severity and where it is checked. The other guides apply it; the MCP server serves it (`get_method` part
+  `semantics`, resource `c4-explorer://reference/c4-semantics.md`, and `modelling.md` as a resource too).
+- **SHACL**: new shapes for rules S1 (people and systems are top-level), S4 (code is part of a component), S5 (people,
+  external and neighbouring systems have no parts), S6 (level matches type), N1 (description, warning) and N2
+  (container technology, warning).
+- **modelling.md**: the book's same-process test, a single-page app and its static content as two containers (the
+  web server goes in the deployment), queues and topics rather than the broker as data stores, prepositions and
+  protocols on relationships, groupings (bounded contexts, layers, microservices) instead of extra levels.
+- **Example**: `examples/internet-banking-system`, the book's Internet Banking System as an explorer model, with
+  components, code, three scenarios and a development and a live deployment.
+
+### Fixed
+
+- `c4-shapes.ttl`: the deployment relationship shape used `sh:or`, which rete-graph does not skip; every deployment
+  relationship was reported as a violation.
+- The chat method (`mcp/lib/method.md`) modelled a library's API, core and adapters as containers; they are
+  components of one container.
+
 ## [0.1.0] - 2026-12-04
 
 The first release.

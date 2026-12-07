@@ -1,0 +1,1128 @@
+# Internet Banking System architecture · terms: https://caviri.github.io/c4-model-agentic-plugin/ontology/c4 , https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view , https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data
+@prefix c4: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4#> .
+@prefix c4v: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix schema: <https://schema.org/> .
+@prefix c4d: <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#> .
+@prefix : <urn:architecture:internet-banking-system:> .
+
+:model:internet-banking-system a c4:Model ;
+    dcterms:title "Internet Banking System architecture" ;
+    rdfs:label "Internet Banking System" ;
+    dcterms:description "The worked example of the C4 model, adapted from Simon Brown's book \"The C4 Model\" (O'Reilly, 2026) and c4model.com. Personal banking customers view their accounts, download statements and make payments online; the bank's existing Core Banking System keeps the banking data. Start at L1 (the system context), open the system for its five containers, open the Backend for its components, and the Core Banking System adapter for its code. The Dynamic tab walks through sign-in, viewing accounts and downloading a statement; Deployment shows the development and live environments. This model is based on a description, not on code: no box links to a file." ;
+    dcterms:identifier "internet-banking-system" ;
+    dcterms:conformsTo <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4>,
+        <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view>,
+        <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data> ;
+    c4v:subtitle "examples/internet-banking-system · Big Bank (fictional)" ;
+    c4v:toolbarTitle "Architecture map" ;
+    c4v:startLevel 1 ;
+    c4v:defaultPins ( :customer :spa :backend :security :cbs-adapter :core-banking :statements ) ;
+    c4v:dismissal :dismissal:1 ;
+    dcterms:hasPart :customer, :ibs, :core-banking, :ses .
+
+:dismissal:1 a c4v:Dismissal ;
+    c4v:coherenceRule "data.read-never-written" ;
+    c4v:focusKey "entity:credentials" ;
+    dcterms:description "Credentials are created at registration, a flow the book does not describe and this model leaves out." ;
+    c4v:order 1 .
+
+:customer a c4:Element, c4:Person ;
+    rdfs:label "Personal Banking Customer" ;
+    dcterms:identifier "customer" ;
+    dcterms:description "A customer of the bank, with one or more personal bank accounts, who views balances, downloads statements and makes payments online." ;
+    c4:summary "views balances · pays" ;
+    c4:tag "PERSON" ;
+    c4:level 1 ;
+    dcterms:isPartOf :model:internet-banking-system ;
+    c4v:order 1 ;
+    c4v:icon "user" ;
+    c4:uses :spa, :static .
+
+:ibs a c4:Element, c4:SoftwareSystem ;
+    rdfs:label "Internet Banking System" ;
+    dcterms:identifier "ibs" ;
+    dcterms:description "Lets customers view information about their bank accounts, download statements and make payments over the web. The system in scope: one team builds and owns it." ;
+    c4:summary "accounts · statements · payments" ;
+    c4:tag "SOFTWARE SYSTEM" ;
+    c4:level 1 ;
+    c4:note "It is not a bank: accounts, customers and transactions stay in the Core Banking System; this system only offers a way to use them online." ;
+    dcterms:isPartOf :model:internet-banking-system ;
+    c4v:order 2 ;
+    c4v:style "highlight" ;
+    c4v:icon "tabler:building-bank" ;
+    dcterms:hasPart :spa, :static, :backend, :database, :statements .
+
+:core-banking a c4:Element, c4:SoftwareSystem, c4:SiblingSystem ;
+    rdfs:label "Core Banking System" ;
+    dcterms:identifier "core-banking" ;
+    dcterms:description "The bank's system of record for customers, accounts and transactions: an off-the-shelf product, run by its own team in the bank's data centre. Offers an XML/HTTPS API." ;
+    c4:summary "accounts · transactions" ;
+    c4:tag "SOFTWARE SYSTEM · OFF-THE-SHELF" ;
+    c4:level 1 ;
+    c4:note "Slow when asked for transactions older than one year: the reason the Internet Banking System caches statements." ;
+    dcterms:isPartOf :model:internet-banking-system ;
+    c4v:order 3 ;
+    c4v:icon "database" .
+
+:ses a c4:Element, c4:SoftwareSystem, c4:ExternalSystem ;
+    rdfs:label "Amazon SES" ;
+    dcterms:identifier "ses" ;
+    dcterms:description "Amazon Simple Email Service: the e-mail delivery service the bank already uses through its AWS contract: multi-factor authentication codes, fraud alerts, notifications of payments." ;
+    c4:summary "sends e-mail" ;
+    c4:tag "SOFTWARE SYSTEM · AWS" ;
+    c4:level 1 ;
+    rdfs:seeAlso <https://aws.amazon.com/ses/> ;
+    dcterms:isPartOf :model:internet-banking-system ;
+    c4v:order 4 ;
+    c4v:icon "mail" ;
+    c4:uses :customer .
+
+:spa a c4:Element, c4:Container ;
+    rdfs:label "Single-Page Application" ;
+    dcterms:identifier "spa" ;
+    dcterms:description "All of the Internet Banking functionality for customers, running in their web browser." ;
+    c4:summary "UI in the browser" ;
+    c4:tag "CONTAINER · JAVASCRIPT + ANGULAR" ;
+    c4:level 2 ;
+    c4:technology "JavaScript", "Angular" ;
+    c4v:technologyList ( "JavaScript" "Angular" ) ;
+    dcterms:isPartOf :ibs ;
+    c4v:order 5 ;
+    c4v:icon "si:angular" ;
+    c4:uses :signin-api, :accounts-api, :statement-api .
+
+:static a c4:Element, c4:Container, c4:DataStore ;
+    rdfs:label "Static Content" ;
+    dcterms:identifier "static" ;
+    dcterms:description "The built single-page application: the HTML, CSS and JavaScript files a browser loads before the UI can start." ;
+    c4:summary "HTML · CSS · JS" ;
+    c4:tag "DATA STORE · DIRECTORY" ;
+    c4:level 2 ;
+    c4:technology "HTML", "CSS", "JavaScript" ;
+    c4v:technologyList ( "HTML" "CSS" "JavaScript" ) ;
+    dcterms:isPartOf :ibs ;
+    c4v:order 6 ;
+    c4v:icon "folder" .
+
+:backend a c4:Element, c4:Container ;
+    rdfs:label "Backend API" ;
+    dcterms:identifier "backend" ;
+    dcterms:description "Provides Internet Banking functionality to the UI as a JSON/HTTPS API. The only part reachable from the internet that talks to the Core Banking System, so it can be secured with firewalls and network zones." ;
+    c4:summary "JSON/HTTPS API" ;
+    c4:tag "CONTAINER · JAVA + SPRING BOOT" ;
+    c4:level 2 ;
+    c4:technology "Java", "Spring Boot" ;
+    c4v:technologyList ( "Java" "Spring Boot" ) ;
+    dcterms:isPartOf :ibs ;
+    c4v:order 7 ;
+    c4v:style "highlight" ;
+    c4v:icon "si:springboot" ;
+    dcterms:hasPart :signin-api, :accounts-api, :statement-api, :security, :email, :statement, :cbs-adapter .
+
+:database a c4:Element, c4:Container, c4:DataStore ;
+    rdfs:label "Credentials Database" ;
+    dcterms:identifier "database" ;
+    dcterms:description "Stores the customers' sign-in credentials. Kept here rather than in the Core Banking System, which is an off-the-shelf product that is costly to change." ;
+    c4:summary "usernames · password hashes" ;
+    c4:tag "DATA STORE · MYSQL SCHEMA" ;
+    c4:level 2 ;
+    c4:technology "MySQL" ;
+    dcterms:isPartOf :ibs ;
+    c4v:order 8 ;
+    c4v:icon "si:mysql" .
+
+:statements a c4:Element, c4:Container, c4:DataStore ;
+    rdfs:label "Statement Store" ;
+    dcterms:identifier "statements" ;
+    dcterms:description "Caches the PDF statements the backend has generated, so that customers do not wait on the Core Banking System for old transactions." ;
+    c4:summary "cached PDF statements" ;
+    c4:tag "DATA STORE · AMAZON S3 BUCKET" ;
+    c4:level 2 ;
+    c4:technology "Amazon S3" ;
+    dcterms:isPartOf :ibs ;
+    c4v:order 9 ;
+    c4v:icon "tabler:bucket" .
+
+:signin-api a c4:Element, c4:Component ;
+    rdfs:label "Sign In API" ;
+    dcterms:identifier "signin-api" ;
+    dcterms:description "Lets customers sign in to the Internet Banking System." ;
+    c4:summary "sign-in endpoint" ;
+    c4:tag "COMPONENT · SPRING MVC CONTROLLER" ;
+    c4:level 3 ;
+    c4:technology "Spring Web MVC" ;
+    dcterms:isPartOf :backend ;
+    c4v:order 10 ;
+    c4:uses :security .
+
+:accounts-api a c4:Element, c4:Component ;
+    rdfs:label "Accounts Summary API" ;
+    dcterms:identifier "accounts-api" ;
+    dcterms:description "Gives customers a summary of their bank accounts." ;
+    c4:summary "accounts endpoint" ;
+    c4:tag "COMPONENT · SPRING MVC CONTROLLER" ;
+    c4:level 3 ;
+    c4:technology "Spring Web MVC" ;
+    dcterms:isPartOf :backend ;
+    c4v:order 11 ;
+    c4:uses :security, :cbs-adapter-if .
+
+:statement-api a c4:Element, c4:Component ;
+    rdfs:label "Statement API" ;
+    dcterms:identifier "statement-api" ;
+    dcterms:description "Lets customers download a statement for a period as a PDF file." ;
+    c4:summary "statements endpoint" ;
+    c4:tag "COMPONENT · SPRING MVC CONTROLLER" ;
+    c4:level 3 ;
+    c4:technology "Spring Web MVC" ;
+    dcterms:isPartOf :backend ;
+    c4v:order 12 ;
+    c4:uses :security, :statement .
+
+:security a c4:Element, c4:Component ;
+    rdfs:label "Security Component" ;
+    dcterms:identifier "security" ;
+    dcterms:description "Validates credentials against the Credentials Database, issues session tokens and validates them on every request. Sends e-mail when multi-factor authentication is on or a sign-in comes from a new location." ;
+    c4:summary "credentials · tokens" ;
+    c4:tag "COMPONENT · SPRING BEAN" ;
+    c4:level 3 ;
+    c4:technology "Spring" ;
+    dcterms:isPartOf :backend ;
+    c4v:order 13 ;
+    c4:uses :email, :database .
+
+:email a c4:Element, c4:Component ;
+    rdfs:label "E-mail Component" ;
+    dcterms:identifier "email" ;
+    dcterms:description "Sends e-mails to customers through Amazon Simple Email Service." ;
+    c4:summary "sends e-mail" ;
+    c4:tag "COMPONENT · SPRING BEAN" ;
+    c4:level 3 ;
+    c4:technology "Spring", "AWS SDK for Java" ;
+    c4v:technologyList ( "Spring" "AWS SDK for Java" ) ;
+    dcterms:isPartOf :backend ;
+    c4v:order 14 ;
+    c4:uses :ses .
+
+:statement a c4:Element, c4:Component ;
+    rdfs:label "Statement Component" ;
+    dcterms:identifier "statement" ;
+    dcterms:description "Returns a statement from the Statement Store when it has been generated before; otherwise generates it from the transactions the Core Banking System returns, and caches it." ;
+    c4:summary "cache or generate" ;
+    c4:tag "COMPONENT · SPRING BEAN" ;
+    c4:level 3 ;
+    c4:technology "Spring", "AWS SDK for Java" ;
+    c4v:technologyList ( "Spring" "AWS SDK for Java" ) ;
+    dcterms:isPartOf :backend ;
+    c4v:order 15 ;
+    c4:uses :cbs-adapter-if, :statements .
+
+:cbs-adapter a c4:Element, c4:Component ;
+    rdfs:label "Core Banking Adapter" ;
+    dcterms:identifier "cbs-adapter" ;
+    dcterms:description "The Core Banking System adapter, a facade onto the Core Banking System: turns requests of the backend into XML calls and their XML answers into the backend's domain classes." ;
+    c4:summary "XML requests · responses" ;
+    c4:tag "COMPONENT · SPRING BEAN" ;
+    c4:level 3 ;
+    c4:technology "Spring" ;
+    dcterms:isPartOf :backend ;
+    c4v:order 16 ;
+    dcterms:hasPart :cbs-adapter-if, :cbs-adapter-impl, :cbs-connection, :accounts-request, :accounts-response .
+
+:cbs-adapter-if a c4:Element, c4:CodeElement ;
+    rdfs:label "CoreBankingSystemAdapter" ;
+    dcterms:identifier "cbs-adapter-if" ;
+    dcterms:description "The public interface other components call: the contract of the component." ;
+    c4:summary "the component's contract" ;
+    c4:tag "INTERFACE · PUBLIC" ;
+    c4:level 4 ;
+    dcterms:isPartOf :cbs-adapter ;
+    c4v:order 17 ;
+    c4:uses :cbs-adapter-impl .
+
+:cbs-adapter-impl a c4:Element, c4:CodeElement ;
+    rdfs:label "CoreBankingSystemAdapterImpl" ;
+    dcterms:identifier "cbs-adapter-impl" ;
+    dcterms:description "The implementation behind the interface, hidden inside the package. Builds a request object per call and hands it to a pooled connection." ;
+    c4:summary "implements the contract" ;
+    c4:tag "CLASS · PACKAGE-PRIVATE" ;
+    c4:level 4 ;
+    dcterms:isPartOf :cbs-adapter ;
+    c4v:order 18 ;
+    c4:uses :accounts-request, :cbs-connection, :accounts-response .
+
+:cbs-connection a c4:Element, c4:CodeElement ;
+    rdfs:label "CoreBankingSystemConnection" ;
+    dcterms:identifier "cbs-connection" ;
+    dcterms:description "Creates and pools connections to the Core Banking System; sends XML requests and receives XML responses." ;
+    c4:summary "pooled XML/HTTPS" ;
+    c4:tag "CLASS" ;
+    c4:level 4 ;
+    dcterms:isPartOf :cbs-adapter ;
+    c4v:order 19 ;
+    c4:uses :core-banking .
+
+:accounts-request a c4:Element, c4:CodeElement ;
+    rdfs:label "BankAccountsRequest" ;
+    dcterms:identifier "accounts-request" ;
+    dcterms:description "Formats the XML document that asks for the bank accounts a customer owns. One such class per kind of request." ;
+    c4:summary "request → XML" ;
+    c4:tag "CLASS" ;
+    c4:level 4 ;
+    dcterms:isPartOf :cbs-adapter ;
+    c4v:order 20 .
+
+:accounts-response a c4:Element, c4:CodeElement ;
+    rdfs:label "BankAccountsResponse" ;
+    dcterms:identifier "accounts-response" ;
+    dcterms:description "Deserialises the Core Banking System's XML answer into the backend's own domain classes. One such class per kind of response." ;
+    c4:summary "XML → domain" ;
+    c4:tag "CLASS" ;
+    c4:level 4 ;
+    dcterms:isPartOf :cbs-adapter ;
+    c4v:order 21 .
+
+:rel:1 a c4:Relationship ;
+    c4:source :customer ;
+    c4:target :spa ;
+    rdfs:label "views accounts + pays using" ;
+    c4:summaryLabel "views accounts + pays using" ;
+    c4v:order 1 ;
+    c4v:style "accent" .
+
+:rel:2 a c4:Relationship ;
+    c4:source :customer ;
+    c4:target :static ;
+    rdfs:label "loads the UI from · HTTPS" ;
+    c4v:order 2 ;
+    c4v:style "accent" .
+
+:rel:3 a c4:Relationship ;
+    c4:source :ses ;
+    c4:target :customer ;
+    rdfs:label "sends e-mails to" ;
+    c4v:order 3 ;
+    c4v:dashed true .
+
+:rel:4 a c4:Relationship ;
+    c4:source :spa ;
+    c4:target :signin-api ;
+    rdfs:label "signs in with · JSON/HTTPS" ;
+    c4:summaryLabel "makes API calls to · JSON/HTTPS" ;
+    c4v:order 4 .
+
+:rel:5 a c4:Relationship ;
+    c4:source :spa ;
+    c4:target :accounts-api ;
+    rdfs:label "gets accounts from · JSON/HTTPS" ;
+    c4:summaryLabel "makes API calls to · JSON/HTTPS" ;
+    c4v:order 5 .
+
+:rel:6 a c4:Relationship ;
+    c4:source :spa ;
+    c4:target :statement-api ;
+    rdfs:label "gets statements from · JSON/HTTPS" ;
+    c4:summaryLabel "makes API calls to · JSON/HTTPS" ;
+    c4v:order 6 .
+
+:rel:7 a c4:Relationship ;
+    c4:source :signin-api ;
+    c4:target :security ;
+    rdfs:label "validates credentials using" ;
+    c4v:order 7 .
+
+:rel:8 a c4:Relationship ;
+    c4:source :accounts-api ;
+    c4:target :security ;
+    rdfs:label "validates token using" ;
+    c4v:order 8 .
+
+:rel:9 a c4:Relationship ;
+    c4:source :statement-api ;
+    c4:target :security ;
+    rdfs:label "validates token using" ;
+    c4v:order 9 .
+
+:rel:10 a c4:Relationship ;
+    c4:source :security ;
+    c4:target :email ;
+    rdfs:label "sends alerts using" ;
+    c4v:order 10 .
+
+:rel:11 a c4:Relationship ;
+    c4:source :accounts-api ;
+    c4:target :cbs-adapter-if ;
+    rdfs:label "gets accounts using" ;
+    c4v:order 11 .
+
+:rel:12 a c4:Relationship ;
+    c4:source :statement-api ;
+    c4:target :statement ;
+    rdfs:label "gets statement from" ;
+    c4v:order 12 .
+
+:rel:13 a c4:Relationship ;
+    c4:source :statement ;
+    c4:target :cbs-adapter-if ;
+    rdfs:label "gets transactions using" ;
+    c4v:order 13 .
+
+:rel:14 a c4:Relationship ;
+    c4:source :cbs-adapter-if ;
+    c4:target :cbs-adapter-impl ;
+    rdfs:label "dispatches to" ;
+    c4v:order 14 .
+
+:rel:15 a c4:Relationship ;
+    c4:source :cbs-adapter-impl ;
+    c4:target :accounts-request ;
+    rdfs:label "builds" ;
+    c4v:order 15 .
+
+:rel:16 a c4:Relationship ;
+    c4:source :cbs-adapter-impl ;
+    c4:target :cbs-connection ;
+    rdfs:label "sends requests via" ;
+    c4v:order 16 .
+
+:rel:17 a c4:Relationship ;
+    c4:source :cbs-adapter-impl ;
+    c4:target :accounts-response ;
+    rdfs:label "reads answers with" ;
+    c4v:order 17 .
+
+:rel:18 a c4:Relationship ;
+    c4:source :security ;
+    c4:target :database ;
+    rdfs:label "reads credentials from · JDBC" ;
+    c4:summaryLabel "reads from + writes to · JDBC" ;
+    c4v:order 18 .
+
+:rel:19 a c4:Relationship ;
+    c4:source :statement ;
+    c4:target :statements ;
+    rdfs:label "reads + writes PDFs in · S3 API" ;
+    c4:summaryLabel "reads + writes PDFs in · S3 API" ;
+    c4v:order 19 .
+
+:rel:20 a c4:Relationship ;
+    c4:source :email ;
+    c4:target :ses ;
+    rdfs:label "sends e-mail using · AWS SES API" ;
+    c4:summaryLabel "sends e-mail using · AWS SES API" ;
+    c4v:order 20 .
+
+:rel:21 a c4:Relationship ;
+    c4:source :cbs-connection ;
+    c4:target :core-banking ;
+    rdfs:label "makes API requests to · XML/HTTPS" ;
+    c4:summaryLabel "makes API requests to · XML/HTTPS" ;
+    c4v:order 21 .
+
+:scenario:sign-in a c4:Scenario ;
+    rdfs:label "Sign in" ;
+    dcterms:identifier "sign-in" ;
+    dcterms:description "The sign-in feature at the component level of the Backend (book, chapter 7): the UI submits credentials, the security component checks them against the database and issues a session token." ;
+    dcterms:isPartOf :model:internet-banking-system ;
+    c4:primaryActor :customer ;
+    c4:goal "Get into Internet Banking" ;
+    c4:trigger "The customer submits the sign-in form" ;
+    c4:precondition "The customer has credentials in the Credentials Database" ;
+    c4:outcome "The UI holds a session token for the customer" ;
+    c4v:order 1 ;
+    c4:hasStep :step:sign-in:1, :step:sign-in:2, :step:sign-in:3, :step:sign-in:4, :step:sign-in:5,
+        :step:sign-in:6, :step:sign-in:7, :step:sign-in:8, :step:sign-in:9, :step:sign-in:10 .
+
+:step:sign-in:1 a c4:Step ;
+    c4:inScenario :scenario:sign-in ;
+    schema:position 1 ;
+    c4:source :customer ;
+    c4:target :spa ;
+    rdfs:label "enters username + password" .
+
+:step:sign-in:2 a c4:Step ;
+    c4:inScenario :scenario:sign-in ;
+    schema:position 2 ;
+    c4:source :spa ;
+    c4:target :signin-api ;
+    rdfs:label "POST credentials · JSON/HTTPS" .
+
+:step:sign-in:3 a c4:Step ;
+    c4:inScenario :scenario:sign-in ;
+    schema:position 3 ;
+    c4:source :signin-api ;
+    c4:target :security ;
+    rdfs:label "validate(credentials)" .
+
+:step:sign-in:4 a c4:Step ;
+    c4:inScenario :scenario:sign-in ;
+    schema:position 4 ;
+    c4:source :security ;
+    c4:target :database ;
+    rdfs:label "SELECT user by username" ;
+    c4d:reads :field:credentials.username, :field:credentials.password_hash ;
+    c4v:readList ( :field:credentials.username :field:credentials.password_hash ) .
+
+:step:sign-in:5 a c4:Step ;
+    c4:inScenario :scenario:sign-in ;
+    schema:position 5 ;
+    c4:source :database ;
+    c4:target :security ;
+    rdfs:label "user record" ;
+    c4:isReply true .
+
+:step:sign-in:6 a c4:Step ;
+    c4:inScenario :scenario:sign-in ;
+    schema:position 6 ;
+    c4:source :security ;
+    c4:target :email ;
+    rdfs:label "when from a new location: alert" .
+
+:step:sign-in:7 a c4:Step ;
+    c4:inScenario :scenario:sign-in ;
+    schema:position 7 ;
+    c4:source :email ;
+    c4:target :ses ;
+    rdfs:label "SendEmail · AWS SES API" .
+
+:step:sign-in:8 a c4:Step ;
+    c4:inScenario :scenario:sign-in ;
+    schema:position 8 ;
+    c4:source :ses ;
+    c4:target :customer ;
+    rdfs:label "e-mail: new sign-in" .
+
+:step:sign-in:9 a c4:Step ;
+    c4:inScenario :scenario:sign-in ;
+    schema:position 9 ;
+    c4:source :security ;
+    c4:target :signin-api ;
+    rdfs:label "hash matches · session token" ;
+    c4:isReply true .
+
+:step:sign-in:10 a c4:Step ;
+    c4:inScenario :scenario:sign-in ;
+    schema:position 10 ;
+    c4:source :signin-api ;
+    c4:target :spa ;
+    rdfs:label "200 · session token" ;
+    c4:isReply true .
+
+:scenario:view-accounts a c4:Scenario ;
+    rdfs:label "View account balances" ;
+    dcterms:identifier "view-accounts" ;
+    dcterms:description "The UI asks for the customer's accounts; the Backend checks the token and asks the Core Banking System through its adapter, using one request and one response class." ;
+    dcterms:isPartOf :model:internet-banking-system ;
+    c4:primaryActor :customer ;
+    c4:goal "See the balance of every account" ;
+    c4:trigger "The customer opens the accounts page" ;
+    c4:precondition "The customer is signed in (a valid session token)" ;
+    c4:outcome "The UI shows the customer's accounts and balances" ;
+    c4v:order 2 ;
+    c4:hasStep :step:view-accounts:1, :step:view-accounts:2, :step:view-accounts:3, :step:view-accounts:4,
+        :step:view-accounts:5, :step:view-accounts:6, :step:view-accounts:7, :step:view-accounts:8,
+        :step:view-accounts:9, :step:view-accounts:10, :step:view-accounts:11 .
+
+:step:view-accounts:1 a c4:Step ;
+    c4:inScenario :scenario:view-accounts ;
+    schema:position 1 ;
+    c4:source :customer ;
+    c4:target :spa ;
+    rdfs:label "opens accounts page" .
+
+:step:view-accounts:2 a c4:Step ;
+    c4:inScenario :scenario:view-accounts ;
+    schema:position 2 ;
+    c4:source :spa ;
+    c4:target :accounts-api ;
+    rdfs:label "GET accounts · JSON/HTTPS" .
+
+:step:view-accounts:3 a c4:Step ;
+    c4:inScenario :scenario:view-accounts ;
+    schema:position 3 ;
+    c4:source :accounts-api ;
+    c4:target :security ;
+    rdfs:label "validate(token)" .
+
+:step:view-accounts:4 a c4:Step ;
+    c4:inScenario :scenario:view-accounts ;
+    schema:position 4 ;
+    c4:source :accounts-api ;
+    c4:target :cbs-adapter-if ;
+    rdfs:label "getBankAccounts(customer)" .
+
+:step:view-accounts:5 a c4:Step ;
+    c4:inScenario :scenario:view-accounts ;
+    schema:position 5 ;
+    c4:source :cbs-adapter-if ;
+    c4:target :cbs-adapter-impl ;
+    rdfs:label "getBankAccounts(customer)" .
+
+:step:view-accounts:6 a c4:Step ;
+    c4:inScenario :scenario:view-accounts ;
+    schema:position 6 ;
+    c4:source :cbs-adapter-impl ;
+    c4:target :accounts-request ;
+    rdfs:label "new BankAccountsRequest" .
+
+:step:view-accounts:7 a c4:Step ;
+    c4:inScenario :scenario:view-accounts ;
+    schema:position 7 ;
+    c4:source :cbs-adapter-impl ;
+    c4:target :cbs-connection ;
+    rdfs:label "send(request)" .
+
+:step:view-accounts:8 a c4:Step ;
+    c4:inScenario :scenario:view-accounts ;
+    schema:position 8 ;
+    c4:source :cbs-connection ;
+    c4:target :core-banking ;
+    rdfs:label "XML request · HTTPS" .
+
+:step:view-accounts:9 a c4:Step ;
+    c4:inScenario :scenario:view-accounts ;
+    schema:position 9 ;
+    c4:source :core-banking ;
+    c4:target :cbs-connection ;
+    rdfs:label "XML response" ;
+    c4:isReply true .
+
+:step:view-accounts:10 a c4:Step ;
+    c4:inScenario :scenario:view-accounts ;
+    schema:position 10 ;
+    c4:source :cbs-adapter-impl ;
+    c4:target :accounts-response ;
+    rdfs:label "parse XML into accounts" .
+
+:step:view-accounts:11 a c4:Step ;
+    c4:inScenario :scenario:view-accounts ;
+    schema:position 11 ;
+    c4:source :accounts-api ;
+    c4:target :spa ;
+    rdfs:label "200 · accounts + balances" ;
+    c4:isReply true .
+
+:scenario:statement a c4:Scenario ;
+    rdfs:label "Download a statement" ;
+    dcterms:identifier "statement" ;
+    dcterms:description "A cache in front of a slow dependency (book, chapters 4 and 5): a statement generated before comes from the Statement Store; otherwise it is generated from the Core Banking System's transactions and stored for next time. This walk-through shows a miss." ;
+    dcterms:isPartOf :model:internet-banking-system ;
+    c4:primaryActor :customer ;
+    c4:goal "Get a statement for a period as a PDF" ;
+    c4:trigger "The customer asks for a statement" ;
+    c4:precondition "The customer is signed in (a valid session token)" ;
+    c4:outcome "The customer has the PDF; the Statement Store holds it for the next request" ;
+    c4v:order 3 ;
+    c4:hasStep :step:statement:1, :step:statement:2, :step:statement:3, :step:statement:4, :step:statement:5,
+        :step:statement:6, :step:statement:7, :step:statement:8, :step:statement:9, :step:statement:10,
+        :step:statement:11, :step:statement:12, :step:statement:13 .
+
+:step:statement:1 a c4:Step ;
+    c4:inScenario :scenario:statement ;
+    schema:position 1 ;
+    c4:source :customer ;
+    c4:target :spa ;
+    rdfs:label "asks for a statement" .
+
+:step:statement:2 a c4:Step ;
+    c4:inScenario :scenario:statement ;
+    schema:position 2 ;
+    c4:source :spa ;
+    c4:target :statement-api ;
+    rdfs:label "GET statement · JSON/HTTPS" .
+
+:step:statement:3 a c4:Step ;
+    c4:inScenario :scenario:statement ;
+    schema:position 3 ;
+    c4:source :statement-api ;
+    c4:target :security ;
+    rdfs:label "validate(token)" .
+
+:step:statement:4 a c4:Step ;
+    c4:inScenario :scenario:statement ;
+    schema:position 4 ;
+    c4:source :statement-api ;
+    c4:target :statement ;
+    rdfs:label "getStatement(account, period)" .
+
+:step:statement:5 a c4:Step ;
+    c4:inScenario :scenario:statement ;
+    schema:position 5 ;
+    c4:source :statement ;
+    c4:target :statements ;
+    rdfs:label "GET cached PDF" ;
+    c4d:reads :entity:statement-pdf .
+
+:step:statement:6 a c4:Step ;
+    c4:inScenario :scenario:statement ;
+    schema:position 6 ;
+    c4:source :statements ;
+    c4:target :statement ;
+    rdfs:label "not found" ;
+    c4:isReply true .
+
+:step:statement:7 a c4:Step ;
+    c4:inScenario :scenario:statement ;
+    schema:position 7 ;
+    c4:source :statement ;
+    c4:target :cbs-adapter-if ;
+    rdfs:label "getTransactions(account, period)" .
+
+:step:statement:8 a c4:Step ;
+    c4:inScenario :scenario:statement ;
+    schema:position 8 ;
+    c4:source :cbs-adapter-if ;
+    c4:target :cbs-adapter-impl ;
+    rdfs:label "getTransactions(account, period)" .
+
+:step:statement:9 a c4:Step ;
+    c4:inScenario :scenario:statement ;
+    schema:position 9 ;
+    c4:source :cbs-adapter-impl ;
+    c4:target :cbs-connection ;
+    rdfs:label "send(request)" .
+
+:step:statement:10 a c4:Step ;
+    c4:inScenario :scenario:statement ;
+    schema:position 10 ;
+    c4:source :cbs-connection ;
+    c4:target :core-banking ;
+    rdfs:label "XML request · HTTPS" .
+
+:step:statement:11 a c4:Step ;
+    c4:inScenario :scenario:statement ;
+    schema:position 11 ;
+    c4:source :core-banking ;
+    c4:target :cbs-connection ;
+    rdfs:label "XML transactions" ;
+    c4:isReply true .
+
+:step:statement:12 a c4:Step ;
+    c4:inScenario :scenario:statement ;
+    schema:position 12 ;
+    c4:source :statement ;
+    c4:target :statements ;
+    rdfs:label "PUT generated PDF" ;
+    c4d:writes :entity:statement-pdf .
+
+:step:statement:13 a c4:Step ;
+    c4:inScenario :scenario:statement ;
+    schema:position 13 ;
+    c4:source :statement-api ;
+    c4:target :spa ;
+    rdfs:label "200 · PDF" ;
+    c4:isReply true .
+
+:dataschema:credentials-schema a c4d:Schema ;
+    rdfs:label "Credentials schema" ;
+    dcterms:identifier "credentials-schema" ;
+    c4d:schemaKind "relational" ;
+    dcterms:description "Illustrative: the book says only that usernames and password hashes are kept here." ;
+    c4d:livesIn :database ;
+    dcterms:isPartOf :model:internet-banking-system ;
+    c4v:order 1 ;
+    c4d:hasEntity :entity:credentials .
+
+:dataschema:statement-objects a c4d:Schema ;
+    rdfs:label "Statement objects" ;
+    dcterms:identifier "statement-objects" ;
+    c4d:schemaKind "object-store" ;
+    dcterms:description "One PDF object per account and statement period." ;
+    c4d:livesIn :statements ;
+    dcterms:isPartOf :model:internet-banking-system ;
+    c4v:order 2 ;
+    c4d:hasEntity :entity:statement-pdf .
+
+:entity:credentials a c4d:DataItem, c4d:Entity, c4d:Table ;
+    rdfs:label "credentials" ;
+    dcterms:identifier "credentials" ;
+    c4d:entityKind "table" ;
+    dcterms:description "One row per customer who can sign in." ;
+    c4d:inSchema :dataschema:credentials-schema ;
+    c4d:hasField :field:credentials.username, :field:credentials.password_hash ;
+    c4v:order 1 .
+
+:field:credentials.username a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:credentials ;
+    schema:position 1 ;
+    rdfs:label "username" ;
+    c4d:declaredType "varchar" ;
+    c4d:isPrimaryKey true .
+
+:field:credentials.password_hash a c4d:DataItem, c4d:Field ;
+    c4d:inEntity :entity:credentials ;
+    schema:position 2 ;
+    rdfs:label "password_hash" ;
+    c4d:declaredType "varchar" .
+
+:entity:statement-pdf a c4d:DataItem, c4d:Entity ;
+    rdfs:label "statements/<account>/<period>.pdf" ;
+    dcterms:identifier "statement-pdf" ;
+    c4d:entityKind "object" ;
+    dcterms:description "A generated statement, cached." ;
+    c4d:inSchema :dataschema:statement-objects ;
+    c4v:order 2 .
+
+:env:development a c4:DeploymentEnvironment ;
+    rdfs:label "Development" ;
+    dcterms:identifier "development" ;
+    dcterms:description "A developer laptop inside the bank's network. The backend runs in a local JVM so it is easy to debug; nginx, MySQL, MinIO (S3-compatible) and a mock of SES run in Docker; the Core Banking System team provides a development instance." ;
+    dcterms:isPartOf :model:internet-banking-system ;
+    c4v:order 1 .
+
+:dnode:development:bank-wan a c4:DeploymentNode ;
+    rdfs:label "Big Bank WAN" ;
+    dcterms:identifier "bank-wan" ;
+    c4:technology "Bank network" ;
+    c4:environment :env:development ;
+    c4v:order 1 ;
+    c4v:icon "building-bank" .
+
+:dnode:development:laptop a c4:DeploymentNode ;
+    rdfs:label "Developer laptop" ;
+    dcterms:identifier "laptop" ;
+    c4:technology "Microsoft Windows or Apple macOS" ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:bank-wan ;
+    c4v:order 1 ;
+    c4v:icon "device-laptop" .
+
+:dnode:development:dev-browser a c4:DeploymentNode ;
+    rdfs:label "Web browser" ;
+    dcterms:identifier "dev-browser" ;
+    c4:technology "Chrome, Firefox, Safari or Edge" ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:laptop ;
+    c4v:order 1 .
+
+:instance:development:spa a c4:ContainerInstance ;
+    dcterms:identifier "spa" ;
+    c4:instanceOf :spa ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:dev-browser ;
+    c4v:order 1 .
+
+:dnode:development:dev-jvm a c4:DeploymentNode ;
+    rdfs:label "JVM" ;
+    dcterms:identifier "dev-jvm" ;
+    c4:technology "Java, installed locally" ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:laptop ;
+    c4v:order 2 .
+
+:instance:development:backend a c4:ContainerInstance ;
+    dcterms:identifier "backend" ;
+    c4:instanceOf :backend ;
+    c4:technology "Spring Boot · http://localhost:8080" ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:dev-jvm ;
+    c4v:order 1 .
+
+:dnode:development:dev-docker a c4:DeploymentNode ;
+    rdfs:label "Docker" ;
+    dcterms:identifier "dev-docker" ;
+    c4:technology "Docker Engine" ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:laptop ;
+    c4v:order 3 .
+
+:dnode:development:dev-nginx a c4:DeploymentNode ;
+    rdfs:label "Web server" ;
+    dcterms:identifier "dev-nginx" ;
+    c4:technology "nginx in Docker" ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:dev-docker ;
+    c4v:order 1 .
+
+:instance:development:static a c4:ContainerInstance ;
+    dcterms:identifier "static" ;
+    c4:instanceOf :static ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:dev-nginx ;
+    c4v:order 1 .
+
+:dnode:development:dev-mysql a c4:DeploymentNode ;
+    rdfs:label "Database server" ;
+    dcterms:identifier "dev-mysql" ;
+    c4:technology "MySQL in Docker" ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:dev-docker ;
+    c4v:order 2 .
+
+:instance:development:database a c4:ContainerInstance ;
+    dcterms:identifier "database" ;
+    c4:instanceOf :database ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:dev-mysql ;
+    c4v:order 1 .
+
+:dnode:development:dev-minio a c4:DeploymentNode ;
+    rdfs:label "Object store" ;
+    dcterms:identifier "dev-minio" ;
+    c4:technology "MinIO in Docker (S3-compatible)" ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:dev-docker ;
+    c4v:order 3 .
+
+:instance:development:statements a c4:ContainerInstance ;
+    dcterms:identifier "statements" ;
+    c4:instanceOf :statements ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:dev-minio ;
+    c4v:order 1 .
+
+:dnode:development:dev-ses-mock a c4:DeploymentNode ;
+    rdfs:label "Mock e-mail service" ;
+    dcterms:identifier "dev-ses-mock" ;
+    c4:technology "Docker image from another bank team: logs e-mails, sends none" ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:dev-docker ;
+    c4v:order 4 .
+
+:instance:development:ses a c4:SoftwareSystemInstance ;
+    dcterms:identifier "ses" ;
+    c4:instanceOf :ses ;
+    c4:technology "SES-compatible mock" ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:dev-ses-mock ;
+    c4v:order 1 .
+
+:dnode:development:bank-dc-dev a c4:DeploymentNode ;
+    rdfs:label "Big Bank data centre" ;
+    dcterms:identifier "bank-dc-dev" ;
+    c4:technology "On-premises" ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:bank-wan ;
+    c4v:order 2 .
+
+:dnode:development:corebanking-dev a c4:DeploymentNode ;
+    rdfs:label "corebanking-dev" ;
+    dcterms:identifier "corebanking-dev" ;
+    c4:technology "Server" ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:bank-dc-dev ;
+    c4v:order 1 .
+
+:instance:development:core-banking a c4:SoftwareSystemInstance ;
+    dcterms:identifier "core-banking" ;
+    c4:instanceOf :core-banking ;
+    c4:technology "development instance" ;
+    c4:environment :env:development ;
+    c4:deployedIn :dnode:development:corebanking-dev ;
+    c4v:order 1 .
+
+:env:live a c4:DeploymentEnvironment ;
+    rdfs:label "Live" ;
+    dcterms:identifier "live" ;
+    dcterms:description "Most of the system runs in AWS eu-west-1; the UI runs in the customer's browser and the Core Banking System in the bank's data centre, reached over AWS Direct Connect. Cloudflare holds the DNS names and caches the static content." ;
+    dcterms:isPartOf :model:internet-banking-system ;
+    c4v:order 2 .
+
+:dnode:live:customer-computer a c4:DeploymentNode ;
+    rdfs:label "Customer's computer" ;
+    dcterms:identifier "customer-computer" ;
+    c4:technology "Any" ;
+    c4:environment :env:live ;
+    c4v:order 1 ;
+    c4v:icon "device-desktop" .
+
+:dnode:live:live-browser a c4:DeploymentNode ;
+    rdfs:label "Web browser" ;
+    dcterms:identifier "live-browser" ;
+    c4:technology "Chrome, Firefox, Safari or Edge" ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:customer-computer ;
+    c4v:order 1 .
+
+:instance:live:spa a c4:ContainerInstance ;
+    dcterms:identifier "spa" ;
+    c4:instanceOf :spa ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:live-browser ;
+    c4v:order 1 .
+
+:dnode:live:cloudflare a c4:DeploymentNode ;
+    rdfs:label "Cloudflare" ;
+    dcterms:identifier "cloudflare" ;
+    c4:technology "DNS + proxy" ;
+    c4:environment :env:live ;
+    c4v:order 2 ;
+    c4v:icon "cloud" .
+
+:infra:live:dns-ib a c4:InfrastructureNode ;
+    rdfs:label "ib.bigbank.com" ;
+    dcterms:identifier "dns-ib" ;
+    c4:technology "DNS CNAME · proxied and cached" ;
+    dcterms:description "An alias of the static content bucket; Cloudflare caches the files." ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:cloudflare ;
+    c4v:order 1 .
+
+:infra:live:dns-api a c4:InfrastructureNode ;
+    rdfs:label "ib-api.bigbank.com" ;
+    dcterms:identifier "dns-api" ;
+    c4:technology "DNS CNAME · not proxied" ;
+    dcterms:description "An alias of the load balancer; API answers are not cacheable." ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:cloudflare ;
+    c4v:order 2 .
+
+:dnode:live:aws a c4:DeploymentNode ;
+    rdfs:label "Amazon Web Services" ;
+    dcterms:identifier "aws" ;
+    c4:technology "AWS" ;
+    c4:environment :env:live ;
+    c4v:order 3 ;
+    c4v:icon "cloud" .
+
+:dnode:live:eu-west-1 a c4:DeploymentNode ;
+    rdfs:label "eu-west-1" ;
+    dcterms:identifier "eu-west-1" ;
+    c4:technology "AWS region" ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:aws ;
+    c4v:order 1 .
+
+:dnode:live:s3-static a c4:DeploymentNode ;
+    rdfs:label "Amazon S3" ;
+    dcterms:identifier "s3-static" ;
+    c4:technology "S3 bucket (static content)" ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:eu-west-1 ;
+    c4v:order 1 .
+
+:instance:live:static a c4:ContainerInstance ;
+    dcterms:identifier "static" ;
+    c4:instanceOf :static ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:s3-static ;
+    c4v:order 1 .
+
+:dnode:live:fargate a c4:DeploymentNode ;
+    rdfs:label "AWS Fargate" ;
+    dcterms:identifier "fargate" ;
+    c4:technology "Docker image" ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:eu-west-1 ;
+    c4v:order 2 .
+
+:instance:live:backend a c4:ContainerInstance ;
+    dcterms:identifier "backend" ;
+    c4:instanceOf :backend ;
+    c4:technology "Spring Boot in Docker" ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:fargate ;
+    c4v:order 1 .
+
+:dnode:live:rds a c4:DeploymentNode ;
+    rdfs:label "Amazon RDS" ;
+    dcterms:identifier "rds" ;
+    c4:technology "MySQL" ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:eu-west-1 ;
+    c4v:order 3 .
+
+:instance:live:database a c4:ContainerInstance ;
+    dcterms:identifier "database" ;
+    c4:instanceOf :database ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:rds ;
+    c4v:order 1 .
+
+:dnode:live:s3-statements a c4:DeploymentNode ;
+    rdfs:label "Amazon S3" ;
+    dcterms:identifier "s3-statements" ;
+    c4:technology "S3 bucket (statements)" ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:eu-west-1 ;
+    c4v:order 4 .
+
+:instance:live:statements a c4:ContainerInstance ;
+    dcterms:identifier "statements" ;
+    c4:instanceOf :statements ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:s3-statements ;
+    c4v:order 1 .
+
+:dnode:live:ses-region a c4:DeploymentNode ;
+    rdfs:label "Amazon SES" ;
+    dcterms:identifier "ses-region" ;
+    c4:technology "AWS service" ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:eu-west-1 ;
+    c4v:order 5 .
+
+:instance:live:ses a c4:SoftwareSystemInstance ;
+    dcterms:identifier "ses" ;
+    c4:instanceOf :ses ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:ses-region ;
+    c4v:order 1 .
+
+:infra:live:alb a c4:InfrastructureNode ;
+    rdfs:label "Application Load Balancer" ;
+    dcterms:identifier "alb" ;
+    c4:technology "AWS ALB" ;
+    dcterms:description "Forwards API traffic to the backend." ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:eu-west-1 ;
+    c4v:order 1 .
+
+:dnode:live:bank-dc-live a c4:DeploymentNode ;
+    rdfs:label "Big Bank data centre" ;
+    dcterms:identifier "bank-dc-live" ;
+    c4:technology "On-premises" ;
+    c4:environment :env:live ;
+    c4v:order 4 .
+
+:dnode:live:corebanking-live a c4:DeploymentNode ;
+    rdfs:label "corebanking-live" ;
+    dcterms:identifier "corebanking-live" ;
+    c4:technology "Server" ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:bank-dc-live ;
+    c4v:order 1 .
+
+:instance:live:core-banking a c4:SoftwareSystemInstance ;
+    dcterms:identifier "core-banking" ;
+    c4:instanceOf :core-banking ;
+    c4:technology "live instance" ;
+    c4:environment :env:live ;
+    c4:deployedIn :dnode:live:corebanking-live ;
+    c4v:order 1 .
+
+:drel:live:1 a c4:DeploymentRelationship ;
+    c4:deploymentSource :infra:live:dns-ib ;
+    c4:deploymentTarget :dnode:live:s3-static ;
+    rdfs:label "proxies + caches" ;
+    c4:technology "HTTPS" ;
+    c4:environment :env:live ;
+    c4v:order 1 .
+
+:drel:live:2 a c4:DeploymentRelationship ;
+    c4:deploymentSource :infra:live:dns-api ;
+    c4:deploymentTarget :infra:live:alb ;
+    rdfs:label "resolves to" ;
+    c4:technology "DNS" ;
+    c4:environment :env:live ;
+    c4v:order 2 .
+
+:drel:live:3 a c4:DeploymentRelationship ;
+    c4:deploymentSource :infra:live:alb ;
+    c4:deploymentTarget :dnode:live:fargate ;
+    rdfs:label "forwards requests to" ;
+    c4:technology "HTTPS" ;
+    c4:environment :env:live ;
+    c4v:order 3 .
+
+:drel:live:4 a c4:DeploymentRelationship ;
+    c4:deploymentSource :dnode:live:eu-west-1 ;
+    c4:deploymentTarget :dnode:live:bank-dc-live ;
+    rdfs:label "private network via" ;
+    c4:technology "AWS Direct Connect" ;
+    c4:environment :env:live ;
+    c4v:order 4 .
