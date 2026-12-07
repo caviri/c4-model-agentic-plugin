@@ -56,7 +56,7 @@ test('the view draws the example from a real tool result, with no console errors
   const st = await inner.evaluate(() => ({ attr: document.documentElement.getAttribute('data-explorer'), w: document.documentElement.getAttribute('data-c4-widget'), counts: window.ARCH_EXPLORER.counts,
     source: window.C4_WIDGET.source, host: window.C4_WIDGET.host, caps: window.C4_WIDGET.caps, cls: document.documentElement.className, h: getComputedStyle(document.documentElement).height, title: document.getElementById('brand-title').textContent }));
   assert.equal(st.attr, 'ready'); assert.equal(st.w, 'ready');
-  assert.equal(st.counts.nodes, EXAMPLE.nodes.length); assert.equal(st.counts.nodes, 64);
+  assert.equal(st.counts.nodes, EXAMPLE.nodes.length); assert.equal(st.counts.nodes, 65);
   assert.equal(st.counts.edges, EXAMPLE.edges.length); assert.equal(st.counts.scenarios, 4);
   assert.equal(st.host.name, 'c4-test-host');
   assert.ok(st.cls.includes('c4-widget'));
@@ -210,7 +210,7 @@ test('standalone (no host): the plain explorer, and C4_WIDGET.load()', { skip },
   assert.equal(await page.evaluate(() => window.C4_WIDGET.state), 'standalone');
   assert.equal(await page.evaluate(() => window.ARCH_EXPLORER.counts.nodes), 1);
   assert.equal(await page.evaluate((m) => window.C4_WIDGET.load(m), EXAMPLE), true);
-  assert.equal(await page.evaluate(() => window.ARCH_EXPLORER.counts.nodes), 64);
+  assert.equal(await page.evaluate(() => window.ARCH_EXPLORER.counts.nodes), 65);
   assert.equal(await page.evaluate(() => document.documentElement.classList.contains('c4-widget')), false);
   assert.deepEqual(errs, []);
   await page.close();

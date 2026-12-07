@@ -71,7 +71,7 @@ test('view tools: hide and show boxes (map, hash, bar, panel button, X), open an
   assert.deepEqual(h.hidden, ['web', 'minio']);
   await settle();
   assert.equal(await drawn(page, 'web'), false); assert.equal(await drawn(page, 'minio'), false); assert.equal(await drawn(page, 'api'), true);
-  assert.equal((await model(page)).nodes.length, 64, 'a view filter');
+  assert.equal((await model(page)).nodes.length, 65, 'a view filter');
   assert.match(await page.evaluate(() => location.hash), /hide=web,minio/);
   assert.match(await page.$eval('#hidbar', (e) => e.textContent), /2 hidden/);
   assert.equal(await page.evaluate(() => document.querySelectorAll('#mm rect').length), await page.evaluate(() => window.ARCH_EXPLORER.api.geo().size), 'the minimap draws what the map draws');
@@ -118,8 +118,8 @@ test('view tools: hide and show boxes (map, hash, bar, panel button, X), open an
   assert.equal(await page.evaluate(() => document.getElementById('hidbar').hidden), true);
   assert.doesNotMatch(await page.evaluate(() => location.hash), /hide=/);
   // unhide one of several
-  await json(page, 'hide_elements', { ids: ['redis', 'minio'] });
-  assert.deepEqual((await json(page, 'unhide_elements', { ids: ['redis'] })).hidden, ['minio']);
+  await json(page, 'hide_elements', { ids: ['thumbnails-queue', 'minio'] });
+  assert.deepEqual((await json(page, 'unhide_elements', { ids: ['thumbnails-queue'] })).hidden, ['minio']);
   // open and close by id
   assert.deepEqual((await json(page, 'open_boxes', { ids: ['api'], only: true })).open, ['iat', 'api']);
   await settle();
@@ -178,13 +178,13 @@ test('edit tools: each one asks the reader, is checked first, and is one undoabl
   assert.deepEqual(pages.map((n) => [n.id, n.at]), [['annotate-page', [0, 0]], ['review-page', [1, 0]], ['admin-page', [2, 0]]]);
   assert.equal((await node(page, 'pages')).parent, 'web');
   // relationships: by index (get_element gives it), then by from and to
-  const el = await json(page, 'get_element', { id: 'worker' }), u = el.uses.find((x) => x.to === 'redis');
+  const el = await json(page, 'get_element', { id: 'worker' }), u = el.uses.find((x) => x.to === 'thumbnails-queue');
   r = await edit(page, 'update_relationship', { index: u.edge, set: { label: 'pulls jobs', dashed: null } });
-  assert.match(r.question, /Change the relationship "Worker entrypoint" → "Redis" "consumes jobs": label → "pulls jobs", dashed removed/);
+  assert.match(r.question, /Change the relationship "Worker entrypoint" → "thumbnails queue" "consumes jobs": label → "pulls jobs", dashed removed/);
   let e = (await model(page)).edges[u.edge]; assert.equal(e.label, 'pulls jobs'); assert.equal(e.dashed, undefined);
   const n0 = (await model(page)).edges.length;
-  r = await edit(page, 'delete_relationship', { from: 'wmain', to: 'redis' });
-  assert.match(r.question, /Delete the relationship "Worker entrypoint" → "Redis" "pulls jobs"/);
+  r = await edit(page, 'delete_relationship', { from: 'wmain', to: 'thumbnails-queue' });
+  assert.match(r.question, /Delete the relationship "Worker entrypoint" → "thumbnails queue" "pulls jobs"/);
   assert.equal((await model(page)).edges.length, n0 - 1);
   // delete with cascade: the question lists the relationships and steps that go with it
   r = await edit(page, 'delete_element', { id: 'pages', cascade: true });
@@ -252,7 +252,7 @@ test('window.archTools: the same tools and the same questions for browser automa
   assert.ok(!names.includes('edit_model') && !names.includes('query_sparql'));
   assert.match(await page.evaluate(() => window.archTools.help()), /^This page is an interactive C4 architecture explorer/);
   const m = await page.evaluate(() => window.archTools.call('get_model', {}));
-  assert.equal(m.data.nodes.length, 64);
+  assert.equal(m.data.nodes.length, 65);
   assert.match((await page.evaluate(() => window.archTools.call('nope', {}))).error, /Unknown tool "nope"/);
   assert.match((await page.evaluate(() => window.archTools.call('edit_model', { edits: [] }))).error, /Unknown tool/);
   await page.evaluate(() => { window.__p = window.archTools.call('add_element', { type: 'person', name: 'Auditor', id: 'auditor', desc: 'Reads the export.' }); });

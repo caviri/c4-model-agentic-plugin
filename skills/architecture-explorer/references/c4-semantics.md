@@ -195,4 +195,3 @@ Adding a real level (for example a hardware system) is allowed, but only with a 
 - **V7**: no system landscape view. Groupings (§6) exist in the ontology (`c4:Grouping`, `c4:groups`) but the explorer does not draw them yet.
 - **R5** is a hint, not a SHACL check: whether a relationship crosses a process boundary depends on the containers around both ends, which SHACL Core cannot compare.
 - **R1, R2** are checked by the validator only, not in SHACL: SHACL Core cannot compare a value with a transitive path.
-- The Image Annotation Tool example has a `web` container tagged `REACT + NGINX`, which fails the same-process test (S7), and a Redis broker drawn as one store, where C4 wants one store per queue (S8). Both are documented simplifications, to be revisited.

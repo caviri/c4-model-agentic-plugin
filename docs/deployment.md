@@ -14,7 +14,7 @@ traffic goes through (a load balancer, DNS, a firewall), and the relationships b
 
 The explorer draws one per environment in its **Deployment** tab (++y++), when the model has a `deployment`.
 
-![The example's Deployment view: the environment Local (Docker Compose), one Docker host drawn as a frame with a 3-D edge, and inside it the seven instances of the containers and data stores of the map (Web app, API service, Worker, minio-init, PostgreSQL, Redis, MinIO), each with the image and the port it runs with; arrows between them are the map's relationships, with their labels; the panel describes the environment](img/explorer-deployment.png){ .shot }
+![The example's Deployment view: the environment Local (Docker Compose), a Web browser node running the Web app, and a Docker host drawn as a frame with a 3-D edge holding the nginx node web (the Static Content instance and the /api/ reverse proxy, an infrastructure node) the redis node (the thumbnails and exports queues), and the instances of the API service, Worker, minio-init, PostgreSQL and MinIO, each with the image and the port it runs with; arrows between them are the map's relationships, with their labels; the panel describes the environment](img/explorer-deployment.png){ .shot }
 
 ## Reading the view
 
@@ -42,9 +42,14 @@ deployment: {
   environments: [
     { id: 'local', name: 'Local (Docker Compose)',
       nodes: [
+        { id: 'browser', name: 'Web browser', tech: 'Any modern browser · http://localhost:3000', containers: [{ of: 'web' }] },
         { id: 'docker-host', name: 'Docker host', tech: 'Docker Engine · Docker Compose', path: 'docker-compose.yml', line: 1,
+          nodes: [
+            { id: 'web-server', name: 'web', tech: 'nginx 1.27 image · port 3000 → 80', path: 'docker-compose.yml', line: 2,
+              containers: [{ of: 'static' }],
+              infra: [{ id: 'api-proxy', name: '/api/ reverse proxy', tech: 'nginx → http://api:8000', path: 'web/nginx.conf', line: 9 }] }
+          ],
           containers: [
-            { of: 'web', tech: 'nginx 1.27 image · port 3000 → 80', path: 'docker-compose.yml', line: 2 },
             { of: 'api', tech: 'python:3.12-slim · uvicorn · port 8000', path: 'docker-compose.yml', line: 9 },
             { of: 'postgres', tech: 'postgres:16-alpine · volume pgdata', path: 'docker-compose.yml', line: 33 }
           ] }

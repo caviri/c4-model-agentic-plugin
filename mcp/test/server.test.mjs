@@ -86,7 +86,7 @@ for (const transport of ['stdio', 'http']) {
     test('validate_model passes the example (validator, SHACL, layout)', async () => {
       const r = await c.callTool({ name: 'validate_model', arguments: { model: EXAMPLE } });
       assert.ok(!r.isError);
-      assert.match(textOf(r), /^VALID · 64 boxes/);
+      assert.match(textOf(r), /^VALID · 65 boxes/);
       assert.equal(r.structuredContent.valid, true);
       assert.equal(r.structuredContent.shacl.conforms, true);
       assert.equal(r.structuredContent.shacl.triples, TRIPLES);
@@ -154,7 +154,7 @@ for (const transport of ['stdio', 'http']) {
         const r = await c.callTool({ name: 'model_from_rdf', arguments: { text, format } });
         assert.ok(!r.isError, format + ': ' + textOf(r).slice(0, 200));
         assert.equal(JSON.stringify(r.structuredContent.model), NORMAL, format + ' gives the normal form');
-        assert.equal(JSON.parse(r.content[1].text).nodes.length, 64);
+        assert.equal(JSON.parse(r.content[1].text).nodes.length, 65);
       }
       const junk = await c.callTool({ name: 'model_from_rdf', arguments: { text: '<a> <b> "c" .', format: 'nt' } });
       assert.equal(junk.isError, true);
@@ -165,8 +165,8 @@ for (const transport of ['stdio', 'http']) {
       assert.ok(!r.isError);
       assert.deepEqual(r.structuredContent.model, EXAMPLE);
       assert.deepEqual(r.structuredContent.view, { level: 2, select: 'api' });
-      assert.equal(r.structuredContent.counts.nodes, 64);
-      assert.match(textOf(r), /Showing the architecture explorer for Image Annotation Tool: 64 boxes/);
+      assert.equal(r.structuredContent.counts.nodes, 65);
+      assert.match(textOf(r), /Showing the architecture explorer for Image Annotation Tool: 65 boxes/);
       assert.match(textOf(r), /build_explorer_page/);
       assert.ok(JSON.stringify(r).length < 150000, 'under Claude\'s ~150 K inline limit');
       const bad = await c.callTool({ name: 'show_explorer', arguments: { model: brokenModel() } });
@@ -239,7 +239,7 @@ for (const transport of ['stdio', 'http']) {
 
     test('the explorer\'s own agent tools: list_elements, get_element, get_mermaid, query_sparql', async () => {
       const l = JSON.parse(textOf(await c.callTool({ name: 'list_elements', arguments: { model: EXAMPLE, level: 2 } })));
-      assert.equal(l.count, 7); assert.ok(l.elements.every((e) => e.level === 2));
+      assert.equal(l.count, 9); assert.ok(l.elements.every((e) => e.level === 2));
       const g = JSON.parse(textOf(await c.callTool({ name: 'get_element', arguments: { model: EXAMPLE, id: 'api' } })));
       assert.equal(g.type, 'container'); assert.ok(g.children.length >= 4); assert.ok(g.usedBy.length >= 1);
       const missing = await c.callTool({ name: 'get_element', arguments: { model: EXAMPLE, id: 'nope' } });
@@ -250,7 +250,7 @@ for (const transport of ['stdio', 'http']) {
       assert.match(textOf(await c.callTool({ name: 'get_mermaid', arguments: { model: EXAMPLE, open: ['api'], syntax: 'c4' } })), /^C4Component\n[\s\S]*Container_Boundary\(api, /);
       assert.equal((await c.callTool({ name: 'get_mermaid', arguments: { model: EXAMPLE, open: ['nope'] } })).isError, true);
       const q = JSON.parse(textOf(await c.callTool({ name: 'query_sparql', arguments: { model: EXAMPLE, query: 'SELECT (COUNT(?c) AS ?n) WHERE { ?c a c4:Container }' } })));
-      assert.equal(q.rows[0].n, 7);
+      assert.equal(q.rows[0].n, 9);
       const upd = await c.callTool({ name: 'query_sparql', arguments: { model: EXAMPLE, query: 'DELETE WHERE { ?s ?p ?o }' } });
       assert.equal(upd.isError, true);
       // the data layer: list_schemas and get_entity (need a model with entities)
@@ -277,15 +277,15 @@ for (const transport of ['stdio', 'http']) {
         { op: 'move_element', id: 'tasks', parent: 'routes' },
         { op: 'group_elements', ids: ['images', 'export'], type: 'component', name: 'Files', id: 'files' },
         { op: 'move_element', id: 'worker', at: [2, 2] },
-        { op: 'connect_elements', from: 'web', to: 'redis', label: 'reads cache' },
-        { op: 'update_relationship', from: 'web', to: 'redis', set: { label: 'peeks', dashed: true } },
+        { op: 'connect_elements', from: 'web', to: 'thumbnails-queue', label: 'reads cache' },
+        { op: 'update_relationship', from: 'web', to: 'thumbnails-queue', set: { label: 'peeks', dashed: true } },
         { op: 'delete_element', id: 'minio-init' },
       ];
       const r = JSON.parse(textOf(await c.callTool({ name: 'edit_model', arguments: { model: EXAMPLE, edits } })));
       assert.equal(r.applied.length, edits.length);
       const by = Object.fromEntries(r.model.nodes.map((n) => [n.id, n]));
       assert.equal(by.tasks.parent, 'routes'); assert.equal(by.images.parent, 'files'); assert.deepEqual(by.worker.at, [2, 2]); assert.equal(by['minio-init'], undefined);
-      assert.ok(r.model.edges.some((e) => e.from === 'web' && e.to === 'redis' && e.label === 'peeks' && e.dashed));
+      assert.ok(r.model.edges.some((e) => e.from === 'web' && e.to === 'thumbnails-queue' && e.label === 'peeks' && e.dashed));
       // the validator's verdict (grouping components into a component breaks C4's nesting, which only SHACL refuses)
       const v = await c.callTool({ name: 'validate_model', arguments: { model: r.model } });
       assert.deepEqual(v.structuredContent.errors.filter((x) => !/^SHACL/.test(x)), []);

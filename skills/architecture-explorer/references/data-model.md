@@ -395,7 +395,7 @@ deployment: {
             { id: 'eks', name: 'Kubernetes cluster', tech: 'AWS EKS 1.30', path: 'infra/eks.tf', line: 4,
               nodes: [
                 { id: 'web-pods', name: 'web', tech: 'Deployment · 2 replicas', instances: 2, path: 'k8s/web.yaml', line: 1,
-                  containers: [{ of: 'web', tech: 'nginx 1.27 image' }] },
+                  containers: [{ of: 'static', tech: 'nginx 1.27 image' }] },
                 { id: 'api-pods', name: 'api', tech: 'Deployment · HPA 3–10', instances: 3, path: 'k8s/api.yaml', line: 1,
                   containers: [{ of: 'api', tech: 'python:3.12-slim · uvicorn' }] } ] },
             { id: 'rds', name: 'Amazon RDS', tech: 'db.t3.medium', path: 'infra/rds.tf', line: 1, containers: [{ of: 'postgres', tech: 'PostgreSQL 16' }] } ],

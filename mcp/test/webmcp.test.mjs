@@ -56,11 +56,11 @@ test('explorer: the tools register and answer on the example', { skip }, async (
   assert.equal(ann.readOnlyHint, true); assert.equal(ann.untrustedContentHint, true);
 
   const l = JSON.parse(await call(page, 'list_elements', { level: 2 }));
-  assert.equal(l.count, 7); assert.deepEqual(l.elements.map((e) => e.id).sort(), EXAMPLE.nodes.filter((n) => n.type === 'container' || n.type === 'store').map((n) => n.id).sort());
+  assert.equal(l.count, 9); assert.deepEqual(l.elements.map((e) => e.id).sort(), EXAMPLE.nodes.filter((n) => n.type === 'container' || n.type === 'store').map((n) => n.id).sort());
   const el = JSON.parse(await call(page, 'get_element', { id: 'api' }));
   assert.equal(el.type, 'container'); assert.equal(el.source.path, 'api/'); assert.ok(el.uses.length && el.usedBy.length && el.children.length);
   assert.match(await call(page, 'get_element', { id: 'nope' }), /^Error: No element with id "nope"/);
-  assert.equal(JSON.parse(await call(page, 'get_model', {})).nodes.length, 64);
+  assert.equal(JSON.parse(await call(page, 'get_model', {})).nodes.length, 65);
   // the map as Mermaid: without a level, what the map shows now (level 2 at first); a level or boxes opened, in C4
   assert.match(await call(page, 'get_mermaid', {}), /^flowchart TB\n {2}%% c4-explorer: level=2 /);
   assert.match(await call(page, 'get_mermaid', { open: ['api'], syntax: 'c4' }), /^C4Component\n/);
@@ -148,7 +148,7 @@ test('explorer: edit tools are there from the start and wait for the reader; the
   assert.equal(await page.evaluate(() => window.ARCH_EDIT.active), true, 'edit mode is on');
   await settle();
   assert.equal(await page.evaluate(() => window.ARCH_EDIT.model().nodes.some((n) => n.id === 'search-index' && n.parent === 'api')), true);
-  assert.equal(await page.evaluate(() => window.ARCH_EXPLORER.counts.nodes), 65);
+  assert.equal(await page.evaluate(() => window.ARCH_EXPLORER.counts.nodes), 66);
   // rename: rejected, so unchanged
   await page.evaluate(async () => { const t = (await document.modelContext.getTools()).find((x) => x.name === 'rename_element'); window.__q = document.modelContext.executeTool(t, { id: 'api', name: 'Renamed API' }); });
   await page.waitForSelector('#tools-confirm', { visible: true });
