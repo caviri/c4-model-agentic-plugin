@@ -55,7 +55,9 @@ external system; layers, bounded contexts and libraries are groupings, not level
 
 Write those deciding facts into the MODEL: `runtime` on every container and store (one value), `owner` on
 software systems, `interface` on components, `tech` (the protocol) on every edge between containers or to a
-system, and, where the choice was not obvious, `classifiedBy` (the test) with `evidence` (the file that shows it).
+system, and on every person, system, container, store and component `classifiedBy` (the first test of
+`c4-semantics.md` §4 that holds) with `evidence` (the file that shows it). An element that passes no test is
+infrastructure or a grouping, not a box; one with no evidence for any test is a question for the user.
 `validate_model` checks they agree with the types.
 
 - **Level 1, context.** People (roles, not individuals) and external systems. Find them from auth and role
@@ -101,7 +103,7 @@ Follow the schema below (it is the explorer's `data-model.md`). Essentials:
   everything below level 1, `path` (repository-relative; trailing `/` for a directory) and `line` where
   you read the symbol. Components go inside containers or stores, containers inside a system.
 - Do not set `placeholder`, do not set `rdf.vocab`, and start without `at` positions (automatic layout).
-- Facts the model has no field for (deployment, ownership, data classification) go into the `rdf` hook
+- Facts the model has no field for (data classification, cost centre) go into the `rdf` hook
   in a namespace of your own declared in `rdf.prefixes`, never as `c4:` terms.
 - **Evidence over plausibility.** Every container, edge and step comes from a file you read. Do not add a
   cache, gateway or queue because systems like this usually have one. Use the project's own names.

@@ -5607,7 +5607,7 @@ var RDF = STD.rdf, XSD = STD.xsd;
 var TERMS = {
   // the architecture (c4:) and the vocabularies it reuses
   name: ['rdfs:label'], description: ['dcterms:description'], identifier: ['dcterms:identifier'], title: ['dcterms:title'],
-  isPartOf: ['dcterms:isPartOf', 'iri'], hasPart: ['dcterms:hasPart', 'iri'], seeAlso: ['rdfs:seeAlso', 'iri'], repository: ['dcterms:source', 'iri'],
+  isPartOf: ['dcterms:isPartOf', 'iri'], hasPart: ['dcterms:hasPart', 'iri'], seeAlso: ['rdfs:seeAlso', 'iri'], repository: ['dcterms:source', 'iri'], about: ['schema:about', 'iri'], codeRepository: ['schema:codeRepository', 'iri'],
   conformsTo: ['dcterms:conformsTo', 'iri'], position: ['schema:position'],
   summary: ['c4:summary'], tag: ['c4:tag'], note: ['c4:note'], technology: ['c4:technology'], level: ['c4:level'],
   owner: ['c4:owner'], runtimeBoundary: ['c4:runtimeBoundary', 'iri'], interfaceName: ['c4:interface'], classifiedBy: ['c4:classifiedBy', 'iri'], classificationEvidence: ['c4:classificationEvidence'],
@@ -5827,7 +5827,12 @@ window.archRdf = function (MODEL) {
   if (NS.c4 === C4) add(m, 'conformsTo', ONTOLOGIES[0]);
   add(m, 'conformsTo', ONTOLOGIES[1]);
   if (hasData) add(m, 'conformsTo', ONTOLOGY_DATA);
-  if (SRC.repoUrl && isAbs(SRC.repoUrl)) add(m, 'repository', cleanIri(SRC.repoUrl));
+  if (SRC.repoUrl && isAbs(SRC.repoUrl)) {
+    // the code the architecture describes, as codemeta.json names it (a schema:SoftwareSourceCode identified by its repository)
+    var code = cleanIri(SRC.repoUrl);
+    add(m, 'repository', code); add(m, 'about', code);
+    add(R(code, ['schema:SoftwareSourceCode']), 'codeRepository', code);
+  }
   add(m, 'branch', SRC.branch);
   add(m, 'subtitle', P.subtitle); add(m, 'toolbarTitle', P.title); add(m, 'placeholder', MODEL.placeholder === true);
   add(m, 'sourceHost', SRC.host); add(m, 'fileTemplate', SRC.fileTemplate); add(m, 'dirTemplate', SRC.dirTemplate); add(m, 'lineTemplate', SRC.lineTemplate); add(m, 'linkLabel', SRC.linkLabel);

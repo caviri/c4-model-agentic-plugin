@@ -312,6 +312,18 @@ node <plugin>/skills/architecture-explorer/scripts/model-to-mermaid.mjs \
   communications/architecture-explorer/model.js --all --out docs/architecture.md
 ```
 
+`scripts/codemeta.mjs` connects the model with [CodeMeta](https://codemeta.github.io/). `hints`
+reads a project's `codemeta.json` and prints the software system it describes (name, description,
+owner, repository) as a starting fragment, with hints for the containers; `export` writes a
+`codemeta.json` from the model, or adds the missing keys to an existing one with `--merge`. The RDF
+graph makes the same link: the model is `schema:about` the code at `source.repoUrl`.
+
+```sh
+node <plugin>/skills/architecture-explorer/scripts/codemeta.mjs hints codemeta.json
+node <plugin>/skills/architecture-explorer/scripts/codemeta.mjs export \
+  communications/architecture-explorer/model.js --merge codemeta.json --out codemeta.json
+```
+
 ### RDF export
 
 ![The export menu: the view on screen as SVG, PNG, HTML or Mermaid, the whole explorer as standalone HTML, the model as JSON-LD, Turtle or a rete graph](docs/img/explorer-export.png)
