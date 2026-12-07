@@ -37,6 +37,8 @@
     c4:summary "views balances · pays" ;
     c4:tag "PERSON" ;
     c4:level 1 ;
+    c4:classificationEvidence "Book ch. 3: personal banking customers, a role of the bank's users" ;
+    c4:classifiedBy c4:HumanRoleTest ;
     dcterms:isPartOf :model:internet-banking-system ;
     c4v:order 1 ;
     c4v:icon "user" ;
@@ -50,6 +52,9 @@
     c4:tag "SOFTWARE SYSTEM" ;
     c4:level 1 ;
     c4:note "It is not a bank: accounts, customers and transactions stay in the Core Banking System; this system only offers a way to use them online." ;
+    c4:owner "Internet Banking team" ;
+    c4:classificationEvidence "Book ch. 3: the system the team has been asked to build" ;
+    c4:classifiedBy c4:OwnershipTest ;
     dcterms:isPartOf :model:internet-banking-system ;
     c4v:order 2 ;
     c4v:style "highlight" ;
@@ -64,6 +69,9 @@
     c4:tag "SOFTWARE SYSTEM · OFF-THE-SHELF" ;
     c4:level 1 ;
     c4:note "Slow when asked for transactions older than one year: the reason the Internet Banking System caches statements." ;
+    c4:owner "Core Banking System team (the bank)" ;
+    c4:classificationEvidence "Book ch. 8: the Core Banking System team provides the development instance" ;
+    c4:classifiedBy c4:OwnershipTest ;
     dcterms:isPartOf :model:internet-banking-system ;
     c4v:order 3 ;
     c4v:icon "database" .
@@ -75,13 +83,16 @@
     c4:summary "sends e-mail" ;
     c4:tag "SOFTWARE SYSTEM · AWS" ;
     c4:level 1 ;
+    c4:owner "Amazon Web Services" ;
+    c4:classificationEvidence "Book ch. 4: a service the bank only calls; its insides do not matter" ;
+    c4:classifiedBy c4:OwnershipTest ;
     rdfs:seeAlso <https://aws.amazon.com/ses/> ;
     dcterms:isPartOf :model:internet-banking-system ;
     c4v:order 4 ;
     c4v:icon "mail" ;
     c4:uses :customer .
 
-:spa a c4:Element, c4:Container ;
+:spa a c4:Element, c4:Container, c4:Application ;
     rdfs:label "Single-Page Application" ;
     dcterms:identifier "spa" ;
     dcterms:description "All of the Internet Banking functionality for customers, running in their web browser." ;
@@ -90,6 +101,8 @@
     c4:level 2 ;
     c4:technology "JavaScript", "Angular" ;
     c4v:technologyList ( "JavaScript" "Angular" ) ;
+    c4:runtimeBoundary c4:Browser ;
+    c4:classifiedBy c4:SeparatelyRunnableTest ;
     dcterms:isPartOf :ibs ;
     c4v:order 5 ;
     c4v:icon "si:angular" ;
@@ -104,11 +117,13 @@
     c4:level 2 ;
     c4:technology "HTML", "CSS", "JavaScript" ;
     c4v:technologyList ( "HTML" "CSS" "JavaScript" ) ;
+    c4:runtimeBoundary c4:Directory ;
+    c4:classifiedBy c4:HoldsDataTest ;
     dcterms:isPartOf :ibs ;
     c4v:order 6 ;
     c4v:icon "folder" .
 
-:backend a c4:Element, c4:Container ;
+:backend a c4:Element, c4:Container, c4:Application ;
     rdfs:label "Backend API" ;
     dcterms:identifier "backend" ;
     dcterms:description "Provides Internet Banking functionality to the UI as a JSON/HTTPS API. The only part reachable from the internet that talks to the Core Banking System, so it can be secured with firewalls and network zones." ;
@@ -117,6 +132,8 @@
     c4:level 2 ;
     c4:technology "Java", "Spring Boot" ;
     c4v:technologyList ( "Java" "Spring Boot" ) ;
+    c4:runtimeBoundary c4:Process ;
+    c4:classifiedBy c4:SeparatelyRunnableTest ;
     dcterms:isPartOf :ibs ;
     c4v:order 7 ;
     c4v:style "highlight" ;
@@ -131,6 +148,8 @@
     c4:tag "DATA STORE · MYSQL SCHEMA" ;
     c4:level 2 ;
     c4:technology "MySQL" ;
+    c4:runtimeBoundary c4:DatabaseSchema ;
+    c4:classifiedBy c4:HoldsDataTest ;
     dcterms:isPartOf :ibs ;
     c4v:order 8 ;
     c4v:icon "si:mysql" .
@@ -143,6 +162,9 @@
     c4:tag "DATA STORE · AMAZON S3 BUCKET" ;
     c4:level 2 ;
     c4:technology "Amazon S3" ;
+    c4:classificationEvidence "Book ch. 4: the team decides the objects, their layout and format, though AWS runs S3" ;
+    c4:runtimeBoundary c4:Bucket ;
+    c4:classifiedBy c4:HoldsDataTest ;
     dcterms:isPartOf :ibs ;
     c4v:order 9 ;
     c4v:icon "tabler:bucket" .
@@ -155,6 +177,7 @@
     c4:tag "COMPONENT · SPRING MVC CONTROLLER" ;
     c4:level 3 ;
     c4:technology "Spring Web MVC" ;
+    c4:interface "POST /signin (REST controller)" ;
     dcterms:isPartOf :backend ;
     c4v:order 10 ;
     c4:uses :security .
@@ -167,6 +190,7 @@
     c4:tag "COMPONENT · SPRING MVC CONTROLLER" ;
     c4:level 3 ;
     c4:technology "Spring Web MVC" ;
+    c4:interface "GET /accounts (REST controller)" ;
     dcterms:isPartOf :backend ;
     c4v:order 11 ;
     c4:uses :security, :cbs-adapter-if .
@@ -179,6 +203,7 @@
     c4:tag "COMPONENT · SPRING MVC CONTROLLER" ;
     c4:level 3 ;
     c4:technology "Spring Web MVC" ;
+    c4:interface "GET /statements (REST controller)" ;
     dcterms:isPartOf :backend ;
     c4v:order 12 ;
     c4:uses :security, :statement .
@@ -191,6 +216,7 @@
     c4:tag "COMPONENT · SPRING BEAN" ;
     c4:level 3 ;
     c4:technology "Spring" ;
+    c4:interface "SecurityComponent (Spring bean)" ;
     dcterms:isPartOf :backend ;
     c4v:order 13 ;
     c4:uses :email, :database .
@@ -204,6 +230,7 @@
     c4:level 3 ;
     c4:technology "Spring", "AWS SDK for Java" ;
     c4v:technologyList ( "Spring" "AWS SDK for Java" ) ;
+    c4:interface "EmailComponent (Spring bean)" ;
     dcterms:isPartOf :backend ;
     c4v:order 14 ;
     c4:uses :ses .
@@ -217,6 +244,7 @@
     c4:level 3 ;
     c4:technology "Spring", "AWS SDK for Java" ;
     c4v:technologyList ( "Spring" "AWS SDK for Java" ) ;
+    c4:interface "StatementComponent (Spring bean)" ;
     dcterms:isPartOf :backend ;
     c4v:order 15 ;
     c4:uses :cbs-adapter-if, :statements .
@@ -229,6 +257,7 @@
     c4:tag "COMPONENT · SPRING BEAN" ;
     c4:level 3 ;
     c4:technology "Spring" ;
+    c4:interface "CoreBankingSystemAdapter (interface)" ;
     dcterms:isPartOf :backend ;
     c4v:order 16 ;
     dcterms:hasPart :cbs-adapter-if, :cbs-adapter-impl, :cbs-connection, :accounts-request, :accounts-response .
@@ -297,7 +326,8 @@
 :rel:2 a c4:Relationship ;
     c4:source :customer ;
     c4:target :static ;
-    rdfs:label "loads the UI from · HTTPS" ;
+    rdfs:label "loads the UI from" ;
+    c4:technology "HTTPS" ;
     c4v:order 2 ;
     c4v:style "accent" .
 
@@ -305,28 +335,32 @@
     c4:source :ses ;
     c4:target :customer ;
     rdfs:label "sends e-mails to" ;
+    c4:technology "SMTP" ;
     c4v:order 3 ;
     c4v:dashed true .
 
 :rel:4 a c4:Relationship ;
     c4:source :spa ;
     c4:target :signin-api ;
-    rdfs:label "signs in with · JSON/HTTPS" ;
-    c4:summaryLabel "makes API calls to · JSON/HTTPS" ;
+    rdfs:label "signs in with" ;
+    c4:summaryLabel "makes API calls to" ;
+    c4:technology "JSON/HTTPS" ;
     c4v:order 4 .
 
 :rel:5 a c4:Relationship ;
     c4:source :spa ;
     c4:target :accounts-api ;
-    rdfs:label "gets accounts from · JSON/HTTPS" ;
-    c4:summaryLabel "makes API calls to · JSON/HTTPS" ;
+    rdfs:label "gets accounts from" ;
+    c4:summaryLabel "makes API calls to" ;
+    c4:technology "JSON/HTTPS" ;
     c4v:order 5 .
 
 :rel:6 a c4:Relationship ;
     c4:source :spa ;
     c4:target :statement-api ;
-    rdfs:label "gets statements from · JSON/HTTPS" ;
-    c4:summaryLabel "makes API calls to · JSON/HTTPS" ;
+    rdfs:label "gets statements from" ;
+    c4:summaryLabel "makes API calls to" ;
+    c4:technology "JSON/HTTPS" ;
     c4v:order 6 .
 
 :rel:7 a c4:Relationship ;
@@ -398,29 +432,33 @@
 :rel:18 a c4:Relationship ;
     c4:source :security ;
     c4:target :database ;
-    rdfs:label "reads credentials from · JDBC" ;
-    c4:summaryLabel "reads from + writes to · JDBC" ;
+    rdfs:label "reads credentials from" ;
+    c4:summaryLabel "reads from + writes to" ;
+    c4:technology "JDBC" ;
     c4v:order 18 .
 
 :rel:19 a c4:Relationship ;
     c4:source :statement ;
     c4:target :statements ;
-    rdfs:label "reads + writes PDFs in · S3 API" ;
-    c4:summaryLabel "reads + writes PDFs in · S3 API" ;
+    rdfs:label "reads + writes PDFs in" ;
+    c4:summaryLabel "reads + writes PDFs in" ;
+    c4:technology "AWS S3 API" ;
     c4v:order 19 .
 
 :rel:20 a c4:Relationship ;
     c4:source :email ;
     c4:target :ses ;
-    rdfs:label "sends e-mail using · AWS SES API" ;
-    c4:summaryLabel "sends e-mail using · AWS SES API" ;
+    rdfs:label "sends e-mail using" ;
+    c4:summaryLabel "sends e-mail using" ;
+    c4:technology "AWS SES API" ;
     c4v:order 20 .
 
 :rel:21 a c4:Relationship ;
     c4:source :cbs-connection ;
     c4:target :core-banking ;
-    rdfs:label "makes API requests to · XML/HTTPS" ;
-    c4:summaryLabel "makes API requests to · XML/HTTPS" ;
+    rdfs:label "makes API requests to" ;
+    c4:summaryLabel "makes API requests to" ;
+    c4:technology "XML/HTTPS" ;
     c4v:order 21 .
 
 :scenario:sign-in a c4:Scenario ;

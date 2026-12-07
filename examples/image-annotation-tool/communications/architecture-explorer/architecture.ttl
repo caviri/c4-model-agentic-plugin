@@ -85,7 +85,7 @@
     c4v:row 1 ;
     dcterms:hasPart :web, :api, :worker, :postgres, :redis, :minio, :minio-init .
 
-:web a c4:Element, c4:Container ;
+:web a c4:Element, c4:Container, c4:Application ;
     rdfs:label "Web app" ;
     dcterms:identifier "web" ;
     dcterms:description "React single-page app built with Vite and served by nginx. The same nginx proxies /api/ to the API container, so the browser only ever talks to one origin for API calls." ;
@@ -97,6 +97,7 @@
     c4v:noteList ( "Published on host port 3000 (container port 80)." "Images, thumbnails and export files are NOT proxied: the browser fetches them straight from MinIO through presigned URLs." ) ;
     c4:technology "TypeScript", "React 18", "react-router 6", "Vite", "nginx 1.27" ;
     c4v:technologyList ( "TypeScript" "React 18" "react-router 6" "Vite" "nginx 1.27" ) ;
+    c4:runtimeBoundary c4:Browser ;
     c4:path "web/" ;
     dcterms:isPartOf :iat ;
     c4v:order 5 ;
@@ -105,7 +106,7 @@
     c4v:row 0 ;
     dcterms:hasPart :app, :annotate-page, :review-page, :admin-page, :canvas, :client, :nginx .
 
-:api a c4:Element, c4:Container ;
+:api a c4:Element, c4:Container, c4:Application ;
     rdfs:label "API service" ;
     dcterms:identifier "api" ;
     dcterms:description "Owns all business rules: login, image upload, task claiming, annotations, review decisions and export requests. The only writer of task status." ;
@@ -118,6 +119,7 @@
     c4v:noteList ( "Entry point: api/app/main.py registers six routers and seeds one demo user per role on startup (lifespan)." "Published on host port 8000; OpenAPI docs at /docs. GET /api/health is the only route without auth besides login." "Only enqueues background jobs, by dotted path, so it never imports worker code." ) ;
     c4:technology "Python 3.12", "FastAPI", "SQLAlchemy 2", "PyJWT", "boto3", "RQ" ;
     c4v:technologyList ( "Python 3.12" "FastAPI" "SQLAlchemy 2" "PyJWT" "boto3" "RQ" ) ;
+    c4:runtimeBoundary c4:Process ;
     c4:path "api/" ;
     dcterms:isPartOf :iat ;
     c4v:order 6 ;
@@ -128,7 +130,7 @@
     dcterms:hasPart :auth, :images, :tasks, :annotations, :reviews, :export, :sm, :models, :storage, :queue,
         :lifecycle .
 
-:worker a c4:Element, c4:Container ;
+:worker a c4:Element, c4:Container, c4:Application ;
     rdfs:label "Worker" ;
     dcterms:identifier "worker" ;
     dcterms:description "Background worker that consumes the \"thumbnails\" and \"exports\" queues from Redis and runs the matching job." ;
@@ -140,6 +142,7 @@
     c4v:noteList ( "Talks to PostgreSQL and MinIO directly through worker/clients.py; it never calls the API." "No retry or failure queue is configured in the code." ) ;
     c4:technology "Python 3.12", "RQ", "Pillow", "SQLAlchemy Core", "boto3" ;
     c4v:technologyList ( "Python 3.12" "RQ" "Pillow" "SQLAlchemy Core" "boto3" ) ;
+    c4:runtimeBoundary c4:Process ;
     c4:path "worker/" ;
     dcterms:isPartOf :iat ;
     c4v:order 7 ;
@@ -160,6 +163,7 @@
         "tasks.image_id is UNIQUE: exactly one task per image." ;
     c4v:noteList ( "Schema is created by mounting db/migrations into /docker-entrypoint-initdb.d; there is no migration tool." "CHECK constraints repeat the allowed task statuses, review decisions and export statuses." "tasks.image_id is UNIQUE: exactly one task per image." ) ;
     c4:technology "PostgreSQL 16" ;
+    c4:runtimeBoundary c4:DatabaseSchema ;
     c4:path "db/migrations/001_init.sql" ;
     dcterms:isPartOf :iat ;
     c4v:order 8 ;
@@ -176,6 +180,7 @@
     c4:level 2 ;
     c4:technology "Redis 7", "RQ" ;
     c4v:technologyList ( "Redis 7" "RQ" ) ;
+    c4:runtimeBoundary c4:Queue ;
     c4:path "docker-compose.yml" ;
     c4:line 46 ;
     dcterms:isPartOf :iat ;
@@ -196,6 +201,7 @@
     c4v:noteList ( "Internal endpoint S3_ENDPOINT (http://minio:9000) for uploads; S3_PUBLIC_ENDPOINT (http://localhost:9000) is what presigned URLs are signed against." "Console on host port 9001." ) ;
     c4:technology "MinIO", "S3 API" ;
     c4v:technologyList ( "MinIO" "S3 API" ) ;
+    c4:runtimeBoundary c4:Bucket ;
     c4:path "docker-compose.yml" ;
     c4:line 51 ;
     dcterms:isPartOf :iat ;
@@ -204,7 +210,7 @@
     c4v:column 0 ;
     c4v:row 1 .
 
-:minio-init a c4:Element, c4:Container ;
+:minio-init a c4:Element, c4:Container, c4:Application ;
     rdfs:label "minio-init" ;
     dcterms:identifier "minio-init" ;
     dcterms:description "One-shot container that creates the three buckets and exits. The API and the worker wait for it to complete successfully before starting." ;
@@ -212,6 +218,7 @@
     c4:tag "ONE-SHOT JOB · MC" ;
     c4:level 2 ;
     c4:technology "minio/mc" ;
+    c4:runtimeBoundary c4:Process ;
     c4:path "docker-compose.yml" ;
     c4:line 62 ;
     dcterms:isPartOf :iat ;
@@ -1071,6 +1078,7 @@
     c4:source :nginx ;
     c4:target :api ;
     rdfs:label "proxies /api/" ;
+    c4:technology "HTTP" ;
     c4v:order 10 ;
     c4v:icon "world-www" .
 
@@ -1078,72 +1086,84 @@
     c4:source :client ;
     c4:target :login ;
     rdfs:label "POST /api/auth/login" ;
+    c4:technology "JSON/HTTP" ;
     c4v:order 11 .
 
 :rel:12 a c4:Relationship ;
     c4:source :client ;
     c4:target :upload-batch ;
     rdfs:label "POST /api/images" ;
+    c4:technology "JSON/HTTP" ;
     c4v:order 12 .
 
 :rel:13 a c4:Relationship ;
     c4:source :client ;
     c4:target :claim-next ;
     rdfs:label "POST /api/tasks/next" ;
+    c4:technology "JSON/HTTP" ;
     c4v:order 13 .
 
 :rel:14 a c4:Relationship ;
     c4:source :client ;
     c4:target :list-tasks ;
     rdfs:label "GET rejected tasks" ;
+    c4:technology "JSON/HTTP" ;
     c4v:order 14 .
 
 :rel:15 a c4:Relationship ;
     c4:source :client ;
     c4:target :submit-task ;
     rdfs:label "POST /tasks/{id}/submit" ;
+    c4:technology "JSON/HTTP" ;
     c4v:order 15 .
 
 :rel:16 a c4:Relationship ;
     c4:source :client ;
     c4:target :reopen-task ;
     rdfs:label "POST /tasks/{id}/reopen" ;
+    c4:technology "JSON/HTTP" ;
     c4v:order 16 .
 
 :rel:17 a c4:Relationship ;
     c4:source :client ;
     c4:target :annotations ;
     rdfs:label "PUT annotations" ;
+    c4:technology "JSON/HTTP" ;
     c4v:order 17 .
 
 :rel:18 a c4:Relationship ;
     c4:source :client ;
     c4:target :review-queue ;
     rdfs:label "GET /api/reviews/queue" ;
+    c4:technology "JSON/HTTP" ;
     c4v:order 18 .
 
 :rel:19 a c4:Relationship ;
     c4:source :client ;
     c4:target :review-task ;
     rdfs:label "POST /tasks/{id}/reviews" ;
+    c4:technology "JSON/HTTP" ;
     c4v:order 19 .
 
 :rel:20 a c4:Relationship ;
     c4:source :client ;
     c4:target :request-export ;
     rdfs:label "POST /api/exports" ;
+    c4:technology "JSON/HTTP" ;
     c4v:order 20 .
 
 :rel:21 a c4:Relationship ;
     c4:source :client ;
     c4:target :get-export ;
     rdfs:label "GET /api/exports/{id}" ;
+    c4:technology "JSON/HTTP" ;
     c4v:order 21 .
 
 :rel:22 a c4:Relationship ;
     c4:source :canvas ;
     c4:target :minio ;
     rdfs:label "GET presigned URLs" ;
+    c4:technology "HTTPS (S3 presigned URL)" ;
     c4v:order 22 ;
     c4v:dashed true ;
     c4d:reads :entity:bucket-images .
@@ -1321,6 +1341,7 @@
     c4:source :models ;
     c4:target :postgres ;
     rdfs:label "SQL (SQLAlchemy)" ;
+    c4:technology "SQL over TCP (psycopg)" ;
     c4v:order 50 ;
     c4v:icon "sql" .
 
@@ -1352,6 +1373,7 @@
     c4:source :upload-image ;
     c4:target :minio ;
     rdfs:label "PUT originals" ;
+    c4:technology "S3 API (boto3)" ;
     c4v:order 55 .
 
 :rel:56 a c4:Relationship ;
@@ -1370,6 +1392,7 @@
     c4:source :enqueue-thumbnail ;
     c4:target :redis ;
     rdfs:label "enqueue \"thumbnails\"" ;
+    c4:technology "Redis protocol (RQ)" ;
     c4v:order 58 ;
     c4v:dashed true ;
     c4v:icon "stack-push" ;
@@ -1379,6 +1402,7 @@
     c4:source :enqueue-export ;
     c4:target :redis ;
     rdfs:label "enqueue \"exports\"" ;
+    c4:technology "Redis protocol (RQ)" ;
     c4v:order 59 ;
     c4v:dashed true ;
     c4v:icon "stack-push" ;
@@ -1388,6 +1412,7 @@
     c4:source :wmain ;
     c4:target :redis ;
     rdfs:label "consumes jobs" ;
+    c4:technology "Redis protocol (RQ)" ;
     c4v:order 60 ;
     c4v:dashed true .
 
@@ -1407,12 +1432,14 @@
     c4:source :thumb ;
     c4:target :postgres ;
     rdfs:label "thumb key + size" ;
+    c4:technology "SQL over TCP (psycopg)" ;
     c4v:order 63 .
 
 :rel:64 a c4:Relationship ;
     c4:source :thumb ;
     c4:target :minio ;
     rdfs:label "GET original · PUT thumb" ;
+    c4:technology "S3 API (boto3)" ;
     c4v:order 64 .
 
 :rel:65 a c4:Relationship ;
@@ -1431,18 +1458,21 @@
     c4:source :export-approved ;
     c4:target :postgres ;
     rdfs:label "reads approved · updates exports" ;
+    c4:technology "SQL over TCP (psycopg)" ;
     c4v:order 67 .
 
 :rel:68 a c4:Relationship ;
     c4:source :export-approved ;
     c4:target :minio ;
     rdfs:label "PUT COCO file" ;
+    c4:technology "S3 API (boto3)" ;
     c4v:order 68 .
 
 :rel:69 a c4:Relationship ;
     c4:source :minio-init ;
     c4:target :minio ;
     rdfs:label "creates buckets" ;
+    c4:technology "S3 API (mc)" ;
     c4v:order 69 ;
     c4v:dashed true .
 

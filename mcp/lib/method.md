@@ -53,6 +53,11 @@ technologies can share a process ("Java and MySQL" is two containers); a data st
 queue or a topic, not a server or a broker; ownership, not hosting, decides between a container and an
 external system; layers, bounded contexts and libraries are groupings, not levels.
 
+Write those deciding facts into the MODEL: `runtime` on every container and store (one value), `owner` on
+software systems, `interface` on components, `tech` (the protocol) on every edge between containers or to a
+system, and, where the choice was not obvious, `classifiedBy` (the test) with `evidence` (the file that shows it).
+`validate_model` checks they agree with the types.
+
 - **Level 1, context.** People (roles, not individuals) and external systems. Find them from auth and role
   code, outbound HTTP clients, SDK imports, webhooks, env vars.
 - **Level 2, containers.** Each separately deployed or run unit: apps, services, workers, databases,

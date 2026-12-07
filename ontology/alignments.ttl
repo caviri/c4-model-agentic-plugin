@@ -34,11 +34,15 @@
 @prefix vann:    <http://purl.org/vocab/vann/> .
 @prefix c4us:    <https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-stories#> .
 @prefix oa:      <http://www.w3.org/ns/oa#> .
+@prefix codemeta: <https://codemeta.github.io/terms/> .   # CodeMeta 3.0 (its development version uses https://w3id.org/codemeta/terms/)
+@prefix doap:    <http://usefulinc.com/ns/doap#> .
+@prefix wd:      <http://www.wikidata.org/entity/> .
+# ArchiMate and ISO/IEC/IEEE 42010 publish no official RDF namespace: they are linked with rdfs:seeAlso to the specifications only.
 
 <https://caviri.github.io/c4-model-agentic-plugin/ontology/alignments.ttl>
     a owl:Ontology ;
     dcterms:title "Alignments of the C4 architecture ontology"@en ;
-    dcterms:description "SKOS mappings from c4: terms to schema.org, Dublin Core, PROV-O and SKOS terms, plus pointers to the Structurizr DSL; and from c4d: terms (the data module) to CSVW, SHACL, OWL and RDFS, DCAT, PROV-O and schema.org. Optional; nothing in c4.ttl or c4-data.ttl depends on it."@en ;
+    dcterms:description "SKOS mappings from c4: terms to schema.org, Dublin Core, PROV-O, SKOS, CodeMeta, DOAP, SPDX 3 and Wikidata terms, plus pointers to the Structurizr DSL, ArchiMate and ISO/IEC/IEEE 42010; and from c4d: terms (the data module) to CSVW, SHACL, OWL and RDFS, DCAT, PROV-O and schema.org. Optional; nothing in c4.ttl or c4-data.ttl depends on it."@en ;
     dcterms:creator "caviri" ;
     dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> ;
     owl:versionInfo "0.1.0" ;
@@ -56,22 +60,52 @@ dcterms:license     a owl:AnnotationProperty .
 # ---- classes
 
 c4:SoftwareSystem
+    skos:relatedMatch schema:SoftwareApplication , doap:Project ;
+    skos:closeMatch wd:Q2429814 ;
+    rdfs:seeAlso <https://docs.structurizr.com/dsl/language#softwaresystem> ;
+    skos:scopeNote "schema:SoftwareApplication describes a product to install or use; a C4 software system is a unit of ownership and value made of containers (and may be someone else's service). The closer match is c4:Application. doap:Project is a unit of ownership too, but not a run-time thing."@en .
+
+c4:ExternalSystem
+    skos:relatedMatch schema:Service , schema:WebAPI .
+
+c4:Application
     skos:closeMatch schema:SoftwareApplication ;
-    skos:scopeNote "schema:SoftwareApplication describes a product to install or use; a C4 software system is a unit of ownership and value made of containers."@en .
+    skos:relatedMatch wd:Q166142 , <https://spdx.org/rdf/3.0.1/terms/Software/SoftwarePurpose/application> ;
+    rdfs:seeAlso <https://pubs.opengroup.org/architecture/archimate32-doc/> ;
+    skos:scopeNote "ArchiMate's Application Component (independently deployable) is nearer a C4 application container than a C4 component."@en .
+
+c4:DataStore
+    skos:relatedMatch dcat:DataService , wd:Q8513 ;
+    skos:scopeNote "Not schema:Dataset or schema:DataCatalog: those are the data, which the c4d: module describes; a data store is the running thing that keeps it. A database (wd:Q8513) is one kind: queues, buckets and caches are data stores too."@en .
+
+c4:Component
+    skos:relatedMatch wd:Q17176533 , <https://spdx.org/rdf/3.0.1/terms/Software/SoftwarePurpose/module> ;
+    rdfs:seeAlso <https://docs.structurizr.com/dsl/language#component> ;
+    skos:scopeNote "Not separately deployable, unlike a UML or ArchiMate component: those are nearer a C4 container."@en .
+
+c4:Relationship
+    skos:relatedMatch <https://spdx.org/rdf/3.0.1/terms/Core/RelationshipType/dependsOn> ;
+    rdfs:seeAlso <https://docs.structurizr.com/dsl/language#relationship> ;
+    skos:scopeNote "spdx dependsOn is a build or packaging dependency; a C4 relationship is a run-time interaction."@en .
 
 c4:Container
     skos:relatedMatch schema:SoftwareApplication ;
-    skos:scopeNote "A C4 container is often a separately deployed application, but a data store is a container too."@en .
+    rdfs:seeAlso <https://docs.structurizr.com/dsl/language#container> ;
+    skos:scopeNote "A C4 container is often a separately deployed application, but a data store is a container too. Not a Docker container, and not SPDX's SoftwarePurpose container (a container image)."@en .
 
 c4:CodeElement
-    skos:relatedMatch schema:SoftwareSourceCode .
+    skos:relatedMatch schema:SoftwareSourceCode ;
+    skos:scopeNote "schema:SoftwareSourceCode (as codemeta.json uses it) is usually a whole code base with its repository; a code element is one class, function or file in it."@en .
 
 c4:Person
     skos:relatedMatch prov:Agent , schema:Audience ;
-    skos:scopeNote "A C4 person is a role or persona that uses a system; prov:Agent is whatever bears responsibility for an activity, schema:Audience an intended group of users."@en .
+    rdfs:seeAlso <https://docs.structurizr.com/dsl/language#person> ;
+    skos:scopeNote "A C4 person is a role or persona that uses a system; prov:Agent is whatever bears responsibility for an activity, schema:Audience an intended group of users. Not schema:Person (one human being) or schema:Role (a reified property value); closest to an ArchiMate Business Role."@en .
 
 c4:Model
-    skos:broadMatch schema:CreativeWork .
+    skos:broadMatch schema:CreativeWork , prov:Entity ;
+    rdfs:seeAlso <https://docs.structurizr.com/dsl/language#workspace> , <https://www.iso.org/standard/74393.html> ;
+    skos:scopeNote "An architecture description in the sense of ISO/IEC/IEEE 42010 (a Structurizr workspace). To link it to the code it describes as codemeta.json does, add schema:about a schema:SoftwareSourceCode with schema:codeRepository, beside dcterms:source."@en .
 
 c4:Scenario
     rdfs:seeAlso <https://docs.structurizr.com/dsl/language> ;
@@ -84,7 +118,8 @@ c4:uses
     skos:scopeNote "dcterms:requires is a dependency between resources; c4:uses is a runtime interaction (a person uses a system without requiring it)."@en .
 
 c4:hasStep
-    skos:closeMatch schema:step .
+    skos:relatedMatch schema:step ;
+    skos:scopeNote "The range of schema:step is a HowToStep: instructions, where a C4 step is a message between elements."@en .
 
 c4:summary
     skos:closeMatch schema:disambiguatingDescription .
@@ -93,7 +128,19 @@ c4:note
     skos:closeMatch skos:note .
 
 c4:technology
-    skos:relatedMatch schema:programmingLanguage , schema:runtimePlatform .
+    skos:relatedMatch schema:programmingLanguage , schema:runtimePlatform , doap:programming-language , doap:platform ;
+    skos:scopeNote "Deliberately not a subproperty of schema:programmingLanguage: values are products and versions too, and on a relationship the protocol."@en .
+
+c4:owner
+    skos:closeMatch schema:maintainer ;
+    skos:relatedMatch codemeta:maintainer , doap:maintainer ;
+    skos:scopeNote "The owning team. Not schema:owner, which is possession; codemeta:maintainer (CodeMeta 3.0) is one person."@en .
+
+c4:interface
+    skos:relatedMatch schema:EntryPoint , doap:service-endpoint .
+
+c4:tag
+    skos:scopeNote "Not Structurizr's tags (style selectors): the C4 type line, such as [Container: Java and Spring Boot]."@en .
 
 c4:primaryActor
     skos:relatedMatch schema:agent .
@@ -227,4 +274,10 @@ c4us:outcome
 # Deployment (c4:DeploymentEnvironment, c4:DeploymentNode, c4:InfrastructureNode, c4:ContainerInstance,
 # c4:SoftwareSystemInstance, c4:DeploymentRelationship): they follow UML deployment diagrams and ArchiMate's technology
 # layer (Node, Device, System Software), which have no RDF vocabulary to map to here; a deployment node is a kind of
-# place where software runs, nothing in schema.org, PROV or DCAT says that, so no mapping is given.
+# place where software runs, nothing in schema.org, PROV or DCAT says that, so no SKOS mapping is given. The Structurizr
+# DSL has the same concepts, pointed to here.
+c4:DeploymentEnvironment  rdfs:seeAlso <https://docs.structurizr.com/dsl/language#deploymentenvironment> .
+c4:DeploymentNode         rdfs:seeAlso <https://docs.structurizr.com/dsl/language#deploymentnode> .
+c4:InfrastructureNode     rdfs:seeAlso <https://docs.structurizr.com/dsl/language#infrastructurenode> .
+c4:ContainerInstance      rdfs:seeAlso <https://docs.structurizr.com/dsl/language#containerinstance> .
+c4:SoftwareSystemInstance rdfs:seeAlso <https://docs.structurizr.com/dsl/language#softwaresysteminstance> .

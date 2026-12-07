@@ -64,6 +64,11 @@ One entry per box. The hierarchy comes from `parent`; the level comes from `type
 | `tag` | no | Small caps line above the name. Defaults by type (`CONTAINER`, `COMPONENT`, …). Use it for the technology or the code construct: `CONTAINER · FASTAPI`, `CLASS`, `GET /orders/{id}`. |
 | `notes` | no | Array of strings, shown as a bullet list under `desc`. For constraints, gotchas, config flags. |
 | `tech` | no | String or array of strings, shown as chips under "Technology" and matched by search. |
+| `runtime` | containers and stores: recommended | What makes the box a C4 container: what it runs as or what it is. A `container`: `process`, `browser`, `function` (serverless), `mobile`, `desktop` or `script`. A `store`: `schema` (a database schema, not the server), `bucket`, `directory`, `queue`, `topic` (not the broker), `keyspace` or `index`. One value: technologies that cannot share a process are two containers (`c4-semantics.md`, S7). A data value on a `container`, or an application value on a `store`, is an error. Missing is a modelling hint and a SHACL warning. Shown under **C4** in the panel. |
+| `owner` | systems: recommended | The team that owns and builds a `system`, `ext` or `sibling`: ownership, not hosting, decides between a system of its own and a container of yours. |
+| `interface` | components: no | The well-defined interface a component sits behind: its entry point (`TaskService`, `api/routes/tasks.py`, `/api/tasks/*`). |
+| `classifiedBy` | no | The C4 test that decided the type (`c4-semantics.md`, section 4): `human-role` (person), `ownership` (system, ext, sibling), `runs-separately` (container), `holds-data` (store), `behind-interface` (component), `named-code` (code). A test that belongs to another type is an error: the box is probably that other type. |
+| `evidence` | no | What shows the test holds: a file and what it says (`docker-compose.yml: service api, its own image`). Needs `classifiedBy`. |
 | `path` | no | Repository-relative path, shown under "Source". A trailing `/` means a directory. `''` means the repository root. |
 | `line` | no | Line number for `path`; appended to the path and to the link. |
 | `url` | no | Explicit link (http(s) or relative). Wins over `path` for the link target. Use for external docs. |
@@ -129,6 +134,7 @@ Always declare an edge between the most specific elements you know (code to code
 | `from`, `to` | yes | Node ids. Direction is "uses / calls / sends to". |
 | `label` | yes | Verb phrase: `reads orders`, `POST /orders`, `publishes OrderPlaced`. Up to 16 characters stay on one line and fit between two neighbouring boxes. Longer labels wrap to two lines at the space nearest the middle, each line up to 20 characters. Anything beyond that is cut, and the validator warns. |
 | `summary` | no | Label to show instead when the arrow is drawn from or to a closed ancestor of its ends. See "Labels on merged arrows". |
+| `tech` | across a process boundary: recommended | The protocol (`JSON/HTTPS`, `gRPC`, `JDBC`, `AMQP`, `S3 API`). Set it on every edge between two containers, or between a container and a system; leave it out between components of one container (in-process calls) and on a person's edges (`c4-semantics.md`, R5). Shown as `[JSON/HTTPS]` after the label in the panel; a missing one is a modelling hint. Keep it out of `label`. |
 | `kind` | no | `ink` (grey, default), `accent` (entry points, user-facing), or a tone. An edge limited to some variants takes the first variant's tone automatically. |
 | `dashed` | no | `true` for asynchronous, optional or indirect relationships. Edges limited to some variants are dashed automatically. |
 | `variants` | no | Array of variant ids in which the relationship exists. Omit for "all". |

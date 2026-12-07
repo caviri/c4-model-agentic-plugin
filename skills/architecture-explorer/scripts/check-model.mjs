@@ -190,6 +190,7 @@ if (M && Array.isArray(M.nodes) && M.nodes.length && !errors.length && !args.inc
     if (['container', 'store', 'system'].includes(n.type) && word(n.name, GENERIC)) H('Names, `tag`, `sub` and `desc`', nm(n) + ' (' + n.type + ') has a generic name: name it by its role or by what it holds (' + (n.type === 'store' ? '"Orders DB", or its product' : '"Order service", "Admin web app"') + ').');
     if (n.type === 'container' && (word(n.name, LIBRARY) || word(n.tag, LIBRARY))) H('Containers (`container`)', nm(n) + ' is a container but reads like a library: a library runs inside the containers that import it. Make it a component of them (or a tech chip), unless it runs on its own.');
     if ((n.type === 'container' || n.type === 'store') && (word(n.name, INFRA) || word(n.tag, INFRA))) H('What is not in the model', nm(n) + ' (' + n.type + ') reads like infrastructure: where containers run is deployment, not a container. Leave it out, or record it in notes, variants or the rdf hook.');
+    if ((n.type === 'container' || n.type === 'store') && !n.runtime) H('Containers (`container`)', nm(n) + ' (' + n.type + ') does not say what it runs as or what it is: set runtime (' + (n.type === 'store' ? 'schema, bucket, directory, queue, topic, keyspace or index' : 'process, browser, function, mobile, desktop or script') + '). One value: technologies that cannot share a process are two containers (c4-semantics.md, S7).');
     if (ks.length === 1 && !isState(ks[0]) && n.type !== 'ext' && n.type !== 'sibling') H('How deep to go', nm(n) + ' has one box inside, ' + nm(ks[0]) + ': one box in another says nothing the outer one does not. Merge them, or model the other parts.');
     const lim = n.type === 'system' ? 10 : n.type === 'component' ? 9 : null, sized = ks.filter((k) => !isState(k)).length;
     if (lim && sized > lim && sized <= 12) H('Size of a group', nm(n) + ' has ' + sized + ' boxes inside: past ' + lim + ' a ' + n.type + ' is hard to read. Group them by responsibility into one more level.');
@@ -203,6 +204,9 @@ if (M && Array.isArray(M.nodes) && M.nodes.length && !errors.length && !args.inc
     const a = byId.get(e.from), b = byId.get(e.to);
     if (isState(a) && isState(b)) continue;   // transitions: a lifecycle may go back and forth
     const label = typeof e.label === 'string' ? e.label.trim() : '';
+    // R5: across a process boundary (different containers, or a software system on either side), the protocol belongs on the relationship
+    const box = (x) => { for (let y = x; y; y = parentOf(y)) if (y.type === 'container' || y.type === 'store') return y; return null; };
+    if (a.type !== 'person' && b.type !== 'person' && !isState(a) && box(a) !== box(b) && !e.tech && !/ · /.test(label)) H('Relationships (`edges`)', nm(a) + ' → ' + nm(b) + ' crosses a process boundary but names no technology: set tech to its protocol (JSON/HTTPS, gRPC, JDBC, AMQP) (c4-semantics.md, R5).');
     if (VAGUE.test(label)) H('Relationships (`edges`)', nm(a) + ' → ' + nm(b) + ' is labelled ' + lbl(e) + ': say what is carried, as a verb phrase ("reads tasks", "POST /orders", "enqueue jobs").');
     const back = pairs.get(e.to + '\u0000' + e.from);
     if (back && REPLY.test(label)) H('Relationships (`edges`)', nm(a) + ' → ' + nm(b) + ' (' + lbl(e) + ') looks like the answer to ' + nm(b) + ' → ' + nm(a) + ' (' + lbl(back) + '): one arrow from the caller stands for the call and its answer. Keep it only if ' + nm(a) + ' starts it on its own (a callback, a webhook, a push).');

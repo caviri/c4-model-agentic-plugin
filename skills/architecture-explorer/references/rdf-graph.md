@@ -27,7 +27,7 @@ The terms are the plugin's own ontology, shipped in `${CLAUDE_PLUGIN_ROOT}/ontol
 | `c4-data.ttl` | `c4d:` `https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-data#` | the data (data module): schemas, entities, fields, indexes, relations, where a schema lives, what defines an entity, what steps and relationships read and write |
 | `c4-view.ttl` | `c4v:` `https://caviri.github.io/c4-model-agentic-plugin/ontology/c4-view#` | how the explorer draws it (view module): order, grid positions, colours, view defaults, pins, legend |
 | `c4-shapes.ttl` | `c4s:` | SHACL shapes every exported graph meets (core, data and view modules) |
-| `alignments.ttl` | | optional SKOS mappings to schema.org, Dublin Core, PROV-O, CSVW, SHACL, OWL / RDFS, DCAT |
+| `alignments.ttl` | | optional SKOS mappings to schema.org, Dublin Core, PROV-O, CodeMeta, DOAP, SPDX 3, Wikidata, CSVW, SHACL, OWL / RDFS, DCAT, and pointers to the Structurizr DSL, ArchiMate and ISO/IEC/IEEE 42010 |
 
 Reused vocabularies keep their meaning: `rdfs:label`, `rdfs:seeAlso`, `dcterms:` (`http://purl.org/dc/terms/`), `schema:position` (`https://schema.org/`), and SHACL's `sh:declare` for extension prefixes. `ontology/README.md` has the class table, the rename table from the earlier `arch:` vocabulary (`urn:arch-explorer:vocab#`), and versioning. `ontology/EXTENDING.md` says how to add terms of your own.
 
@@ -141,6 +141,9 @@ The JSON-LD term is the key used in the `.jsonld` file; its context maps it to t
 | node `tag` | `tag` | `c4:tag` | string (only when given) |
 | node `notes[]` | `note`, `noteList` | `c4:note`, and `c4v:noteList` for two or more | one string per note; the list keeps their order |
 | node `tech` | `technology`, `technologyList` | `c4:technology`, and `c4v:technologyList` for two or more | one string per entry; the list keeps the order |
+| node `runtime` | `runtimeBoundary` | `c4:runtimeBoundary`, an individual: `c4:Process`, `c4:Browser`, `c4:ServerlessFunction`, `c4:MobileApp`, `c4:DesktopApp`, `c4:Script` (`c4:AppRuntime`), `c4:DatabaseSchema`, `c4:Bucket`, `c4:Directory`, `c4:Queue`, `c4:Topic`, `c4:KeySpace`, `c4:SearchIndex` (`c4:DataBoundary`) | a container that is not a data store is also typed `c4:Application` |
+| node `owner`, `interface` | `owner`, `interfaceName` | `c4:owner`, `c4:interface` | strings |
+| node `classifiedBy`, `evidence` | `classifiedBy`, `classificationEvidence` | `c4:classifiedBy` (an individual: `c4:HumanRoleTest`, `c4:OwnershipTest`, `c4:SeparatelyRunnableTest`, `c4:HoldsDataTest`, `c4:InterfaceTest`, `c4:NamedCodeTest`), `c4:classificationEvidence` | SHACL checks that the test agrees with the class |
 | node `type` | `@type` | `rdf:type` | the classes above |
 | level (1–4) | `level` | `c4:level` | integer (derived, not read back) |
 | node `parent` | `isPartOf`, and `hasPart` on the parent | `dcterms:isPartOf`, `dcterms:hasPart` | IRI |
@@ -152,7 +155,7 @@ The JSON-LD term is the key used in the `.jsonld` file; its context maps it to t
 | position in `nodes` | `order` | `c4v:order` | integer from 1 |
 | state `initial`, `final` | `initial`, `final` | `c4:initial`, `c4:final` | `true` |
 | `variants: [...]` on a node, edge or step | `inVariant`, `variantList` | `c4:inVariant`, and `c4v:variantList` for two or more | IRI of each variant; absent means "all variants" |
-| edge | a resource `rel:<n>` | `c4:source`, `c4:target`, `rdfs:label` (label), `c4:summaryLabel` (summary), `c4:inVariant`, `c4v:style` (kind), `c4v:dashed`, `c4v:order` | |
+| edge | a resource `rel:<n>` | `c4:source`, `c4:target`, `rdfs:label` (label), `c4:summaryLabel` (summary), `c4:technology` (tech: the protocol), `c4:inVariant`, `c4v:style` (kind), `c4v:dashed`, `c4v:order` | |
 | edge, shortcut | `uses` on the source element | `c4:uses` | IRI of the target. One triple per pair, however many edges. |
 | edge between two states, shortcut | `transitionsTo` | `c4:transitionsTo` | instead of `c4:uses` |
 | scenario | a resource `scenario:<id>` | `rdfs:label`, `dcterms:description`, `dcterms:identifier`, `dcterms:isPartOf` (model), `c4:hasStep`, `c4v:order` | |

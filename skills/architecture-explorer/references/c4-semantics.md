@@ -68,6 +68,20 @@ A directed dependency or interaction from an **active (initiating) element to a 
 
 Two arrows between the same pair of elements are right when they differ in intent, technology or synchronicity (a synchronous API call one way, events published the other way) [book ch. 10].
 
+## 2.7 The deciding facts, as data
+
+Each definition above turns on one or two facts. A model states them, so a reader (or a check) can see why a box has its type instead of guessing from its name:
+
+| Element | Field (MODEL → RDF) | What it records | Checked |
+|---|---|---|---|
+| Software system | `owner` → `c4:owner` | the team that owns and builds it (ownership, not hosting) | one value |
+| Container | `runtime` → `c4:runtimeBoundary` | what it runs as (`c4:AppRuntime`) or what it is (`c4:DataBoundary`): exactly one | S7, S8 |
+| Component | `interface` → `c4:interface` | the entry point it sits behind | one value |
+| Relationship | `tech` → `c4:technology` | the protocol across a process boundary | R5 |
+| Any element | `classifiedBy` → `c4:classifiedBy`, `evidence` → `c4:classificationEvidence` | the test of section 4 that decided the type, and what shows it holds | S10 |
+
+In OWL, `c4:Container` is exactly the union of `c4:Application` and `c4:DataStore` (disjoint); an application's runtime is an `c4:AppRuntime` and a data store's a `c4:DataBoundary` (also disjoint); containment is stated as universal restrictions (a container is only part of software systems, and so on); and people, software systems, containers, components, code elements and states are pairwise disjoint.
+
 ## 3. The rules
 
 ### Structure (S)
@@ -80,9 +94,10 @@ Two arrows between the same pair of elements are right when they differ in inten
 | S4 | A code element is part of a component | must | SHACL `c4s:CodeElementShape`; hint "Code elements" |
 | S5 | A person, an external and a neighbouring system have no parts: someone else's system is an opaque box [book ch. 8, 11] | must | SHACL `c4s:OpaqueElementShape`; hint |
 | S6 | An element's level matches its type: person and software system 1, container 2, component 3, code 4 (a state is one below its owner) | must | SHACL `c4s:PersonLevelShape`, `ContainerLevelShape`, `ComponentLevelShape`, `CodeLevelShape` (the explorer derives the level, so these catch hand-written graphs) |
-| S7 | A container's technologies can run in one process | judgement | §2.3, the same-process test |
-| S8 | A data store is a schema, bucket, directory, queue or topic, not a server or a broker | judgement | §2.3; hint on infrastructure names |
-| S9 | Bounded contexts, layers, subsystems, modules, departments and microservice boundaries are groupings, never extra levels or element types | judgement | §6 |
+| S7 | A container has exactly one runtime boundary, of its kind: an application runs as a process, a browser, a function, an installed app or a script; a data store is a schema, a bucket, a directory, a queue, a topic, a keyspace or an index. This is the same-process test as a cardinality: "React + nginx" would need two | must (kind, one value); should (present) | MODEL `runtime` (validator error on the wrong kind); SHACL `c4s:ApplicationRuntimeShape`, `c4s:DataStoreRuntimeShape` (warning when missing); hint |
+| S8 | A data store is a schema, bucket, directory, queue or topic, not a server or a broker | must (the value); judgement (that the box really is that) | the `runtime` values offer no "server" or "broker"; hint on infrastructure names |
+| S9 | Bounded contexts, layers, subsystems, modules, departments and microservice boundaries are groupings, never extra levels or element types | judgement | §6; `c4:Grouping` is disjoint with `c4:Element` |
+| S10 | When a model says which test decided an element's type (`classifiedBy`), the test agrees with the type | must | validator error; SHACL `c4s:*TestShape` |
 
 ### Relationships (R)
 
@@ -92,7 +107,7 @@ Two arrows between the same pair of elements are right when they differ in inten
 | R2 | No relationship from an element to itself, except a state's transition to itself | must | validator (a warning on edges, an error on scenario steps) |
 | R3 | Every relationship has a description | must | SHACL `c4s:RelationshipShape` |
 | R4 | The description is specific (not `uses`, `calls`, `connects to`) and reads correctly from source to target | should | hint "Relationships" |
-| R5 | A relationship that crosses a process boundary (between containers, or to a system) names its technology (protocol) | should | not checked yet (see §7) |
+| R5 | A relationship that crosses a process boundary (between containers, or to a system) names its technology (protocol) | should | MODEL edge `tech` → `c4:technology`; hint when missing across a boundary (SHACL Core cannot work out the boundary) |
 | R6 | Arrows point from the initiator. A store answers and does not call; a reply is not a second arrow | should | hints; coherence `flow.step-against-arrow` |
 | R7 | Each relationship is declared once, between the most specific elements known; views lift it | should | hint "Relationships" |
 
@@ -130,13 +145,15 @@ The explorer meets V1–V4 by construction: opening a box zooms in, and relation
 
 ## 4. Tests to classify an element
 
+Each test has an id, the value of `classifiedBy` on a node (`c4:classifiedBy` in the graph), so a model can record which test decided each box and, in `evidence`, what shows it holds.
+
 Ask these in order; the first "yes" decides. This is the book's vocabulary put as questions.
 
-1. Is it a human, or a role humans play? → **person**
-2. Is it something one team owns, builds and can see inside, which delivers value to its users? → **software system**: `system` when it is the one you are describing, `sibling` when another team of your organisation owns it, `ext` when it is someone else's
-3. Must it run, or hold data, for the system to work, as a unit that can be deployed or run on its own (its own process, the browser, a function, a schema, a bucket, a queue)? → **container** (`store` if it holds data). Then apply the same-process test.
-4. Is it a group of related code behind one interface, inside one container, running in its process? → **component**
-5. Is it a class, interface, function or similar that a reader will look for? → **code**
+1. `human-role`: is it a human, or a role humans play? → **person**
+2. `ownership`: is it something one team owns, builds and can see inside, which delivers value to its users? → **software system**: `system` when it is the one you are describing, `sibling` when another team of your organisation owns it, `ext` when it is someone else's
+3. `runs-separately` / `holds-data`: must it run, or hold data, for the system to work, as a unit that can be deployed or run on its own (its own process, the browser, a function, a schema, a bucket, a queue)? → **container** (`store` if it holds data). Then apply the same-process test: name its one `runtime`.
+4. `behind-interface`: is it a group of related code behind one interface, inside one container, running in its process? → **component**
+5. `named-code`: is it a class, interface, function or similar that a reader will look for? → **code**
 6. Otherwise it is either **infrastructure** (a server, a cluster, a broker, a load balancer → deployment) or a **grouping** (a layer, a bounded context, a library, a team → §6), or it is not part of the model.
 
 ## 5. The worked example
@@ -175,7 +192,7 @@ Adding a real level (for example a hardware system) is allowed, but only with a 
 
 **Known gaps** (candidates for the next changes):
 
-- **R5**: relationships have no technology field; the protocol goes into the label (`makes API calls to · JSON/HTTPS`). A `tech` on edges, exported as `c4:technology` on `c4:Relationship`, would let SHACL check R5.
-- **V7**: no system landscape view, and no groupings (§6) yet.
+- **V7**: no system landscape view. Groupings (§6) exist in the ontology (`c4:Grouping`, `c4:groups`) but the explorer does not draw them yet.
+- **R5** is a hint, not a SHACL check: whether a relationship crosses a process boundary depends on the containers around both ends, which SHACL Core cannot compare.
 - **R1, R2** are checked by the validator only, not in SHACL: SHACL Core cannot compare a value with a transitive path.
 - The Image Annotation Tool example has a `web` container tagged `REACT + NGINX`, which fails the same-process test (S7), and a Redis broker drawn as one store, where C4 wants one store per queue (S8). Both are documented simplifications, to be revisited.

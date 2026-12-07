@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="generator" content="c4-model-agentic-plugin 0.1.0">
-<meta name="c4-page" content="explorer; format 1; template sha256:aa3116d2f830">
+<meta name="c4-page" content="explorer; format 1; template sha256:c3e71e8ae27d">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Architecture Explorer</title>
 <!-- Optional web fonts. The page works offline without them (system fallbacks below); delete these three lines for a zero-network page. -->
@@ -542,6 +542,10 @@ img.ico { object-fit: contain; }
 .psub { color: var(--muted); font-family: var(--f-mono); font-size: 12.5px !important; }
 .none { color: var(--muted) !important; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.c4rows { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 0; font-size: 13px; }
+.c4rows dt { color: var(--muted, #6b7280); }
+.c4rows dd { margin: 0; }
+.rtech { font-style: normal; opacity: .75; font-size: .92em; }
 .chip { font-family: var(--f-mono); font-size: 11.5px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
 .chip[class*="tone-"] { color: var(--tone); background: var(--tone-soft); border-color: transparent; }
 .path { font-family: var(--f-mono); font-size: 12px; background: var(--code-bg); border-radius: 7px; padding: 8px 10px; word-break: break-all; display: block; margin-bottom: 8px; color: var(--ink); }
@@ -2829,6 +2833,24 @@ window.validateArchModel = function (M) {
     if (n.at !== undefined && !(Array.isArray(n.at) && n.at.length === 2 && isFinite(n.at[0]) && isFinite(n.at[1]) && typeof n.at[0] === 'number' && typeof n.at[1] === 'number')) E.push(w + ': at must be [column, row] numbers.');
     if (n.notes !== undefined && !Array.isArray(n.notes)) E.push(w + ': notes must be an array of strings.');
     if (n.tech !== undefined && !Array.isArray(n.tech) && typeof n.tech !== 'string') E.push(w + ': tech must be a string or an array of strings.');
+    // the C4 semantics (references/c4-semantics.md): what a container runs as or holds, who owns a system, why a box has its type
+    var RT_APP = ['process', 'browser', 'function', 'mobile', 'desktop', 'script'], RT_DATA = ['schema', 'bucket', 'directory', 'queue', 'topic', 'keyspace', 'index'];
+    var TEST_OF = { person: 'human-role', system: 'ownership', ext: 'ownership', sibling: 'ownership', container: 'runs-separately', store: 'holds-data', component: 'behind-interface', code: 'named-code' };
+    if (n.runtime !== undefined) {
+      if (RT_APP.indexOf(n.runtime) < 0 && RT_DATA.indexOf(n.runtime) < 0) E.push(w + ': runtime must be one of ' + RT_APP.concat(RT_DATA).join(', ') + ' (one value: a container has one runtime boundary).');
+      else if (n.type === 'container' && RT_APP.indexOf(n.runtime) < 0) E.push(w + ': runtime "' + n.runtime + '" holds data, so this is a store, not a container (or the runtime is wrong).');
+      else if (n.type === 'store' && RT_DATA.indexOf(n.runtime) < 0) E.push(w + ': runtime "' + n.runtime + '" runs code, so this is a container, not a store (or the runtime is wrong).');
+      else if (n.type !== 'container' && n.type !== 'store') W.push(w + ': runtime only applies to a container or a store.');
+    }
+    if (n.owner !== undefined && !str(n.owner)) E.push(w + ': owner must be a non-empty string (the team that owns it).');
+    if (n['interface'] !== undefined) { if (!str(n['interface'])) E.push(w + ': interface must be a non-empty string.'); else if (n.type !== 'component') W.push(w + ': interface only applies to a component (its entry point).'); }
+    if (n.classifiedBy !== undefined) {
+      var tests = ['human-role', 'ownership', 'runs-separately', 'holds-data', 'behind-interface', 'named-code'];
+      if (tests.indexOf(n.classifiedBy) < 0) E.push(w + ': classifiedBy must be one of ' + tests.join(', ') + '.');
+      else if (TEST_OF[n.type] && TEST_OF[n.type] !== n.classifiedBy) E.push(w + ': classifiedBy "' + n.classifiedBy + '" is the test for a ' + Object.keys(TEST_OF).filter(function (t) { return TEST_OF[t] === n.classifiedBy; }).join(' or ') + ', not a ' + n.type + ' (the test answered says it is the other type).');
+    }
+    if (n.evidence !== undefined && !str(n.evidence)) E.push(w + ': evidence must be a non-empty string.');
+    else if (n.evidence !== undefined && n.classifiedBy === undefined) E.push(w + ': evidence supports a classification test: set classifiedBy too.');
     if (n.path !== undefined && typeof n.path !== 'string') E.push(w + ': path must be a string.');
     if (n.line !== undefined && !(typeof n.line === 'number' && n.line > 0)) E.push(w + ': line must be a positive number.');
     if (n.line !== undefined && n.path === undefined) W.push(w + ': line is ignored without path.');
@@ -2876,6 +2898,7 @@ window.validateArchModel = function (M) {
     else labelFits(w, 'label', e.label);
     if (e.summary !== undefined) { if (!str(e.summary)) E.push(w + ': summary must be a non-empty string.'); else labelFits(w, 'summary', e.summary); }
     if (e.kind !== undefined && EDGE_KINDS.indexOf(e.kind) < 0) E.push(w + ': kind must be one of ' + EDGE_KINDS.join(', ') + '.');
+    if (e.tech !== undefined && !str(e.tech)) E.push(w + ': tech must be a non-empty string (the protocol: JSON/HTTPS, gRPC, JDBC).');
     checkVariants(e.variants, w);
     checkImages(e.images, w);
     if (ok && !(e.from === e.to && byId[e.from].type === 'state') && (inside(byId[e.from], byId[e.to]) || inside(byId[e.to], byId[e.from]))) W.push(w + ': connects a box to its own ancestor/descendant (or itself) and is never drawn.');
@@ -3370,11 +3393,12 @@ window.archCore = function (MODEL, OPT) {
     return { id: n.id, p: n.parent == null ? null : n.parent, t: n.type, k: KIND_ALIAS[k] || k, name: n.name, tag: n.tag || DEFAULT_TAG[n.type], sub: n.sub || '',
       desc: n.desc || '', notes: n.notes || null, tech: n.tech ? [].concat(n.tech) : [], at: n.at ? n.at.slice() : null,
       path: n.path, line: n.line, url: n.url, dashed: !!n.dashed, initial: !!n.initial, final: !!n.final, modes: toModes(n.variants), kids: [],
-      images: Array.isArray(n.images) && n.images.length ? n.images : null, icon: n.icon || null, iconColor: n.iconColor || null };
+      images: Array.isArray(n.images) && n.images.length ? n.images : null, icon: n.icon || null, iconColor: n.iconColor || null,
+      runtime: n.runtime || null, owner: n.owner || null, iface: n['interface'] || null, classifiedBy: n.classifiedBy || null, evidence: n.evidence || null };
   });
   var EDGES = (MODEL.edges || []).map(function (e, i) {
     var modes = toModes(e.variants);
-    return { i: i, from: e.from, to: e.to, label: e.label, summary: e.summary || '', k: e.kind || modeTone(modes), modes: modes, dashed: !!e.dashed,
+    return { i: i, from: e.from, to: e.to, label: e.label, summary: e.summary || '', tech: e.tech || '', k: e.kind || modeTone(modes), modes: modes, dashed: !!e.dashed,
       images: Array.isArray(e.images) && e.images.length ? e.images : null, icon: e.icon || null, iconColor: e.iconColor || null };
   });
   var FLOW = window.archFlowTones(MODEL.scenarios || []);
@@ -5448,6 +5472,7 @@ var TERMS = {
   isPartOf: ['dcterms:isPartOf', 'iri'], hasPart: ['dcterms:hasPart', 'iri'], seeAlso: ['rdfs:seeAlso', 'iri'], repository: ['dcterms:source', 'iri'],
   conformsTo: ['dcterms:conformsTo', 'iri'], position: ['schema:position'],
   summary: ['c4:summary'], tag: ['c4:tag'], note: ['c4:note'], technology: ['c4:technology'], level: ['c4:level'],
+  owner: ['c4:owner'], runtimeBoundary: ['c4:runtimeBoundary', 'iri'], interfaceName: ['c4:interface'], classifiedBy: ['c4:classifiedBy', 'iri'], classificationEvidence: ['c4:classificationEvidence'],
   path: ['c4:path'], line: ['c4:line'], link: ['c4:link'], branch: ['c4:branch'],
   initial: ['c4:initial'], final: ['c4:final'], inVariant: ['c4:inVariant', 'iri'], variantDimension: ['c4:variantDimension'],
   uses: ['c4:uses', 'iri'], transitionsTo: ['c4:transitionsTo', 'iri'],
@@ -5491,8 +5516,13 @@ var ENTITY_KIND = { relational: 'table', ontology: 'class', 'json-schema': 'obje
 var ENTITY_CLASS = { table: ['Table'], view: ['Table', 'View'], 'enum': ['Enumeration'] };
 // node type → its c4: classes (superclasses written out, so SPARQL without inference and SHACL find them); c4:Element is added to all
 var CLASS = { person: ['Person'], system: ['SoftwareSystem'], ext: ['SoftwareSystem', 'ExternalSystem'], sibling: ['SoftwareSystem', 'SiblingSystem'],
-  container: ['Container'], store: ['Container', 'DataStore'], component: ['Component'], code: ['CodeElement'], state: ['State'] };
+  container: ['Container', 'Application'], store: ['Container', 'DataStore'], component: ['Component'], code: ['CodeElement'], state: ['State'] };
 var BASE_LEVEL = { person: 1, system: 1, ext: 1, sibling: 1, container: 2, store: 2, component: 3, code: 4 };
+// the C4 semantics (references/c4-semantics.md): a container's runtime boundary and the test that decided a box's type, as c4: individuals
+var RUNTIME_IRI = { process: 'Process', browser: 'Browser', 'function': 'ServerlessFunction', mobile: 'MobileApp', desktop: 'DesktopApp', script: 'Script',
+  schema: 'DatabaseSchema', bucket: 'Bucket', directory: 'Directory', queue: 'Queue', topic: 'Topic', keyspace: 'KeySpace', index: 'SearchIndex' };
+var TEST_IRI = { 'human-role': 'HumanRoleTest', ownership: 'OwnershipTest', 'runs-separately': 'SeparatelyRunnableTest', 'holds-data': 'HoldsDataTest',
+  'behind-interface': 'InterfaceTest', 'named-code': 'NamedCodeTest' };
 var PREFIX_RE = /^[A-Za-z](?:[A-Za-z0-9_.-]*[A-Za-z0-9_-])?$/;
 // a Turtle local name (PN_LOCAL, ASCII part): anything else is written as a full <IRI>
 var PN_LOCAL = /^(?:(?:[A-Za-z0-9_:]|%[0-9A-Fa-f]{2})(?:(?:[A-Za-z0-9_.:-]|%[0-9A-Fa-f]{2})*(?:[A-Za-z0-9_:-]|%[0-9A-Fa-f]{2}))?)?$/;
@@ -5708,6 +5738,9 @@ window.archRdf = function (MODEL) {
     var notes = strs(n.notes), tech = strs(n.tech);
     (notes || []).forEach(function (x) { add(r, 'note', x); }); addList(r, 'noteList', notes, 2);
     (tech || []).forEach(function (x) { add(r, 'technology', x); }); addList(r, 'technologyList', tech, 2);
+    add(r, 'owner', n.owner); add(r, 'interfaceName', n['interface']); add(r, 'classificationEvidence', n.evidence);
+    if (own(RUNTIME_IRI, n.runtime || '')) add(r, 'runtimeBoundary', NS.c4 + RUNTIME_IRI[n.runtime]);
+    if (own(TEST_IRI, n.classifiedBy || '')) add(r, 'classifiedBy', NS.c4 + TEST_IRI[n.classifiedBy]);
     if (typeof n.path === 'string') add(r, 'path', n.path === '' ? '.' : n.path);
     add(r, 'line', n.line);
     if (n.url) { if (isAbs(n.url)) add(r, 'seeAlso', cleanIri(n.url)); else add(r, 'link', n.url); }
@@ -5727,7 +5760,7 @@ window.archRdf = function (MODEL) {
   (MODEL.edges || []).forEach(function (e, i) {
     var trans = byId[e.from] && byId[e.to] && byId[e.from].type === 'state' && byId[e.to].type === 'state';
     var r = R(base + 'rel:' + (i + 1), trans ? ['c4:Relationship', 'c4:Transition'] : ['c4:Relationship']);
-    add(r, 'source', nodeIri(e.from)); add(r, 'target', nodeIri(e.to)); add(r, 'name', e.label); add(r, 'summaryLabel', e.summary);
+    add(r, 'source', nodeIri(e.from)); add(r, 'target', nodeIri(e.to)); add(r, 'name', e.label); add(r, 'summaryLabel', e.summary); add(r, 'technology', e.tech);
     variants(r, e.variants); add(r, 'order', i + 1); add(r, 'style', e.kind); add(r, 'dashed', !!e.dashed); add(r, 'icon', e.icon); add(r, 'iconColor', e.iconColor);
     dataUse(r, e);
     ext(r, e.rdf);
@@ -6064,12 +6097,13 @@ function canonical(M) {
       return n && o([['id', str(n.id)], ['parent', n.parent == null ? undefined : str(n.parent)], ['type', str(n.type)], ['kind', str(n.kind)],
         ['icon', str(n.icon)], ['iconColor', str(n.iconColor)], ['name', str(n.name)],
         ['tag', str(n.tag)], ['sub', str(n.sub)], ['desc', str(n.desc)], ['notes', strs(n.notes)], ['tech', strs(n.tech)],
+        ['runtime', str(n.runtime)], ['owner', str(n.owner)], ['interface', str(n['interface'])], ['classifiedBy', str(n.classifiedBy)], ['evidence', str(n.evidence)],
         ['path', typeof n.path === 'string' ? (n.path === '.' ? '' : n.path) : undefined], ['line', num(n.line)], ['url', url && isAbs(url) ? cleanIri(url) : url],
         ['initial', flag(n.initial)], ['final', flag(n.final)], ['dashed', flag(n.dashed)], ['variants', strs(n.variants)],
         ['at', Array.isArray(n.at) && num(n.at[0]) !== undefined && num(n.at[1]) !== undefined ? [n.at[0], n.at[1]] : undefined], ['images', imgs(n.images)], ['rdf', ext(n.rdf)]]);
     }) || []],   // an empty map keeps its (empty) list of boxes: nodes is required
     ['edges', map(M.edges, function (e) {
-      return e && o([['from', str(e.from)], ['to', str(e.to)], ['label', str(e.label)], ['summary', str(e.summary)], ['kind', str(e.kind)], ['dashed', flag(e.dashed)],
+      return e && o([['from', str(e.from)], ['to', str(e.to)], ['label', str(e.label)], ['summary', str(e.summary)], ['tech', str(e.tech)], ['kind', str(e.kind)], ['dashed', flag(e.dashed)],
         ['icon', str(e.icon)], ['iconColor', str(e.iconColor)],
         ['variants', strs(e.variants)], ['reads', strs(e.reads)], ['writes', strs(e.writes)], ['images', imgs(e.images)], ['rdf', ext(e.rdf)]]);
     })],
@@ -6117,6 +6151,8 @@ function fromTriples(triples) {
   function number(s, t) { var v = lit(s, t); return v === undefined ? undefined : +v; }
   function bool(s, t) { var v = lit(s, t); return v === 'true' || v === '1' || undefined; }
   function ref(s, t) { var x = vals(s, t)[0]; return x && x.type !== 'literal' ? key(x) : undefined; }
+  // a c4: individual (a runtime boundary, a classification test) back to its MODEL value
+  function back(map, iri) { var k; if (iri) for (k in map) if (NS.c4 + map[k] === iri) return k; return undefined; }
   function list(s, t) {
     var x = vals(s, t)[0]; if (!x) return null;
     var out = [], k = key(x), guard = 0;
@@ -6266,12 +6302,14 @@ function fromTriples(triples) {
       return { id: idOf[s], parent: p !== undefined ? idOf[p] : undefined, type: typeOf(s), kind: lit(s, 'style'), icon: lit(s, 'icon'), iconColor: lit(s, 'iconColor'),
         name: lit(s, 'name'), tag: lit(s, 'tag'),
         sub: lit(s, 'summary'), desc: lit(s, 'description'), notes: strList(s, 'noteList', 'note'), tech: strList(s, 'technologyList', 'technology'),
+        runtime: back(RUNTIME_IRI, ref(s, 'runtimeBoundary')), owner: lit(s, 'owner'), 'interface': lit(s, 'interfaceName'),
+        classifiedBy: back(TEST_IRI, ref(s, 'classifiedBy')), evidence: lit(s, 'classificationEvidence'),
         path: path === '.' ? '' : path, line: number(s, 'line'), url: ref(s, 'seeAlso') || lit(s, 'link'),
         initial: bool(s, 'initial'), final: bool(s, 'final'), dashed: bool(s, 'dashed'), variants: variantsOf(s),
         at: col !== undefined && row !== undefined ? [col, row] : undefined, images: imagesOf(s), rdf: extOf(s) };
     }),
     edges: ordered(typed(NS.c4 + 'Relationship')).map(function (s) {
-      return { from: idOf[ref(s, 'source')], to: idOf[ref(s, 'target')], label: lit(s, 'name'), summary: lit(s, 'summaryLabel'), kind: lit(s, 'style'),
+      return { from: idOf[ref(s, 'source')], to: idOf[ref(s, 'target')], label: lit(s, 'name'), summary: lit(s, 'summaryLabel'), tech: lit(s, 'technology'), kind: lit(s, 'style'),
         dashed: bool(s, 'dashed'), icon: lit(s, 'icon'), iconColor: lit(s, 'iconColor'), variants: variantsOf(s), reads: dataList(s, 'readList', 'reads'),
         writes: dataList(s, 'writeList', 'writes'), images: imagesOf(s), rdf: extOf(s) };
     }),
@@ -11203,6 +11241,11 @@ var NODE_FIELDS = {
   sub: { type: 'string', maxLength: 120, description: 'A second line under the name: a short role or technology.' },
   tag: { type: 'string', maxLength: 120, description: 'The small label above the name (default: the type, such as CONTAINER).' },
   tech: { type: 'array', maxItems: 12, items: { type: 'string', minLength: 1, maxLength: 80 }, description: 'Technologies, such as ["FastAPI", "Python 3.12"].' },
+  runtime: { type: 'string', 'enum': ['process', 'browser', 'function', 'mobile', 'desktop', 'script', 'schema', 'bucket', 'directory', 'queue', 'topic', 'keyspace', 'index'], description: 'A container: what it runs as (process, browser, function, mobile, desktop, script); a store: what it is (schema, bucket, directory, queue, topic, keyspace, index). One value: technologies that cannot share a process are two containers.' },
+  owner: { type: 'string', maxLength: 120, description: 'A software system: the team that owns and builds it.' },
+  'interface': { type: 'string', maxLength: 200, description: 'A component: its entry point (a class, module or route prefix).' },
+  classifiedBy: { type: 'string', 'enum': ['human-role', 'ownership', 'runs-separately', 'holds-data', 'behind-interface', 'named-code'], description: 'The C4 test that decided the type: human-role (person), ownership (system, ext, sibling), runs-separately (container), holds-data (store), behind-interface (component), named-code (code).' },
+  evidence: { type: 'string', maxLength: 500, description: 'What shows the test holds: a file and what it says ("docker-compose.yml: service api").' },
   notes: { type: 'array', maxItems: 20, items: { type: 'string', minLength: 1, maxLength: 500 }, description: 'Notes, one per item.' },
   path: { type: 'string', maxLength: 500, description: 'Source path in the repository (a directory ends in /).' },
   line: { type: 'integer', minimum: 1, description: 'A line in that file.' },
@@ -11322,12 +11365,13 @@ var OPS = {
     properties: { from: ID, to: ID, label: { type: 'string', minLength: 1, maxLength: 60, description: 'A verb phrase: "reads orders", "POST /orders".' },
       dashed: { type: 'boolean', description: 'Asynchronous, optional or indirect.' }, kind: { type: 'string', maxLength: 40, description: 'Colour: accent or a tone.' },
       summary: { type: 'string', maxLength: 60, description: 'The label of the arrow when it is merged with others on a closed box.' },
+      tech: { type: 'string', maxLength: 80, description: 'The protocol, when the arrow crosses a process boundary (between containers or systems): JSON/HTTPS, gRPC, JDBC.' },
       icon: NODE_FIELDS.icon, iconColor: NODE_FIELDS.iconColor },
     run: function (m, a) {
       var I = idx(m), bad = needId(I, a.from, 'from') || needId(I, a.to, 'to'); if (bad) return bad;
       if (a.from === a.to ? I.by[a.from].type !== 'state' : within(I, a.from, a.to) || within(I, a.to, a.from)) return err('A box cannot be connected to itself, to a box it is inside, or to a box inside it (only a state can point at itself).');
       var label = String(a.label).trim(); if (!label) return err('A relationship needs a label: what happens along it.');
-      var e = { from: a.from, to: a.to, label: label }; if (a.dashed) e.dashed = true; if (a.kind) e.kind = a.kind; if (a.summary) e.summary = a.summary; if (a.icon) e.icon = a.icon; if (a.iconColor) e.iconColor = a.iconColor;
+      var e = { from: a.from, to: a.to, label: label }; if (a.dashed) e.dashed = true; if (a.kind) e.kind = a.kind; if (a.summary) e.summary = a.summary; if (a.tech) e.tech = a.tech; if (a.icon) e.icon = a.icon; if (a.iconColor) e.iconColor = a.iconColor;
       (m.edges = m.edges || []).push(e);
       return { q: 'connect ' + nameOf(I, a.from) + ' → ' + nameOf(I, a.to) + ' labelled ' + q(label), done: 'Connected ' + nameOf(I, a.from) + ' → ' + nameOf(I, a.to) + ' (relationship ' + (m.edges.length - 1) + ').', select: a.from };
     } },
@@ -11441,7 +11485,7 @@ var OPS = {
     properties: { index: EDGE_SEL.index, from: EDGE_SEL.from, to: EDGE_SEL.to, label: EDGE_SEL.label,
       set: { type: 'object', additionalProperties: false, minProperties: 1, description: 'What changes.', properties: {
         label: { type: 'string', minLength: 1, maxLength: 60 }, dashed: { type: ['boolean', 'null'] }, kind: { type: ['string', 'null'], maxLength: 40 },
-        summary: { type: ['string', 'null'], maxLength: 60 }, from: ID, to: ID,
+        summary: { type: ['string', 'null'], maxLength: 60 }, tech: { type: ['string', 'null'], maxLength: 80 }, from: ID, to: ID,
         icon: { type: ['string', 'null'], maxLength: 4000, description: NODE_FIELDS.icon.description.replace('on the box, before its tag', 'on the arrow, at the start of its label') }, iconColor: { type: ['string', 'null'], maxLength: 20, description: NODE_FIELDS.iconColor.description } } } },
     run: function (m, a) {
       var I = idx(m), f = findEdge(m, a); if (f.error) return err(f.error);
@@ -11450,7 +11494,7 @@ var OPS = {
       ['from', 'to'].forEach(function (k) { if (s[k] != null && s[k] !== e[k]) { e[k] = s[k]; ch.push(k + ' → ' + nameOf(I, s[k])); } });
       if (e.from === e.to ? I.by[e.from].type !== 'state' : within(I, e.from, e.to) || within(I, e.to, e.from)) return err('A box cannot be connected to itself, to a box it is inside, or to a box inside it.');
       if (s.label != null) { var l = String(s.label).trim(); if (!l) return err('A relationship needs a label.'); if (l !== e.label) { e.label = l; ch.push('label → ' + q(l)); } }
-      ['dashed', 'kind', 'summary', 'icon', 'iconColor'].forEach(function (k) {
+      ['dashed', 'kind', 'summary', 'tech', 'icon', 'iconColor'].forEach(function (k) {
         if (s[k] === undefined) return;
         var v = typeof s[k] === 'string' ? s[k].trim() : s[k];
         if (v === null || v === false || v === '') { if (e[k] !== undefined) { delete e[k]; ch.push(k + ' removed'); } }
@@ -11696,7 +11740,7 @@ var TOOLS = [
       (ctx.model.edges || []).forEach(function (e, i) {
         if (!e || (a.from != null && e.from !== a.from) || (a.to != null && e.to !== a.to) || (a.of != null && !within(I, e.from, a.of) && !within(I, e.to, a.of))) return;
         var r = { index: i, from: e.from, to: e.to, fromName: I.by[e.from] ? I.by[e.from].name : e.from, toName: I.by[e.to] ? I.by[e.to].name : e.to, label: e.label };
-        ['dashed', 'kind', 'summary', 'icon', 'iconColor'].forEach(function (k) { if (e[k] !== undefined && e[k] !== false) r[k] = e[k]; });
+        ['dashed', 'kind', 'summary', 'tech', 'icon', 'iconColor'].forEach(function (k) { if (e[k] !== undefined && e[k] !== false) r[k] = e[k]; });
         list.push(r);
       });
       var max = a.limit || 500;
@@ -15501,6 +15545,7 @@ function renderPanelNow() {
     '</div>' +
     galleryHtml('n:' + n.id, 'Images') +
     (n.tech.length ? '<h3>Technology</h3><div class="chips">' + n.tech.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+    c4Rows(n) +
     (NV ? '<h3>' + esc(VAR_LABEL) + '</h3><div class="chips">' + n.modes.split('').map(chip).join('') + '</div>' : '') +
     (n.path || url ? '<h3>Source</h3>' + (n.path ? '<code class="path">' + esc(n.path) + (n.line ? ':' + n.line : '') + '</code>' : '') +
       (url ? '<a class="ext-link" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(linkLabel(n)) + ' ↗</a>' : '') : '') +
@@ -15559,6 +15604,20 @@ function renderMultiPanel(S) {
 /* the selected connections (and the boxes selected with them): each arrow as drawn, its ends, the relationships behind it
    (label, ends, where each end lives in the source, compare mode's word on it), the flows whose steps travel along it (a
    click opens the Dynamic view on that step), their images; and the selected relationships the map does not draw now */
+// what makes the box its C4 type (references/c4-semantics.md): runtime boundary, owner, interface, the test that decided it, and the evidence
+var C4_RUNTIME = { process: 'its own process', browser: 'a web browser', 'function': 'a serverless function', mobile: 'a mobile app', desktop: 'a desktop app', script: 'a script',
+  schema: 'a database schema', bucket: 'a bucket (blob or object store)', directory: 'a directory of files', queue: 'a message queue', topic: 'a message topic', keyspace: 'a key-value keyspace', index: 'a search index' };
+var C4_TEST = { 'human-role': 'a human, or a role humans play', ownership: 'what one team owns and builds', 'runs-separately': 'must run on its own for the system to work',
+  'holds-data': 'holds data the system needs, as a unit of its own', 'behind-interface': 'related code behind one interface, in its container\'s process', 'named-code': 'code a reader looks for by name' };
+function c4Rows(n) {
+  var rows = [];
+  if (n.runtime) rows.push(['Runs as', C4_RUNTIME[n.runtime] || n.runtime]);
+  if (n.owner) rows.push(['Owned by', n.owner]);
+  if (n.iface) rows.push(['Interface', n.iface]);
+  if (n.classifiedBy) rows.push(['Why a ' + n.t, C4_TEST[n.classifiedBy] || n.classifiedBy]);
+  if (n.evidence) rows.push(['Evidence', n.evidence]);
+  return rows.length ? '<h3>C4</h3><dl class="c4rows">' + rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>' : '';
+}
 function renderConnPanel(S) {
   var X = connArrows(), drawn = {}, gone = [];
   X.forEach(function (x) { x.raw.forEach(function (e) { drawn[e.i] = true; }); });
@@ -15569,7 +15628,7 @@ function renderConnPanel(S) {
   function rel(e) {
     var f = byId[e.from], t = byId[e.to], on = connSel.indexOf(e.i) >= 0, where = [src(f) ? 'from ' + src(f) : '', src(t) ? 'to ' + src(t) : ''].filter(Boolean).join(' · ');
     return '<div class="selrow"><button type="button" class="' + (mode !== 'all' && e.modes.indexOf(mode) < 0 ? 'mx' : '') + '" data-rsel="' + e.i + '" title="Select only this relationship"><i>' + (on ? '●' : '○') + '</i>' +
-      '<span>' + icoHtml(e.icon, e.iconColor, 'eico') + esc(e.label) + stat([e]) + '</span>' +
+      '<span>' + icoHtml(e.icon, e.iconColor, 'eico') + esc(e.label) + (e.tech ? ' <em class="rtech">[' + esc(e.tech) + ']</em>' : '') + stat([e]) + '</span>' +
       '<small>' + esc(f.name) + ' → ' + esc(t.name) + (e.dashed ? ' · dashed' : '') + (NV && e.modes.length < NV ? ' · only ' + esc(modeNames(e.modes)) : '') + ' · relationship ' + e.i + '</small>' +
       (where ? '<small>' + where + '</small>' : '') + '</button>' +
       (on ? '<button type="button" class="unsel" data-runsel="' + e.i + '" title="Take it out of the selection" aria-label="Take ' + esc(e.label) + ' out of the selection">×</button>' : '<span></span>') + '</div>';
@@ -17366,7 +17425,7 @@ function pnModel() {
     var a = pinRep(byId[e.from]), b = pinRep(byId[e.to]);
     if (!a || !b || a === b || !keep.has(a.id) || !keep.has(b.id) || anc(a.id, b.id) || anc(b.id, a.id)) return;   // inside each other: the frame says it
     var o = { from: a.id, to: b.id, label: e.label || '' };
-    ['dashed', 'kind', 'summary', 'icon', 'iconColor', 'variants'].forEach(function (k) { if (e[k] !== undefined) o[k] = e[k]; });
+    ['dashed', 'kind', 'summary', 'tech', 'icon', 'iconColor', 'variants'].forEach(function (k) { if (e[k] !== undefined) o[k] = e[k]; });
     edges.push(o);
   });
   var depth = {}; items.forEach(function (id) { var d = 0; for (var x = up[id]; x; x = up[x]) d++; depth[id] = d; });
