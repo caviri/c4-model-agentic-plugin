@@ -158,8 +158,8 @@ In plain words, what you can ask, and what the agent calls on the [example](exam
 > component "Routes" inside "API service"?*, with a note that C4 puts components in containers, not in components.
 > Apply, or reject it and ask for a container-level grouping instead.
 
-> **"Move the worker next to Redis."**
-> `get_layout { parent: "iat" }` gives the cells (Redis at `[2, 1]`), then `move_element { id: "worker", at: [3, 1] }`.
+> **"Move the worker next to the thumbnails queue."**
+> `get_layout { parent: "iat" }` gives the cells (the thumbnails queue at `[2, 1]`), then `move_element { id: "worker", at: [3, 1] }`.
 
 > **"Add a search service with an indexer and a query API, and connect them."**
 > One `apply_edits` with three `add_element` (each with an `id`), two `connect_elements` and a `move_element`: one

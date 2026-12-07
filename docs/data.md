@@ -24,7 +24,7 @@ A system rarely keeps its data in one place, and the links between its stores ar
 schema file. In the [example](example/index.md), an image annotation tool:
 
 - `images.storage_key` in PostgreSQL is the key of an object in the MinIO bucket `images`;
-- the export job that goes through Redis carries `exports.id` as its argument;
+- the export job that goes through the exports queue carries `exports.id` as its argument;
 - the COCO file the worker writes copies `images.id` into `image.id` and `annotations.id` into `annotation.id`;
 - the table `annotations` stores what the project's domain ontology calls `iat:Annotation`, and a JSON-LD context
   maps the API's task JSON to the same vocabulary.
@@ -47,7 +47,8 @@ The example's data layer, all taken from its code:
 |---|---|---|---|---|
 | PostgreSQL schema | relational, SQL | PostgreSQL | 6 tables | `db/migrations/001_init.sql` |
 | MinIO buckets | object store | MinIO | 3 buckets | `docker-compose.yml` (the buckets) and the code that builds each key |
-| RQ job messages | queue | Redis | 2 messages | `api/app/queue.py` |
+| RQ thumbnail jobs | queue | thumbnails queue | 1 message | `api/app/queue.py` |
+| RQ export jobs | queue | exports queue | 1 message | `api/app/queue.py` |
 | COCO export file | JSON Schema | MinIO | 4 objects | `schemas/coco-export.schema.json` |
 | API JSON payloads | API | API service | 5 objects | the routers' `*_to_dict()` functions |
 | Annotation vocabulary | ontology, OWL | the system (no service loads it) | 9 classes | `schemas/annotation-vocabulary.ttl` |
@@ -357,7 +358,8 @@ GROUP BY ?s ?schema ?kind ?lives ORDER BY ?schema
 | COCO export file | json-schema | MinIO | 4 |
 | MinIO buckets | object-store | MinIO | 3 |
 | PostgreSQL schema | relational | PostgreSQL | 6 |
-| RQ job messages | queue | Redis | 2 |
+| RQ export jobs | queue | exports queue | 1 |
+| RQ thumbnail jobs | queue | thumbnails queue | 1 |
 | Task JSON-LD context | other | API service | 1 |
 
 The [RDF graph reference](reference/explorer-rdf-graph.md#the-data-where-each-schema-lives) has the mapping field by

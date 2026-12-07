@@ -41,6 +41,13 @@ carries its date: see [Releases](docs/development.md#releases).
   the answer against `c4-semantics.md`.
 - **Example**: `examples/internet-banking-system`, the book's Internet Banking System as an explorer model, with
   components, code, three scenarios and a development and a live deployment.
+- **Example**: the Image Annotation Tool's `web` box was tagged `REACT + NGINX` with nginx as a component inside it,
+  which fails the same-process test. It is now a browser app (`CONTAINER · TYPESCRIPT + REACT`) plus a `Static Content`
+  store; nginx, with its `/api/` reverse proxy as an infrastructure node, is in the deployment, and the app runs in a
+  browser node there. Every L1 and L2 box records its `classifiedBy` test and `evidence`.
+- **Example**: the Image Annotation Tool's Redis box stood for both RQ queues (S8). It is now two stores,
+  `thumbnails-queue` and `exports-queue` (`runtime: queue`), each with its own job schema; Redis is the deployment node
+  that runs them.
 
 ### Fixed
 

@@ -237,24 +237,25 @@ Bounded contexts, layers, subsystems, modules and teams are **groupings** of ele
 
 `examples/image-annotation-tool` in the plugin: an admin uploads images, annotators draw boxes, reviewers approve or reject, approved work is exported as COCO JSON. Its model (`communications/architecture-explorer/model.js`) and brief (`communications/project-brief.md`) apply the rules above.
 
-**Level 1.** Three `person` boxes, `admin`, `annotator` and `reviewer`: the three values of the users table's role column, each with its own page. One `system`, `iat`. No `ext`: the brief found no outbound client, SDK or webhook. PostgreSQL, Redis and MinIO are not external systems: the project's own compose file runs them and the system owns their data, so they are stores inside `iat`.
+**Level 1.** Three `person` boxes (`classifiedBy: human-role`), `admin`, `annotator` and `reviewer`: the three values of the users table's role column, each with its own page. One `system`, `iat`. No `ext`: the brief found no outbound client, SDK or webhook. PostgreSQL, Redis and MinIO are not external systems: the project's own compose file runs them and the system owns their data, so they are stores inside `iat`.
 
 **Level 2**, from the compose file's services:
 
 | id | `type` | Why it is at this level |
 |---|---|---|
-| `web` | `container` | The React single-page app, built with Vite and served by nginx: one compose service, one image. Here nginx is drawn as a component inside it, a simplification that fails the same-process test (the app runs in the browser, nginx on the server). Following the book, it would be a `Single-page app` container plus a `Static Content` store, with nginx and its `/api/` proxy in the deployment (see "The browser and the server", and `examples/internet-banking-system`) |
+| `web` | `container` | The React single-page app (`runtime: browser`). The compose service `web` is nginx with the built app baked in, but the app runs in the browser and nginx on the server: two runtimes, so not one container (the same-process test). nginx only hands out files and forwards `/api/`, so it goes in the deployment (see "The browser and the server", and `examples/internet-banking-system`) |
+| `static` | `store` | `Static Content` (`DATA STORE · DIRECTORY`): the Vite build the browser loads the app from, copied into the nginx image by `web/Dockerfile` |
 | `api` | `container` | The FastAPI service: its own process, the only writer of task status |
-| `worker` | `container` | The RQ worker: its own process, scaled on its own. There is no edge between `api` and `worker`: they share Redis, PostgreSQL and MinIO, and both have arrows to those |
+| `worker` | `container` | The RQ worker: its own process, scaled on its own. There is no edge between `api` and `worker`: they share the two queues, PostgreSQL and MinIO, and both have arrows to those |
 | `minio-init` | `container` | A one-shot job that creates the buckets and exits; the API and the worker wait for it, so the system needs it to have run |
 | `postgres` | `store` | The system of record (`DATA STORE · POSTGRES 16`) |
-| `redis` | `store` | Used as a job queue, so its tag says `QUEUE · REDIS 7`. Strictly, C4 models each queue (`thumbnails`, `exports`) as a store and Redis as their technology; one store stands for both here |
+| `thumbnails-queue`, `exports-queue` | `store` | The two RQ queues (`runtime: queue`, `QUEUE · RQ ON REDIS 7`): C4 models each queue as a data store, not the broker. Redis, the server both run on, is a deployment node |
 | `minio` | `store` | Object storage for originals, thumbnails and export files (`OBJECT STORE · S3 API`) |
 
 **Level 3**, only for the three containers with code:
 
 - `api`: one component per module of `api/app/` (`auth`, `images`, `tasks`, `annotations`, `reviews`, `export`, `models`, `storage`, `queue`), the pure `sm` (task state machine), and `lifecycle`, a box made to hold the task's states. Eleven is at the upper end of the range; grouping the five route modules into one `routes/` component would bring it to seven at the cost of one more level.
-- `web`: the app shell, one component per role's page, the canvas, the API client and `nginx`.
+- `web`: the app shell, one component per role's page, the canvas and the API client.
 - `worker`: the entry point (`wmain`) and one component per job (`thumb`, `coco`). Each job is a module with one entry point that the worker dispatches to, a fine component. The brief's "shared clients" module was left out: a utility that explains nothing.
 
 **Level 4**, only what a reader looks for: the endpoints (`login()`, `claim_next_task()`, `submit_task()`, `review_task()`, …), `apply_action()` (the single place a status changes), `TRANSITIONS` (the transition table), `APPROVED_BOXES` (the export's SQL query). The pages, the canvas and the jobs' internals have no code children.
@@ -264,9 +265,9 @@ Bounded contexts, layers, subsystems, modules and teams are **groupings** of ele
 **Relationships** worth a look:
 
 - `client → claim-next` (`POST /api/tasks/next`): declared between the most specific elements; at L2 the map lifts it, with its siblings, to one `web → api` arrow.
-- `enqueue-thumbnail → redis` (`enqueue "thumbnails"`) and `wmain → redis` (`consumes jobs`), both dashed: producer → queue and consumer → queue. In the `upload` scenario the same hand-off is the step `redis → wmain` (`job from queue "thumbnails"`), because steps follow the message.
+- `enqueue-thumbnail → thumbnails-queue` (`enqueues generate_thumbnail`) and `wmain → thumbnails-queue` (`consumes jobs`), both dashed: producer → queue and consumer → queue; the same for `exports-queue`. In the `upload` scenario the same hand-off is the step `thumbnails-queue → wmain` (`next job`), because steps follow the message.
 - `canvas → minio` (`GET presigned URLs`, dashed): the browser fetches images straight from MinIO with URLs the API signed. It is declared from the component that does it, so at L2 it shows as `web → minio`.
-- `nginx → api` (`proxies /api/`): from a component to a whole container, because the proxy forwards to the service, not to one part of it.
+- `admin`, `annotator`, `reviewer` → `static` (`loads the app from`): a person's browser fetches the files itself, so these are the only person → store arrows, and `desc` says so (the modelling hint stays on purpose, as in the bank example).
 
 **Scenarios.** Four flows (`upload`, `annotate`, `review`, `export`), every step between components or code (no step names `api` or `web` themselves, so the sequence inside each container shows its parts), with replies only where the answer matters (`201 · image_ids`). `annotate` and `export` carry the use-case fields, taken from the role checks and error answers in the code.
 
