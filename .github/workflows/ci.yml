@@ -29,11 +29,11 @@ jobs:
     name: Scripts, models and built pages
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -97,7 +97,7 @@ jobs:
       - name: Release assets (a dry run)
         run: node .github/scripts/release.mjs package --out "$RUNNER_TEMP/dist"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-preview
           path: ${{ runner.temp }}/dist
@@ -109,13 +109,13 @@ jobs:
     env:
       CHROME_PATH: /usr/bin/google-chrome
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: mcp/package-lock.json
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       # Ubuntu 24.04 keeps unprivileged user namespaces from Chrome's sandbox; allow them rather than run without it
@@ -137,7 +137,7 @@ jobs:
         run: node skills/user-stories/scripts/check-stories.mjs "$EXAMPLE/user-stories/index.html" "$RUNNER_TEMP/stories-shots"
 
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: screenshots
           path: |
@@ -150,7 +150,7 @@ jobs:
     name: MCP server image
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Build
         run: docker build -f mcp/Dockerfile -t c4-explorer-mcp:ci .
       - name: Run and answer /healthz
